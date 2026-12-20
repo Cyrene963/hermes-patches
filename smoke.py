@@ -6,8 +6,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-from lite import Store, init
-from route import ASTRA, SOL
+from install import Store, init
+from memory_lite.routing import ASTRA, SOL
 
 
 def verify():
@@ -30,6 +30,7 @@ def verify():
         assert resolve_reasoning_config(cfg, model)["effort"] == effort
     assert parse_reasoning_effort("persistent")["effort"] == "persistent"
     assert parse_reasoning_effort("infinite") is None
+    assert cfg["compression"]["codex_responses_native"] is False
     assert cfg["auxiliary"]["compression"]["model"] == SOL
     assert not cfg["auxiliary"]["background_review"]["enabled"]
     assert cfg["delegation"]["model"] == SOL
@@ -40,11 +41,12 @@ def verify():
     assert memo and "已回读确认" in memo("unit 发版,发布 检查回归", platform="cli")
     assert "已回读" not in memo("private 发布 不应出现", platform="telegram")
 
-    def call(platform):
+    def call(platform, parent=""):
         return str(
             invoke_hook(
                 "pre_llm_call",
                 platform=platform,
+                parent_session_id=parent,
                 user_message="发版",
                 conversation_history=[],
             )
@@ -52,6 +54,7 @@ def verify():
 
     assert "检查回归" in call("cli")
     assert "检查回归" not in call("telegram")
+    assert "检查回归" not in call("cli", parent="parent")
     assert (
         get_pre_tool_call_directive("terminal", {"command": "git push --force"})[0]
         == "block"

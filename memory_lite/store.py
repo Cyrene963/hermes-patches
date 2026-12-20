@@ -12,7 +12,7 @@ MAX_HITS = 3
 MAX_ROWS = 512
 HEADER = "[本地备忘，仅作参考，以当前要求为准]"
 SECRET = re.compile(
-    r"(?i)(?:sk-|gh[pousr]_|github_pat_|xox[baprs]-)[\w-]{6,}|(?:token|password|secret|api[ _-]?key|密钥|密码)\s*[:=：]|bearer\s+\S+|-----BEGIN .*PRIVATE KEY"
+    r"(?i)(?:[0-9]{6,15}:[a-z0-9_-]{30,})|(?:sk-|gh[pousr]_|github_pat_|xox[baprs]-)[\w-]{6,}|(?:token|password|secret|api[ _-]?key|密钥|密码)\s*[:=：]|bearer\s+\S+|-----BEGIN .*PRIVATE KEY"
 )
 KEY = re.compile(r"[a-z0-9][a-z0-9_.-]{0,39}")
 SCHEMA = """
@@ -82,7 +82,9 @@ class Store:
             ):
                 return old["id"]
             if (old["id"] if old else None) != replace:
-                raise ValueError("版本冲突，请先查看当前记录，再用 --replace 指定版本")
+                raise ValueError(
+                    "版本冲突，请先用 /memo list 核对，再用 /memo replace 指定版本"
+                )
             if (
                 not old
                 and db.execute("SELECT count(*) FROM notes").fetchone()[0] >= MAX_ROWS

@@ -46,8 +46,13 @@ delegation:
   model: gpt-6.2-sol
   max_concurrent_children: 1
 compression:
+  codex_responses_native: false
   prepare_ahead: false
   proactive_prune_tokens: 32000
 platform_toolsets:
   cli: [file, terminal, todo, session_search]
+  telegram: [file, terminal, todo]
   cron: [file]
+telegram:
+  group_policy: disabled
+  unauthorized_dm_behavior: ignore

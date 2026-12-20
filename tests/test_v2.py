@@ -1,12 +1,11 @@
 import json
-import subprocess
 
 import pytest
 
-import lite
+import install
 from memory_lite import preflight
+from memory_lite.routing import ASTRA, SOL, choose
 from memory_lite.store import MAX_BYTES, Store
-from route import ASTRA, SOL, choose
 
 
 @pytest.mark.parametrize(
@@ -32,48 +31,19 @@ def test_route(brief, expected):
     assert route.effort == ("high" if expected == ASTRA else "medium")
 
 
-def test_modes():
-    assert choose("架构设计", "sol").model == SOL
-    assert choose("写文档", "astra").model == ASTRA
-    assert choose("写文档", "persistent").effort == "persistent"
-    with pytest.raises(ValueError):
-        choose("anything", "infinite")
-
-
-def test_wrapper(monkeypatch, tmp_path):
-    home = tmp_path / "profile"
-    lite.init(home)
-    seen = []
-
-    def run(args, **kwargs):
-        seen.append((args, kwargs))
-        return subprocess.CompletedProcess(args, 0)
-
-    monkeypatch.setattr(lite.subprocess, "run", run)
-    monkeypatch.setattr(
-        "sys.argv", ["lite.py", "--home", str(home), "run", "架构设计 $(echo example)"]
-    )
-    with pytest.raises(SystemExit) as result:
-        lite.main()
-    assert result.value.code == 0 and len(seen) == 1
-    args, kw = seen[0]
-    assert ASTRA in args and "--query-file" in args and kw["input"] not in args
-    assert "shell" not in kw and kw["env"]["HERMES_HOME"] == str(home)
-
-
 def test_profile_isolation(tmp_path):
     a, b = tmp_path / "a", tmp_path / "b"
-    lite.init(a)
-    lite.init(b)
+    install.init(a)
+    install.init(b)
     Store(a).put("db", ["数据库"], "PostgreSQL")
     assert Store(b).recall("数据库") is None
     with pytest.raises(ValueError):
-        lite.init(a)
+        install.init(a)
     assert "PostgreSQL" in Store(a).recall("数据库")
-    lite.check(a)
+    install.check(a)
     (a / "plugins/memory_lite/store.py").write_text("")
     with pytest.raises(ValueError):
-        lite.check(a)
+        install.check(a)
 
 
 def test_revision(tmp_path):
@@ -205,11 +175,11 @@ def test_no_overlay():
         "individual",
         "gateway",
     ):
-        assert not (lite.ROOT / name).exists()
+        assert not (install.ROOT / name).exists()
 
 
 def test_synthetic_config():
-    text = (lite.ROOT / "profile.yaml").read_text()
+    text = (install.ROOT / "profile.yaml").read_text()
     assert "infinite" not in text and "persistent" not in text
     assert text.count("model: gpt-6.2-sol") >= 5
 
@@ -259,34 +229,22 @@ def test_readback_failure_rolls_back(tmp_path):
     assert "旧规则" in db.recall("发布")
 
 
-def test_full_toolset_is_opt_in():
-    assert "--toolsets" not in lite.command(choose("hello"), True)
-    assert "hermes-cli" in lite.command(choose("hello"), True, True)
-
-
-def test_interactive_cli():
-    argv = lite.command(choose("", "persistent"), oneshot=False)
-    assert "--cli" in argv and "--query-file" not in argv
-    assert argv[argv.index("--model") + 1] == ASTRA
-    assert argv[argv.index("--reasoning") + 1] == "persistent"
-
-
 def test_managed_profile_directories(tmp_path, monkeypatch):
     home = tmp_path / "isolated"
     monkeypatch.setenv("HERMES_MANAGED", "local-trial")
-    lite.init(home)
-    lite.check(home)
+    install.init(home)
+    install.check(home)
     for name in ("cron", "sessions", "logs", "memories"):
         assert (home / name).is_dir()
         assert (home / name).stat().st_mode & 0o077 == 0
     (home / "sessions").rmdir()
     with pytest.raises(ValueError, match="sessions"):
-        lite.check(home)
+        install.check(home)
 
 
 def test_no_automatic_plugin_fetch(tmp_path):
     home = tmp_path / "isolated"
-    lite.init(home)
+    install.init(home)
     config = (home / "config.yaml").read_text()
     assert "allow_lazy_installs: false" in config
     assert "enabled: [memory_lite]" in config

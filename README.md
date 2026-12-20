@@ -1,84 +1,92 @@
-# Hermes Patches v2 · 单人试用版
+# Hermes Patches v2.1
 
-从 [9e6c108](https://github.com/Cyrene963/hermes-patches/tree/9e6c10898f06ba404b80002167d0206278ffd4b0) 分出的单用户 CLI 试用版。已在 [Hermes v1.0.8](https://github.com/NousResearch/hermes-agent/releases/tag/v1.0.8) 和 [v1.0.7](https://github.com/NousResearch/hermes-agent/releases/tag/v1.0.7) 上做隔离测试。只安装一个备忘插件，独立脚本负责任务分流，模型和工具通过上游配置控制。旧补丁不再参与启动。旧版群聊、图谱、研究、面板等能力尚未逐一恢复，详见[迁移清单](evidence/v1-inventory.csv)。
+**直接用 `hermes`，或在 Telegram 里私聊自己的机器人。** 备忘、模型选择和用量汇总由一个 Hermes 插件处理。日常任务默认 Sol，架构评审、定方向等任务可自动切换到 Astra。只面向一位使用者。
 
-## 从哪开始
+适配并离线验证了 [Hermes v1.0.8](https://github.com/NousResearch/hermes-agent/releases/tag/v1.0.8) 与 [v1.0.7](https://github.com/NousResearch/hermes-agent/releases/tag/v1.0.7)。验证包括官方 CLI、Telegram 网关和本机模拟服务。真实账号的模型权限、计费和长期可靠性仍需验证。[已知问题和实测数据](REPORT.md) · [旧版备份](https://github.com/Cyrene963/hermes-patches/tree/archive/v1) · [39 份补丁去向](evidence/v1-inventory.csv)
 
-先运行只做本地判断的命令。Python 3.11 以上即可。
+## 日常使用
 
-```bash
-python3 lite.py plan "重新设计长期记忆架构"
-python3 lite.py plan "总结这份架构设计文档"
-```
-
-准备好官方 Hermes CLI 后，在独立的普通系统账户下创建专用目录。以下命令假定 PATH 中的 hermes 是尊重 HERMES_HOME 的官方可执行文件。已由管理员提供固定目录入口的机器，应使用相应入口。初始化只写全新目录和必需的运行子目录，不覆盖已有配置或改动上游文件、系统依赖、定时器和系统服务。运行 Hermes 会启动它的标准会话服务。
+已经装好插件的服务器，在 Shell 里首次授权后直接启动。验证码只在官方授权页使用。
 
 ```bash
-python3 lite.py init
-python3 lite.py check
-HERMES_HOME="$HOME/.hermes-lite" hermes plugins info memory_lite
+hermes auth add openai-codex --type oauth
+hermes
 ```
 
-确认 memory_lite 显示 enabled。check 检查安装副本和模板，托管模式还会检查运行目录。账号、网络、模型权限需要另行核实。配置默认关闭额外依赖的按需安装。专用目录不会复制原来的密钥。若目录内尚未登录，可通过 Hermes 官方登录流程配置 Codex。仅在官方授权页面输入设备码。
+平时运行 `hermes`。继续上次会话用 `hermes --resume latest`。若首次出现共享使用统计的询问，可按个人偏好选择。
+
+### Telegram 私聊
+
+在同一个系统账户、同一个 Hermes 目录里配置。需要上游的 Telegram 依赖。
 
 ```bash
-HERMES_HOME="$HOME/.hermes-lite" hermes auth add openai-codex --type oauth
-python3 lite.py run "总结仓库有哪些测试"
-python3 lite.py run "设计跨模块的记忆架构"
-python3 lite.py chat --mode astra
+hermes gateway setup
+hermes gateway run
 ```
 
-### 模型怎么选
+1. 在向导里选 Telegram，再选 Automatic。用手机扫码或点终端中的链接，在 Telegram 确认。参考[官方设置说明](https://hermesagent.com/docs/user-guide/messaging/telegram)。
+2. 确认 `TELEGRAM_ALLOWED_USERS` 只有本人一个数字 ID，关闭允许所有用户的选项，保留群聊禁用。允许名单为空、为通配符、包含多人或允许所有人时，插件会拒绝 Telegram 消息。
+3. 先用前台的 `hermes gateway run` 试用，保持窗口运行。若向导已启动网关，先用 `hermes gateway status` 检查，避免重复启动。同一个机器人只交给一个网关轮询。
 
-| 入口 | 行为 |
+终端和本人私聊共享备忘，各自保留独立的对话历史。Telegram 默认加载文件、终端、待办工具，未启用会话搜索。能操作系统文件的工具有实际权限，建议使用专用普通系统账号，只开放工作所需的目录。此配置不适合群聊、公共机器人和多人共用。
+
+## 模型会怎么选
+
+| 你发出的消息 | 主请求 |
 |---|---|
-| run | 读取任务开头，按本地中英文规则选择 Sol medium 或 Astra high，执行一次。可从 stdin 读入整段任务 |
-| run --mode sol | 强制日常模型 |
-| run --mode astra | 强制架构模型 |
-| run --mode persistent | 请求 Astra 的持久推理。依赖账号及路由支持，由上游处理，仍受工具轮数等限制 |
-| chat | 默认 Sol，进入交互会话。需要切换时用 Hermes 的 /model 或另起会话 |
-| run --full 或 chat --full | 请求 hermes-cli 工具集，适用于需要额外能力的任务。最终工具由 Hermes、配置及凭据决定 |
+| 整理发版说明 | GPT-6.2 Sol · medium |
+| 设计发布架构，先读项目文件 | GPT-6.3 Astra · high，读完文件继续用 Astra |
+| 总结这份架构设计 | 回到 Sol · medium |
+| 请用 Astra 复核本次迁移 | Astra · high |
+| 用 Sol 评审架构 | Sol · medium |
 
-规则只读前 480 个字符中的首段，跳过代码围栏后的内容。翻译和整理等场景优先用 Sol。规则可能误判，尤其是多目标指令。plan 可先查看结果。日常交互没有逐轮自动选择模型，直接使用官方入口也不会运行 route.py。路由只选择主模型，不会自行启动第二个模型。两个已测版本接受 persistent 参数，未识别 infinite。未验证用户账号可用性，也没有持久模式成本更低的证据。
+- 只有默认模型为 `gpt-6.2-sol` 且走 `openai-codex` 的 Responses 请求才参与切换。插件在每轮开始时读任务开头，使用本地规则做一次判断，不发额外的分类请求。工具回传保持本轮选择，下轮重新判断。
+- 规则最多读前 480 个字符，遇到空行或代码围栏停止。整理、翻译和否定表达通常保留 Sol。混合意图和长文可能误判。需要某个模型时可在首段说明。手动指定其他模型、非默认推理强度或启用服务端原生压缩时，不覆盖其设置。
+- Hermes 的会话标题仍可能显示默认 Sol。用 `/memo usage` 核对插件记录的响应模型。指定 Astra 整场会话可用 `hermes --model gpt-6.3-astra --reasoning high`。两个已测版本能解析 `persistent`，没有解析 `infinite`。持久推理要由账号支持，尚无更省费用的证据。
+- 标题生成和自动后台复盘已关闭。压缩、视觉、网页提取及委派在配置中指定 Sol。工具可用性和失败回退由 Hermes 决定。默认每轮最多 24 次工具迭代，超长任务有提前结束的风险。
 
-默认选择 openai-codex 提供方，使用 Hermes 自身的工具循环。标题生成和自动后台复盘关闭。压缩、视觉、网页提取和委派指定 Sol。委派工具未默认加载。其他辅助调用和失败回退仍由上游管理，无法承诺每次都走 Sol。默认每轮最多 24 次工具迭代，长任务有可能提前结束。没有自动扣费上限。
+## 备忘按需使用
 
-## 记忆怎么用
-
-只存你明确确认的短备忘。可在专用本地会话中使用下列命令。
+直接在 Hermes 或 Telegram 私聊中输入下列指令。只需要普通聊天时可以完全跳过。
 
 ```text
-/memo release 发版,发布 发布前跑完整回归测试并检查结果。
+/memo release 发版,发布 发布前要跑完整回归测试。
+/memo list
+/memo usage
 ```
 
-也可以从命令行写入、查看、替换和删除。替换和删除要用 list 显示的当前 id。示例中的 1 和 2 假定目录刚创建且只执行本段命令。
+替换和删除要带 `/memo list` 显示的版本号，防止旧会话覆盖新记录。下面假定当前版本先后为 1 和 2。
+
+```text
+/memo replace release 1 发版,发布 发布前跑回归，再做干净环境安装验证。
+/memo forget release 2
+```
+
+- 只保存主动写入的短备忘。名称用小写英文、数字、点、下划线或短横线，开头为字母或数字。每条有 1 至 8 个触发词，每个 2 至 48 字符。正文限一行、384 个 UTF-8 字节。最多 512 条。写入后在事务内回读核验。
+- 本地按词匹配，最多注入 3 条，总计不超过 640 个 UTF-8 字节。查询只读前 8192 个字符，最近 16 条历史中出现过的同版本会跳过。历史本身可能重复传输。暂不解析多模态列表。
+- 备忘保存在本地明文 SQLite。匹配时正文会发送给当前模型。删除仅影响后续检索，旧会话、缓存和备份可能仍留有正文。请勿输入密钥或口令。内置 MEMORY.md 和 USER.md 注入已关闭，旧图谱没有自动导入。
+- `/memo usage` 汇总 UTC 日期、主请求及辅助请求、模型和用量。输入含缓存，缺报表示没有收到用量。流式响应和失败重试可能缺报。计费以提供方为准。
+- 对直接执行的部分终端命令，插件会拦截强推，或在硬重置和递归强制删除前请求确认。复合命令和独立运行的其他程序没有同等保障。仍需保留系统权限控制。
+
+## 首次安装与维护
+
+管理员只需安装一次。准备独立的普通账号、官方 Hermes 和一个全新的 Hermes 目录。以下示例使用该账号下尚不存在的 `~/.hermes`。如果已设置 `HERMES_HOME`，请先核对它指向新目录。安装器拒绝覆盖已存在的目录。
 
 ```bash
-printf '%s\n' '发布前跑完整回归测试。' | python3 lite.py put release 发版 发布 --priority 2
-python3 lite.py list
-printf '%s\n' '发版前先跑回归，再做干净环境安装验证。' | python3 lite.py put release 发版 发布 --replace 1
-python3 lite.py forget release 2
-python3 lite.py usage
+python3 install.py
+python3 install.py --check
+hermes plugins info memory_lite
 ```
 
-- 每条记录一个名称、1 至 8 个触发词和一行正文。优先级 0 至 2。按明确的词语匹配召回，不做向量推断。每个专用目录最多 512 条。
-- 每次最多带入 3 条，含标题和标记共 640 个 UTF-8 字节。查询取前 8192 字符。检查最近 16 条消息中的用户文本，优先读取 Hermes 发送给模型的 api_content，跳过已经出现的相同版本。历史消息本身仍可能随请求重发。无关问题不注入。多模态列表暂不匹配。
-- SQLite 事务内回读并核对，失败回滚。相同内容幂等，修改须提供旧版本。删除只影响未来检索，历史会话、缓存与备份可能保留原文。
-- 私有记录使用本地明文 SQLite。请勿保存凭据。触发时正文会发给当前模型。只支持单用户、独立系统账户和独立 Hermes 目录。不要把该目录开放为群聊或多人共享服务。不同用户应分别建立配置与数据目录。
-- 关闭了内置 MEMORY.md 与 USER.md 路径以避免重复记忆，不会自动吸收聊天内容。旧图谱、语义召回、跨渠道身份和 WebUI 均未迁入。
-- 工具前检查只覆盖 Hermes terminal 中的若干直接命令。常见强推会被拦截，硬重置和递归强制删除会提示确认。复合命令、其他工具和独立 Codex 运行时不保证覆盖，仍需保留主机权限控制。
-- usage 按 UTC 日期累计主请求与辅助请求，不存消息、账号或会话 ID。input 含缓存，cached 是其中的命中量。missing 表示缺少用量，失败请求、流式返回和特定运行时可能缺报。用 Hermes 的 /usage、/context all 和提供方账单交叉核对。
+看到 `memory_lite 2.1.0` 已启用后，按上面的步骤登录。升级前备份配置、插件和数据库，在新目录验收后再切换。不要覆盖已有登录信息，也不要在原有 Hermes 环境上重放旧补丁。停用前先停止专用会话与网关，切回原来保存的配置和插件副本。
 
-## 怎么退出试用
+## 项目的演进
 
-退出该会话后，使用原来的 Hermes 命令和原来的目录即可。若要停用本插件，可在该专用目录执行 Hermes 的插件禁用命令并重启对应会话服务。保留独立目录以便备份。无需重置 Git，也无需对旧数据做批量迁移。
+| 阶段 | 留下了什么 |
+|---|---|
+| [最早的补丁集](https://github.com/Cyrene963/hermes-patches/commit/28fb8e4) 到 [V1 备份](https://github.com/Cyrene963/hermes-patches/tree/archive/v1) | 记忆写入、图谱、回滚和网关等实验。完整记录留在 Git 历史中 |
+| [2.0.0](https://github.com/Cyrene963/hermes-patches/commit/13708c253eeab2f9c4c8fb2dc20d95580a891933) | 从上游源码覆盖迁到一个独立插件，限制上下文和工具开销 |
+| [2.0.1](https://github.com/Cyrene963/hermes-patches/commit/2b7ffcffabf151572bf31d03b4b191f1aa0bad97) | 增加 v1.0.8 适配、双版本回归与恢复会话后的备忘去重 |
+| 2.1.0 | 去掉单独的聊天脚本，改用官方 CLI 和 Telegram。增加逐轮选择模型及网关收发测试 |
 
-## 验证
-
-- 运行 python3 -m pytest -q 做离线回归。测试依赖 pytest。
-- 在可导入已测 Hermes 版本的 Python 环境中运行 python3 smoke.py，检查托管目录、插件、模型参数、跨进程备忘、工具检查和辅助用量。python3 -m regression.probe_native 可单独核对上游行为，和 evidence/native-contracts.json 比较。
-- 在 Linux 下运行 python3 benchmark.py --exercise --hermes /path/to/venv/bin/hermes，使用本地模拟服务和真实 CLI 读取合成文件并检查会话恢复。省略 --exercise 可进行三组输入估算，需要 tiktoken。首次加载分词器可能下载词表。Hermes 可能访问模型元数据服务。两类测试都使用临时目录，不需要真实模型密钥。
-- 从含旧基线提交的 Git 工作树执行 python3 -m regression.check_legacy /path/to/clean/hermes-agent，可对照上游暂存区逐一做正反向检查。此命令不应用补丁。源代码压缩包不含 Git 历史。
-- 旧纠错记录可用 python3 -m regression.replay --ledger 文件路径 --json 单独回放。它只检验历史规则分类器，不能证明实际 Agent 行为改善。
-
-详见 [验证报告与迁移边界](REPORT.md)、[39 项旧补丁清单](evidence/v1-inventory.csv)。
+[验证报告](REPORT.md)给出复现命令、证据和旧功能边界。历史版本仅供追溯，运行前要重新审查当时的代码和工作流。
