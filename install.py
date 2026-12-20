@@ -30,6 +30,7 @@ PLUGIN_FILES = (
     "preflight.py",
     "retrieval.py",
     "persona.py",
+    "intent.py",
     "semantic.py",
     "sharing.py",
     "encoder.py",

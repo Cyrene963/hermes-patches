@@ -33,14 +33,14 @@ def gateway(monkeypatch):
 
     @contextmanager
     def session(uid, sid="chat", **overrides):
-        keys = dict(
-            PLATFORM="telegram",
-            USER_ID=uid,
-            CHAT_ID=uid,
-            ACTOR_ID=uid,
-            CHAT_TYPE="dm",
-            ID=sid,
-        )
+        keys = {
+            "PLATFORM": "telegram",
+            "USER_ID": uid,
+            "CHAT_ID": uid,
+            "ACTOR_ID": uid,
+            "CHAT_TYPE": "dm",
+            "ID": sid,
+        }
         keys.update(overrides)
         token = env.set({"HERMES_SESSION_" + k: v for k, v in keys.items()})
         try:

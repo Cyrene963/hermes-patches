@@ -49,10 +49,14 @@ def read(source, namespace):
         )
         sql = (
             "SELECT namespace,domain,path,edge_id,node_uuid FROM mg_paths WHERE namespace=?",
-            "SELECT id,parent_uuid,child_uuid,priority,disclosure FROM mg_edges WHERE id IN "
-            "(SELECT edge_id FROM mg_paths WHERE namespace=?)",
-            f"SELECT id,node_uuid,{visible},deprecated,migrated_to FROM mg_memories WHERE node_uuid IN "
-            "(SELECT node_uuid FROM mg_paths WHERE namespace=?) AND deprecated=0 AND migrated_to IS NULL",
+            (
+                "SELECT id,parent_uuid,child_uuid,priority,disclosure FROM mg_edges WHERE id IN "
+                "(SELECT edge_id FROM mg_paths WHERE namespace=?)"
+            ),
+            (
+                f"SELECT id,node_uuid,{visible},deprecated,migrated_to FROM mg_memories WHERE node_uuid IN "
+                "(SELECT node_uuid FROM mg_paths WHERE namespace=?) AND deprecated=0 AND migrated_to IS NULL"
+            ),
             "SELECT namespace,node_uuid,keyword FROM mg_glossary_keywords WHERE namespace=?",
         )
         return {

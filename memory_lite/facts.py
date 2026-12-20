@@ -88,7 +88,7 @@ DEVICE = re.compile(
     r"Termius|iTerm2|Windows Terminal|PuTTY|"
     r"iPad(?: Pro)?(?: M[1-9])?|Windows(?: 1[01])?|macOS|Linux|MacBook(?: Pro)?)"
     r"\s*(?:来)?(?:编程|开发|写代码|编辑代码|连接服务器|连服务器|登录服务器|工作)?",
-    re.I,
+    re.IGNORECASE,
 )
 STYLES = {
     "先给结论": "先给结论",
@@ -157,9 +157,9 @@ def _personal(value, replace):
         return Fact("本人", "回复格式", STYLES[value], replace)
     if match := DEVICE.fullmatch(value):
         name = match[1]
-        if re.fullmatch(r"Termius|iTerm2|Windows Terminal|PuTTY", name, re.I):
+        if re.fullmatch(r"Termius|iTerm2|Windows Terminal|PuTTY", name, re.IGNORECASE):
             field = "终端"
-        elif re.match(r"^(?:ipad|windows|mac|linux)", name, re.I):
+        elif re.match(r"^(?:ipad|windows|mac|linux)", name, re.IGNORECASE):
             field = "设备"
         else:
             field = "编辑器"
@@ -260,7 +260,7 @@ def extract(text):
         r"[,;。]|然后|并且|以及|应该|需要|可能|不确定|不知道|也许|推荐|未知|还没|未定|假的|空的|"
         r"^空$|^错误$|坏了|有问题|出错|不对|不清楚|没有|待定|^什么|怎么|待确认|^(?:none|null|unknown|tbd)$",
         value,
-        re.I,
+        re.IGNORECASE,
     ):
         return None
     return Fact(

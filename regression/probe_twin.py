@@ -9,8 +9,7 @@ from benchmark import invoke
 from install import init
 from memory_lite.routing import ASTRA, SOL
 from memory_lite.store import Store
-from regression.loopback import checkout
-from regression.probe_upgrade import idle
+from regression.loopback import checkout, gateway_instance, idle
 
 DRAFT = "按我的语气起草一条给同事的消息，接口已验收。"
 FILE = "读取 fixture.txt，设计项目架构。"
@@ -51,13 +50,14 @@ def verify(binary, encoder=None, count=False):
             config.read_text().replace(
                 "model:\n", f"model:\n  base_url: {server.base_url}\n", 1
             )
-            + "gateway:\n  unmanaged_idle_exit_seconds: 8\n"
+            + "gateway:\n  unmanaged_idle_exit_seconds: 30\n"
         )
         db = Store(home)
         (home.parent / "fixture.txt").write_text(CANARY)
         for seed in (
             "我给同事写消息喜欢以进展开头，用两句短句。",
             "我给客户写邮件喜欢先表达谢意。",
+            "我给客户的写作示例是谢谢，资料周五送达。",
             "以后发消息前先给我确认。",
             "我选方案时优先考虑容易回滚。",
         ):
@@ -67,10 +67,19 @@ def verify(binary, encoder=None, count=False):
                 encoder, target_is_directory=True
             )
 
+        # Exercise a live gateway across separate CLI processes. The benchmark
+        # separately covers reopening the same session after a clean shutdown.
+        gateway = None
+
         def ask(text, *, challenge=False, resume=False):
+            nonlocal gateway
             start = len(server.requests)
             server.extra_read = challenge
             invoke(binary, home, server.base_url, text, resume=resume)
+            current = gateway_instance(home)
+            if gateway is None:
+                gateway = current
+            assert current == gateway, "Test gateway changed during warm resume"
             records = server.requests[start:]
             assert len(records) == (2 if challenge else 1), (text, len(records))
             assert all("invalid" in r and r["invalid"] is None for r in records)
@@ -125,6 +134,24 @@ def verify(binary, encoder=None, count=False):
                 db.forget(row["name"], row["id"])
                 (clean,) = ask("Where did I park my bike?", resume=True)
                 assert "蓝色门" not in str(clean["input"])
+            # Use the ordinary chat entry for the correction itself, then ask
+            # in a new session so stored style cannot be confused with history.
+            ask("更正，以后帮我回复客户时，开头先称呼对方，正文控制在两句。")
+            (reply,) = ask("帮我回下客户，周五开始联调。")
+            assert not reply.get("tools") and not reply.get("tool_choice")
+            item = str(reply["input"][-1])
+            assert (
+                "先称呼对方" in item
+                and "表达谢意" not in item
+                and "进展开头" not in item
+            )
+            assert "资料周五送达" not in item
+            (choice,) = ask("两个版本都能用，建议我选哪一个？")
+            assert "容易回滚" in str(choice["input"][-1])
+            (exception,) = ask("这次只考虑速度，两个方案怎么选？")
+            assert "容易回滚" not in str(exception["input"][-1])
+            (restored,) = ask("选什么好呢？")
+            assert "容易回滚" in str(restored["input"][-1])
             report = db.report()
             assert sum(r["calls"] for r in report if r["kind"] == "main") == len(
                 server.requests
@@ -135,6 +162,8 @@ def verify(binary, encoder=None, count=False):
                 "tools_blocked_for_draft": True,
                 "tools_restored": True,
                 "context_on_new_session": True,
+                "same_gateway": True,
+                "feedback_and_temporary_override": True,
                 "conversation_before_project": True,
                 "ambiguous_work_blocked": True,
                 "different_audiences": True,

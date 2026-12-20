@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from . import persona, semantic
 from .facts import GLOBAL, Fact, normalize
 from .graph import MAX_HITS, matches, rank, render
+from .intent import classify
 from .sharing import local_first
 
 MAX_ROWS = 2048
@@ -84,23 +85,19 @@ class Retrieval:
         fresh = [r for r in rows if persona.fresh(r)]
         # "Continue" inside a live conversation refers to that conversation.
         # Only an explicit handoff may replace it with a saved project.
-        continuing = persona.continuation(text)
-        if (
-            continuing
-            and has_history
-            and not any(word in text for word in ("上次", "上回", "之前"))
-        ):
+        intent = classify(text)
+        if intent.continuing and has_history and not intent.previous:
             fresh = [r for r in fresh if r["field"] not in persona.VOLATILE]
         elif (
             training
-            and continuing
+            and intent.continuing
             and any(r["field"] == "下一步" for r in rows)
-            and not persona.resume_target(fresh, text)
+            and not persona.resume_target(fresh, intent)
         ):
             return Plan(generation, epoch, (), (), None, False, False, (), clarify=True)
-        private = rank(fresh, links, query, labels=labels, exclude=excluded)
+        private = rank(fresh, links, text, intent, labels=labels, exclude=excluded)
         shared = local_first(rows, self.published())
-        visible = rank(shared, (), query) if shared else []
+        visible = rank(shared, (), text, intent) if shared else []
         primary = [r for r in private if r["field"] not in GLOBAL]
         always = [r for r in private if r["field"] in GLOBAL]
         ranked = [*primary, *visible]
@@ -114,7 +111,7 @@ class Retrieval:
         ambiguous = (len(ranked) > 1 or bool(children)) and not any(
             r["field"] for r in ranked
         )
-        if (not ranked or ambiguous) and not assertions and not continuing:
+        if (not ranked or ambiguous) and not assertions and not intent.continuing:
             within = {r["id"] for r in ranked} if ambiguous else set()
             within.update(r["id"] for r in fresh if r["name"] in children)
             hint = semantic.search(
@@ -143,7 +140,7 @@ class Retrieval:
                     or r["name"] in parents
                 ]
         ranked.extend(always)
-        draft = persona.draft_only(text, fresh)
+        draft = intent.draft_only(fresh)
         ids, _ = render(ranked, recent, compact=training, draft=draft, hint=bool(hint))
         details = tuple(
             (

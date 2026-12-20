@@ -33,28 +33,32 @@ def example():
         start=1,
     ):
         data["mg_paths"].append(
-            dict(
-                namespace=space, node_uuid=node, path=path, domain="core", edge_id=index
-            )
+            {
+                "namespace": space,
+                "node_uuid": node,
+                "path": path,
+                "domain": "core",
+                "edge_id": index,
+            }
         )
         data["mg_edges"].append(
-            dict(
-                id=index,
-                parent_uuid=parent,
-                child_uuid=node,
-                priority=0,
-                disclosure="restricted" if node == "h" else None,
-            )
+            {
+                "id": index,
+                "parent_uuid": parent,
+                "child_uuid": node,
+                "priority": 0,
+                "disclosure": "restricted" if node == "h" else None,
+            }
         )
         if text is not None:
             data["mg_memories"].append(
-                dict(
-                    id=index,
-                    node_uuid=node,
-                    content=text,
-                    deprecated=node == "i",
-                    migrated_to=None,
-                )
+                {
+                    "id": index,
+                    "node_uuid": node,
+                    "content": text,
+                    "deprecated": node == "i",
+                    "migrated_to": None,
+                }
             )
     for index, (node, text, deprecated, target) in enumerate(
         [
@@ -65,18 +69,18 @@ def example():
         start=20,
     ):
         data["mg_memories"].append(
-            dict(
-                id=index,
-                node_uuid=node,
-                content=text,
-                deprecated=deprecated,
-                migrated_to=target,
-            )
+            {
+                "id": index,
+                "node_uuid": node,
+                "content": text,
+                "deprecated": deprecated,
+                "migrated_to": target,
+            }
         )
     data["mg_glossary_keywords"] = [
-        dict(namespace="owner", node_uuid="a", keyword="Orion"),
-        dict(namespace="owner", node_uuid="c", keyword="Pine"),
-        dict(namespace="other", node_uuid="a", keyword="WrongAlias"),
+        {"namespace": "owner", "node_uuid": "a", "keyword": "Orion"},
+        {"namespace": "owner", "node_uuid": "c", "keyword": "Pine"},
+        {"namespace": "other", "node_uuid": "a", "keyword": "WrongAlias"},
     ]
     return data
 

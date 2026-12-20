@@ -9,15 +9,15 @@ from regression.correction_regression import (
 
 def test_correction_case_is_privacy_safe_and_stable():
     evidence = "You stopped after one stage again. Continue until verified; private-token=REDACTED."
-    kwargs = dict(
-        evidence_text=evidence,
-        namespace="tenant:private-user",
-        memory_kind="correction_learning_event",
-        target_store="memory_graph",
-        requires_review=True,
-        reject_gate="Continue through inferable stages and verify before completion.",
-        future_queries=["user correction root cause prevent recurrence"],
-    )
+    kwargs = {
+        "evidence_text": evidence,
+        "namespace": "tenant:private-user",
+        "memory_kind": "correction_learning_event",
+        "target_store": "memory_graph",
+        "requires_review": True,
+        "reject_gate": "Continue through inferable stages and verify before completion.",
+        "future_queries": ["user correction root cause prevent recurrence"],
+    }
     first = build_correction_case(**kwargs)
     second = build_correction_case(**kwargs)
 

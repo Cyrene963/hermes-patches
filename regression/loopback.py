@@ -6,6 +6,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -23,6 +24,32 @@ def checkout(binary):
         )
     sys.path.insert(0, str(upstream))
     return binary
+
+
+def idle(home, timeout=75.0):
+    """Wait for this fixture's session gateway to withdraw. Never signal a PID."""
+    deadline = time.monotonic() + timeout
+    while (home / "gateway.pid").exists():
+        if time.monotonic() >= deadline:
+            raise RuntimeError("Test gateway did not become idle")
+        time.sleep(0.25)
+
+
+def gateway_instance(home):
+    """Identity published by both pinned versions on Linux. No argv or paths in output."""
+    try:
+        record = json.loads((home / "gateway.pid").read_bytes())
+        if (
+            record["kind"] == "hermes-gateway"
+            and type(record["pid"]) is int
+            and record["pid"] > 0
+            and type(record["start_time"]) is int
+            and record["start_time"] >= 0
+        ):
+            return record["pid"], record["start_time"]
+    except (OSError, KeyError, ValueError, TypeError):
+        pass
+    raise RuntimeError("Missing test gateway identity")
 
 
 def sandbox(binary, home):

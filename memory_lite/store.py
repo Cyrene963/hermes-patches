@@ -96,15 +96,14 @@ def _current(db, name):
 def _write(db, name, terms, body, priority, expected, fact=None, *, origin="手工"):
     encoded, body = _validate(name, terms, body, priority)
     old = _current(db, name)
-    if old and (old["terms"], old["body"], old["priority"]) == (
-        encoded,
-        body,
-        priority,
+    # A renewed work checkpoint needs a fresh timestamp even for the same text.
+    if (
+        old
+        and (old["terms"], old["body"], old["priority"]) == (encoded, body, priority)
+        and (expected is None or expected == old["id"])
+        and (not fact or fact.field not in persona.VOLATILE)
     ):
-        if expected is None or expected == old["id"]:
-            # A renewed work checkpoint needs a fresh timestamp after expiry.
-            if not fact or fact.field not in persona.VOLATILE:
-                return old["id"]
+        return old["id"]
     if (old["id"] if old else None) != expected:
         raise ValueError(
             "版本冲突，请先用 /memo list 核对，再用 /memo replace 指定版本"

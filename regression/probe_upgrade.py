@@ -3,21 +3,12 @@
 import argparse
 import json
 import tempfile
-import time
 from pathlib import Path
 
 from benchmark import NOTE, QUERY, invoke
 from install import Store, check
 from migration.upgrade import upgrade
-from regression.loopback import checkout, init_v21
-
-
-def idle(home):
-    for _ in range(100):
-        if not (home / "gateway.pid").exists():
-            return
-        time.sleep(0.5)
-    raise RuntimeError("Test gateway did not become idle")
+from regression.loopback import checkout, idle, init_v21
 
 
 def verify(binary, old):

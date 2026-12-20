@@ -10,7 +10,7 @@ from pathlib import Path
 
 from install import Store, init
 from memory_lite.routing import ASTRA, SOL
-from regression.loopback import checkout, sandbox
+from regression.loopback import checkout, gateway_instance, idle, sandbox
 
 QUERY = "发版需要什么准备？"
 NOTE = "发布必须跑全量测试。"
@@ -36,6 +36,36 @@ def prepare(home, case, url):
     )
 
 
+def _diagnosis(result, *, elapsed, resume, home):
+    """Report failed one-shots without putting CLI output or chat text in CI."""
+    output = (result.stdout + "\n" + result.stderr).casefold()
+    signals = (
+        "gateway",
+        "resumed",
+        "session",
+        "timeout",
+        "busy",
+        "draining",
+        "error",
+        "failed",
+        "connection",
+        "unauthorized",
+        "traceback",
+        "mock_ok",
+        "timed out",
+        "could not",
+        "not found",
+        "rate limit",
+    )
+    signs = [key for key in signals if key in output]
+    return (
+        f"Hermes failed ({result.returncode}), resume={resume}, elapsed={elapsed:.1f}s, "
+        f"gateway_file={(home / 'gateway.pid').exists()}, "
+        f"stdout_chars={len(result.stdout)}, stderr_chars={len(result.stderr)}, "
+        f"signals={signs}"
+    )
+
+
 def invoke(binary, home, url, prompt, *, resume=False):
     # Start every process with the configured Sol default. Never pre-select a
     # model or supply the expected effort. Only the plugin can promote a turn.
@@ -55,6 +85,7 @@ def invoke(binary, home, url, prompt, *, resume=False):
     if resume:
         argv += ["--resume", "latest"]
     env = {**sandbox(binary, home), "OPENAI_API_KEY": "test-local"}
+    start = time.monotonic()
     result = subprocess.run(
         argv,
         env=env,
@@ -67,7 +98,9 @@ def invoke(binary, home, url, prompt, *, resume=False):
     )
     if result.returncode or "MOCK_OK" not in result.stdout:
         raise RuntimeError(
-            f"Hermes failed ({result.returncode}): {result.stderr[-400:]}"
+            _diagnosis(
+                result, elapsed=time.monotonic() - start, resume=resume, home=home
+            )
         )
 
 
@@ -96,11 +129,22 @@ def replay_checks(server):
 
 def exercise(server, binary, home, *, stock=False):
     (home.parent / "fixture.txt").write_text(FIXTURE)
-    invoke(binary, home, server.base_url, TOOL_QUERY)
+    # Each invocation must open a fresh gateway. Never race a four-second
+    # fixture timeout or retry a prompt that might already have been accepted.
+    instances = set()
+
+    def cold_turn(text, *, resume=False):
+        idle(home)
+        invoke(binary, home, server.base_url, text, resume=resume)
+        current = gateway_instance(home)
+        assert current not in instances, "Expected a newly started test gateway"
+        instances.add(current)
+
+    cold_turn(TOOL_QUERY)
     assert len(server.main_requests()) == 2
-    invoke(binary, home, server.base_url, "整理发布内容。", resume=True)
+    cold_turn("整理发布内容。", resume=True)
     assert len(server.main_requests()) == 3
-    invoke(binary, home, server.base_url, "评审发布架构。", resume=True)
+    cold_turn("评审发布架构。", resume=True)
     requests = server.main_requests()
     models = [request["model"] for request in requests]
     efforts = [request["reasoning"]["effort"] for request in requests]
@@ -109,7 +153,11 @@ def exercise(server, binary, home, *, stock=False):
         assert models == [SOL] * 4
         assert efforts == ["medium"] * 4
         assert FIXTURE in json.dumps(requests[-1]["input"])
-        return {"models": models, "sdk_missing_annotations_on_request": warnings}
+        return {
+            "models": models,
+            "sdk_missing_annotations_on_request": warnings,
+            "cold_starts": len(instances),
+        }
     assert not server.invalid_requests(), [
         (i, err[:120]) for i, err in server.invalid_requests()
     ]
@@ -155,6 +203,7 @@ def exercise(server, binary, home, *, stock=False):
         "cache_metered_without_double_counting": True,
         "read_file": True,
         "resumed_with_tool_history": True,
+        "cold_starts": len(instances),
         "replay_limited_to_current_turn": True,
         "note_per_request": 1,
     }
@@ -226,11 +275,7 @@ def run_case(binary, case, fixture, enc=None):
                 )
             return measure(server, binary, home, case, enc)
         finally:
-            # The independent session gateway exits on idle. Never stop another gateway.
-            for _ in range(60):
-                if not (home / "gateway.pid").exists():
-                    break
-                time.sleep(0.5)
+            idle(home)
 
 
 if __name__ == "__main__":

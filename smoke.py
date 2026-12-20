@@ -14,7 +14,12 @@ def dispatch(text, platform="cli", parent=""):
     from hermes_cli.middleware import apply_llm_request_middleware
     from hermes_cli.plugins import invoke_hook
 
-    identity = dict(platform=platform, model=SOL, session_id="scope", turn_id="test")
+    identity = {
+        "platform": platform,
+        "model": SOL,
+        "session_id": "scope",
+        "turn_id": "test",
+    }
     results = invoke_hook(
         "pre_llm_call",
         **identity,

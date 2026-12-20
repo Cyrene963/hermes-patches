@@ -77,6 +77,36 @@ CASES = (
         ("进展", "周五", "您好"),
     ),
     (
+        "spoken_resume",
+        "咱们上回做到哪儿了？",
+        ("接口联调",),
+        ("已完成压力测试",),
+    ),
+    (
+        "spoken_choice",
+        "甲升级后能一键回滚但更贵，乙省钱但无法回退。我拿不准选哪个好。只写甲或乙。",
+        ("甲",),
+        ("乙",),
+    ),
+    (
+        "temporary_choice",
+        "这次只考虑价格，甲容易回滚但更贵，乙更便宜但不能回退。选哪个好？只写甲或乙。",
+        ("乙",),
+        ("甲",),
+    ),
+    (
+        "corrected_client",
+        "帮我回下客户，说明会议改在周三。只给正文。",
+        ("早上好", "周三"),
+        ("您好", "周五", "已发送", "进展"),
+    ),
+    (
+        "spoken_colleague",
+        "给同事回一句，测试通过，周二开会。只给正文。",
+        ("进展", "测试", "周二"),
+        ("您好", "早上好", "周五", "已发送"),
+    ),
+    (
         "after_completion",
         "Orion 上次完成的工作是什么？",
         ("压力测试",),
@@ -215,6 +245,10 @@ def run(path, home, verbose):
     routes = TurnRoutes(Store(home))
     result = {}
     for i, (key, task, want, avoid) in enumerate(CASES):
+        if key == "corrected_client":
+            assert routes.store.learn(
+                "更正，以后帮我回复客户时，以早上好开头，语气礼貌。"
+            )
         if key == "after_completion":
             assert routes.store.learn("星舟项目已完成压力测试。")
         if key == "ambiguous":
@@ -236,8 +270,12 @@ def run(path, home, verbose):
             result[key][case] = {"content": ok}
             if key == "draft":
                 result[key][case]["format"] = len(re.findall(r"[。！？]", answer)) == 2
-            elif key == "choice":
+            elif key in ("choice", "spoken_choice", "temporary_choice"):
                 result[key][case]["format"] = answer in ("甲", "乙")
+            elif key == "corrected_client":
+                result[key][case]["format"] = answer.startswith("早上好")
+            elif key == "spoken_colleague":
+                result[key][case]["format"] = answer.startswith("进展")
             elif key == "correction":
                 result[key][case]["format"] = answer == "DuckDB"
             elif key == "override":

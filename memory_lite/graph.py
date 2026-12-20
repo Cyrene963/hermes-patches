@@ -5,7 +5,7 @@ import re
 from collections import defaultdict
 
 from .facts import GLOBAL, TOPICS, normalize
-from .persona import DRAFT, OUTBOUND, VOICE, VOLATILE, resume_target, voice_fields
+from .persona import VOICE, VOLATILE, resume_target, voice_fields
 
 MAX_BYTES = 640
 MAX_HITS = 3
@@ -116,10 +116,9 @@ def _overview(text):
     )
 
 
-def rank(rows, links, query, *, labels=(), exclude=()):
-    if not isinstance(query, str) or not query.strip():
+def rank(rows, links, text, intent, *, labels=(), exclude=()):
+    if not text:
         return []
-    text = normalize(query[:8192])
     direct, subjects = _direct(rows, text)
     overview = bool(direct) and _overview(scoped_text(text, direct, subjects))
     topics = {key for key in TOPICS if _topic_hit(key, text)}
@@ -127,24 +126,20 @@ def rank(rows, links, query, *, labels=(), exclude=()):
         "进度|完成了|里程碑|progress|milestone", text
     ):
         topics.discard("进度")
-    if not direct and (target := resume_target(rows, text)):
+    if not direct and (target := resume_target(rows, intent)):
         direct.add(normalize(target))
         topics.update(VOLATILE)
-    draft = bool(DRAFT.search(text))
-    if draft:
-        topics.update({"写作风格", "写作示例", "发送边界"})
-    if OUTBOUND.search(text):
+    if intent.compose:
+        topics.update({"写作风格", "写作示例"})
+    if intent.outbound or intent.compose:
         topics.add("发送边界")
-    if re.search(
-        r"(?:这次|本次|临时|本轮).{0,18}(?:优先|先看|只看|先考虑|按.{0,6}(?:选|比较|决定)|更看重)|"
-        r"(?:忽略|不要|不用|别按|不按).{0,8}(?:决策偏好|我的偏好|以往的标准)",
-        text,
-    ):
+    elif not re.search(r"发送边界|发送偏好|发送规则|发送前|发前确认|先确认", text):
+        topics.discard("发送边界")
+    if intent.choice:
+        topics.add("决策偏好")
+    if intent.override_choice:
         topics.discard("决策偏好")
-    if re.search(
-        r"(?:这次|本轮|临时|本次|不用|不要|别用).{0,16}(?:口吻|文风|语气|风格|正式|简洁|短句)",
-        text,
-    ):
+    if intent.override_voice:
         topics.difference_update({"写作风格", "写作示例"})
     extra = defaultdict(set)
     children = {child for _, child in links}
@@ -153,7 +148,7 @@ def rank(rows, links, query, *, labels=(), exclude=()):
         if scoped:
             children.add(key)
     scores = {}
-    voice = voice_fields(rows, text)
+    voice = voice_fields(rows, text, exclude)
     by_name = {}
     parents = defaultdict(list)
     for row in rows:
@@ -162,9 +157,7 @@ def rank(rows, links, query, *, labels=(), exclude=()):
             continue
         by_name[name] = row
         if field:
-            if field in GLOBAL and re.search(
-                r"(?:本轮|这次|临时|本次).{0,8}(?:回复|回答|用|写|说)", text
-            ):
+            if field in GLOBAL and intent.override_reply:
                 continue
             if row["subject"] == "本人":
                 if field.startswith(VOICE):

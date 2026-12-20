@@ -74,7 +74,14 @@ EXTRA = (
 
 
 def run(store, items, verbose):
-    counts = dict(hit=0, miss=0, wrong=0, abstain=0, false_positive=0, dense=0)
+    counts = {
+        "hit": 0,
+        "miss": 0,
+        "wrong": 0,
+        "abstain": 0,
+        "false_positive": 0,
+        "dense": 0,
+    }
     for query, key in items:
         plan = store.plan(query)
         context = store.context(plan) or ""

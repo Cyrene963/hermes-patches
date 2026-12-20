@@ -40,7 +40,7 @@ def suggest(client, clause, *, model):
             timeout=8,
             purpose="project_rule_topic",
         )
-    except Exception:
+    except Exception:  # noqa: BLE001 - The optional provider can raise vendor-specific errors.
         # An unavailable auxiliary route must not fail the primary chat. Provider
         # exceptions can echo private inputs, so never log their contents here.
         LOG.warning("memory_lite: optional topic review unavailable")

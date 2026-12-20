@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from threading import Lock
 
 from .facts import normalize
-from .persona import DRAFT, OUTBOUND, continuation
+from .intent import classify
 from .review import suggest, unresolved_rule
 from .store import Plan
 from .tool_text import compact
@@ -136,9 +136,10 @@ class TurnRoutes:
         with self._lock:
             self._active.pop(key, None)
         text = normalize(message[:8192]) if isinstance(message, str) else ""
-        restricted = bool(DRAFT.search(text))
+        restricted = False
         if not isinstance(model, str) or model not in (SOL, ASTRA):
-            if restricted:
+            fallback = classify(text)
+            if fallback.compose or fallback.outbound:
                 with self._lock:
                     self._remember(
                         key,
@@ -156,9 +157,12 @@ class TurnRoutes:
                 plan = self.store.plan(message, has_history=active)
             except DB_ERRORS:
                 LOG.warning("memory_lite: local lookup unavailable")
+                fallback = classify(text)
                 restricted = (
-                    restricted or bool(OUTBOUND.search(text)) or continuation(text)
+                    fallback.compose or fallback.outbound or fallback.continuing
                 )
+        else:
+            restricted = classify(text).compose
         review = (
             unresolved_rule(message)
             if self.reviewer and plan and not plan.candidate

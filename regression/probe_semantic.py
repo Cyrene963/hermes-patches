@@ -113,7 +113,7 @@ def verify(store, notes, queries, *, verbose=False):
         store.put(name, [f"anchor{i:02d}"], body)
     assert store.reindex() == len(notes)
     ids = {r["id"]: r["name"] for r in store.notes()}
-    counts = dict(hit=0, miss=0, wrong=0, abstain=0, false_positive=0)
+    counts = {"hit": 0, "miss": 0, "wrong": 0, "abstain": 0, "false_positive": 0}
     times = []
     for query, gold in queries:
         start = time.monotonic()

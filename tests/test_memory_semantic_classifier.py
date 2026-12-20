@@ -128,3 +128,26 @@ def test_model_json_path_validates_and_fail_closed():
 
     r2 = classify_memory_semantics("哈哈可以", model_classifier=bad).to_dict()
     assert r2["memory_kind"] == "ignore"
+
+
+def test_nonfinite_confidence_never_authorizes_durable_storage():
+    for value in ("NaN", "inf", "-inf", None, "invalid", 10**400):
+
+        def invalid_score(_prompt, score=value):
+            return {"memory_kind": "user_fact", "confidence": score}
+
+        result = classify_memory_semantics("sample", model_classifier=invalid_score)
+        assert result.confidence == 0.0 and result.requires_review
+
+
+def test_invalid_model_response_and_vendor_failure_hide_raw_details():
+    def error(_):
+        raise RuntimeError("PRIVATE_SAMPLE")
+
+    def wrong_type(_):
+        return ["PRIVATE_SAMPLE"]
+
+    for model in (error, wrong_type):
+        result = classify_memory_semantics("sample", model_classifier=model)
+        assert result.memory_kind == "ignore"
+        assert "PRIVATE_SAMPLE" not in result.reason

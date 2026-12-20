@@ -84,6 +84,7 @@ def verify(binary):
             cwd=tmp,
             env=env,
             timeout=100,
+            check=False,  # Inspect the wire before surfacing the child failure.
         )
         requests = server.requests
         print("review requests", len(requests))

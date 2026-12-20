@@ -43,7 +43,7 @@ def verify(driver, server, home, binary, encoder=None):
         "HERMES_CODEX_BASE_URL": server.base_url,
         "HERMES_GATEWAY_EXTERNAL_SUPERVISOR": "1",
         **driver.gateway_env(),
-        "TELEGRAM_ALLOWED_USERS": ",".join((owner, guest, third)),
+        "TELEGRAM_ALLOWED_USERS": f"{owner},{guest},{third}",
     }
     env.pop("TELEGRAM_HOME_CHANNEL", None)
     proc = subprocess.Popen(

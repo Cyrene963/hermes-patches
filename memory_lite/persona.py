@@ -36,28 +36,30 @@ UNSAFE = re.compile(
 PROJECT = re.compile(
     rf"(?:我的|我们的)?(?P<subject>{LABEL}(?: {LABEL})?)\s*项目(?:的)?[ ,]*(?P<clause>.+)"
 )
+# Only an addressed, ongoing instruction can establish a style from feedback.
+# A reply request alone is never a license to remember the message body.
+_TO = r"(?:同事|团队|客户|朋友|家人)"
+_ADDRESS = rf"(?:给{_TO}(?:回|写|回复)(?:邮件|消息|信)?|(?:回复|回){_TO}(?:邮件|消息)?)"
+_FEEDBACK = re.compile(
+    rf"(?:以后|今后|往后)(?:帮我|替我)?{_ADDRESS}(?:时|的时候)[, ]*(.+)"
+)
+_STYLE_CUE = re.compile(
+    r"语气|口吻|措辞|开头|结尾|先说结论|先说结果|先说进展|先称呼|先问好|"
+    r"句子|称呼|落款|问候|分段|短句|[一二两三四五1-5]句|简洁|精简|客气|正式|礼貌|幽默"
+)
+_STYLE_ACTION = re.compile(
+    r"自动|调用|运行|转账|发给|发送|外发|代发|授权|执行|支付|收款|打款|签约|承诺|"
+    r"报价|付款|下单|转发|联系|保密|身份证|银行|登录|绕过|跳过"
+)
 STYLE = re.compile(
     r"(?:我(?:给同事|给客户|给团队|给朋友|给家人|平时|通常)?(?:写(?:作|信|消息|邮件|文案)|发消息)(?:时)?[, ]*(?:偏好|喜欢|习惯|倾向于|用)|"
     r"(?:我的|本人)(?:写作风格|口吻|文风|语气)(?:为|是|改为|改成)|"
+    rf"我(?:平时|通常|一般)?{_ADDRESS}(?:时|的时候)?[, ]*(?:更)?(?:喜欢|偏好|习惯)|"
     r"(?:给同事|给团队|给客户|给朋友|给家人)写(?:消息|邮件)(?:时)?[, ]*我(?:喜欢|偏好|习惯))(.+)"
 )
 SEND = re.compile(
     r"(?:以后|今后|每次|任何时候)?(?:对外)?(?:发消息|发送消息|外发|发邮件|发送邮件|发给别人|发送)"
     r"(?:之)?前[, ]*(?:都|一定|务必|必须|请|要|先|得|给|让|找|等|经过|向)*我(?:本人)?(?:确认|同意|过目)"
-)
-DRAFT = re.compile(
-    r"起草|草拟|代拟|代写|代回|拟一[封条份]|只写草稿|写.{0,8}(?:邮件|消息|回信)(?!队列|系统|处理|服务|模块|接口|中间件|组件|代码|插件|测试|通道|总线|订阅)|"
-    r"(?:用|按|照).{0,6}(?:口吻|语气|文风)|像我一样.{0,6}(?:回|写)|怎么回|"
-    r"\b(?:draft|my (?:voice|style|tone))\b"
-)
-OUTBOUND = re.compile(
-    r"发消息(?!队列|系统|模块|接口)|发邮件|发送(?!请求|数据包|心跳|事件|信号|端)|发给|外发|代发|代回|回复.{1,10}(?:同事|客户|团队)|\bsend\b"
-)
-RESUME = re.compile(
-    r"^(?:请|帮我|咱们|我们|从|就|再|先|那|,| )*(?:(?:接着|继续)(?:上次|之前|刚才|上回|这个|那个)?"
-    r"(?:的)?(?:项目|工作|任务|进度)?(?:做|来|往下做|往下|干|推进)?|"
-    r"(?:上次|上回)(?:的)?(?:项目|工作|任务)?(?:做到哪了|进度如何|做到哪里了)|下一步(?:做什么|干什么))"
-    r"[ ?。,.!]*$"
 )
 
 
@@ -76,6 +78,21 @@ def _safe_value(value):
 def _private(text, replace):
     if SEND.fullmatch(text):
         return [Fact("本人", "发送边界", "发出消息前先交本人确认", replace)]
+    feedback = _FEEDBACK.fullmatch(text)
+    if feedback:
+        style = feedback[1]
+        if (
+            _safe_value(style)
+            and _STYLE_CUE.search(style)
+            and not _STYLE_ACTION.search(style)
+            and not re.search(
+                r"周[一二三四五六日]|下周|本周|下次|这回|项目|交付|同事|团队|客户|家人|朋友",
+                style,
+            )
+        ):
+            group = AUDIENCE.search(text[: feedback.start(1)])[0]
+            return [Fact("本人", "写作风格·" + group, style, replace)]
+        return []
     lang = re.fullmatch(
         r"(?:我(?:平时|以后|一直)?(?:习惯|喜欢|偏好|默认)|以后(?:请|默认)?)(?:用|使用)?"
         r"(简体中文|繁体中文|中文|英文|日语)(?:回答|回复|交流|沟通)?[, ]+"
@@ -105,9 +122,7 @@ def _private(text, replace):
     ):
         match = re.fullmatch(pattern, text)
         if match and _safe_value(match[1]):
-            if field == "写作风格" and re.search(
-                "自动|调用|运行|转账|发给|发送|外发|代发|授权|执行", match[1]
-            ):
+            if field == "写作风格" and _STYLE_ACTION.search(match[1]):
                 return []
             if field == "写作示例" and len(match[1]) < 6:
                 return []
@@ -121,17 +136,36 @@ def _private(text, replace):
     return []
 
 
-def voice_fields(rows, text):
-    """Resolve audience before ranking. A client draft never borrows a team example."""
+def voice_fields(rows, text, exclude):
+    """Choose a voice for one audience, then check whether its sample is current."""
     groups = set(AUDIENCE.findall(text))
-    if len(groups) != 1:
-        return set(VOICE)
-    group = groups.pop()
-    fields = {r["field"] for r in rows if r["subject"] == "本人"}
-    style, sample = (key + "·" + group for key in VOICE)
-    if style in fields or sample in fields:
-        return {sample, style if style in fields else "写作风格"}
-    return set(VOICE)
+    for pattern, label in (
+        (r"\b(?:to|for) (?:my |the )?(?:client|customer)\b", "客户"),
+        (r"\b(?:to|for) (?:my |the )?(?:colleague|coworker)\b", "同事"),
+        (r"\b(?:to|for) (?:my |the )?team\b", "团队"),
+    ):
+        if re.search(pattern, text):
+            groups.add(label)
+    fields = {r["field"]: r for r in rows if r["subject"] == "本人"}
+    style, sample = VOICE
+    if len(groups) == 1:
+        suffix = "·" + groups.pop()
+        if style + suffix in fields or sample + suffix in fields:
+            sample += suffix
+            if style + suffix in fields:
+                style += suffix
+    # Never prompt with both a corrected style and an older example from
+    # that same audience. Keep the original record visible in /memo profile.
+    if style in fields:
+        if fields[style]["name"] in exclude:
+            return set()
+        if (
+            sample in fields
+            and style.partition("·")[2] == sample.partition("·")[2]
+            and fields[sample]["id"] < fields[style]["id"]
+        ):
+            return {style}
+    return {style, sample}
 
 
 def _project(text, replace):
@@ -262,36 +296,12 @@ def fresh(row, now=None):
     return row["recorded"] is not None and 0 <= now - row["recorded"] <= MAX_AGE
 
 
-def continuation(text):
-    """A handoff may be followed by a request for a recap or a next step."""
-    if RESUME.fullmatch(text):
-        return True
-    head, *tail = re.split(r"[。,.!?;]", text, maxsplit=1)
-    if not tail or not RESUME.fullmatch(head.strip()) or len(tail[0]) > 80:
-        return False
-    rest = tail[0].strip(" ,。.!?")
-    if re.search(r"项目|仓库|改做|换成|切换|先不|别再|不要|取消|放弃|另外", rest):
-        return False
-    return bool(re.search(r"上次|完成|下一步|进度|接下来|待办", rest)) and not re.sub(
-        r"请|我|先|再|然后|一下|做|给|说|告诉|介绍|下|汇报|概括|列出|总结|讲|复述|"
-        r"上次|已经|到|的|了|什么|哪|里|才|应|怎么|如何|和|目前|当前|完成|完|进度|接下来|一步|待办|情况|计划|安排|[ ,。!?]",
-        "",
-        rest,
-    )
-
-
-def resume_target(rows, text):
+def resume_target(rows, intent):
     """Cross-device continuity only for an unambiguous open project."""
-    if not continuation(text):
+    if not intent.continuing:
         return None
     subjects = {r["subject"] for r in rows if r["field"] == "下一步" and fresh(r)}
     return next(iter(subjects)) if len(subjects) == 1 else None
-
-
-def draft_only(text, rows):
-    if DRAFT.search(text):
-        return True
-    return bool(OUTBOUND.search(text) and any(r["field"] == "发送边界" for r in rows))
 
 
 # A choice in a project is evidence, never permission to generalize on its own.

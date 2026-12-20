@@ -9,9 +9,11 @@ it falls back to the conservative existing P0 guard behavior.
 from __future__ import annotations
 
 import json
+import math
 import re
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass, field
-from typing import Any, Callable, Dict, List, Mapping, Optional
+from typing import Any
 
 MEMORY_KINDS = {
     "user_fact",
@@ -40,20 +42,20 @@ class SemanticMemoryClassification:
     target_path: str
     requires_review: bool
     privacy_scope: str
-    readback_queries: List[str] = field(default_factory=list)
+    readback_queries: list[str] = field(default_factory=list)
     reject_gate: str = ""
     reason: str = ""
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
 
 def _clamp_conf(value: Any) -> float:
     try:
         f = float(value)
-    except Exception:
+    except (TypeError, ValueError, OverflowError):
         return 0.0
-    return max(0.0, min(1.0, f))
+    return max(0.0, min(1.0, f)) if math.isfinite(f) else 0.0
 
 
 def _safe_excerpt(text: str, limit: int = 300) -> str:
@@ -119,7 +121,7 @@ def build_model_classifier_prompt(
     )
 
 
-def _queries(subject: str, text: str, kind: str) -> List[str]:
+def _queries(subject: str, text: str, kind: str) -> list[str]:
     body = _safe_excerpt(text, 120)
     candidates = [f"{subject} {kind}", body]
     if kind == "credential_route":
@@ -181,7 +183,7 @@ def _fallback_classify(
             reason="low-information acknowledgement",
         )
 
-    if re.search(r"^(继续|continue|go on)$", text.strip(), re.I) or re.search(
+    if re.search(r"^(继续|continue|go on)$", text.strip(), re.IGNORECASE) or re.search(
         r"(刚刚|刚才|之前).{0,12}继续", text.strip()
     ):
         return SemanticMemoryClassification(
@@ -221,7 +223,7 @@ def _fallback_classify(
     if re.search(
         r"(长期记住|把这个.*记住|记住这个|remember this|save this|以后遇到同类)",
         text,
-        re.I,
+        re.IGNORECASE,
     ):
         return SemanticMemoryClassification(
             "explicit_memory_request",
@@ -240,7 +242,7 @@ def _fallback_classify(
     if re.search(
         r"(claude code|claude|codex|github|token|pat|api key|凭据|not logged in|登录|auth)",
         lower,
-        re.I,
+        re.IGNORECASE,
     ):
         return SemanticMemoryClassification(
             "credential_route",
@@ -259,11 +261,11 @@ def _fallback_classify(
     if re.search(
         r"(open[- ]source|generic|portable|public|private special[- ]casing|hardcod|hard-code|vendor neutral|adapter[- ]based)",
         text,
-        re.I,
+        re.IGNORECASE,
     ) and re.search(
         r"(memory architecture|architecture|system|core|framework|must|should|remain|avoid|not)",
         text,
-        re.I,
+        re.IGNORECASE,
     ):
         return SemanticMemoryClassification(
             "target_function",
@@ -282,26 +284,26 @@ def _fallback_classify(
     strong_correction = re.search(
         r"(纠正|错了|错错错|不对|又没|太气人|防复发|根因|通用.*解决|reject gate|有必要吗|先回忆|先召回)",
         text,
-        re.I,
+        re.IGNORECASE,
     )
     correction_discourse = re.search(
         r"(不要把.{0,30}当|不要.{0,20}(停|等)|还没有.{0,30}就|不能只.{0,30}(应|要)|不应.{0,30}(而|要|应)|"
         r"partial checkpoint is not completion|do not claim (success|isolation)|must not stop|"
         r"before (claiming|calling).{0,20}(done|complete)|instead of waiting)",
         text,
-        re.I,
+        re.IGNORECASE,
     )
     failed_behavior = re.search(
         r"(中途|停下|停止|未完成|剩余|验收|验证|测试|回读|防复发|泄漏|跨用户|隔离|"
         r"过度设计|简化|completion|checkpoint|verification|runtime evidence|readback|"
         r"cross-user|tenant-scoped|leak|over.?engineer|remaining step)",
         text,
-        re.I,
+        re.IGNORECASE,
     )
     legacy_correction = re.search(
         r"(数字替身|外置大脑|之前.*聊过|项目目标|不是.{0,30}是)",
         text,
-        re.I,
+        re.IGNORECASE,
     )
     if (
         strong_correction
@@ -325,7 +327,9 @@ def _fallback_classify(
     # A temporary state plus an explicit durable preference is still durable.
     if re.search(
         r"(我|用户).{0,20}(喜欢|偏好|讨厌|不喜欢|更关心|在意)", text
-    ) or re.search(r"\b(I|we)\s+(prefer|care about|value|like|dislike)\b", text, re.I):
+    ) or re.search(
+        r"\b(I|we)\s+(prefer|care about|value|like|dislike)\b", text, re.IGNORECASE
+    ):
         return SemanticMemoryClassification(
             "user_fact",
             "long_term",
@@ -357,7 +361,7 @@ def _fallback_classify(
     if re.search(
         r"(考试|时间表|范围|复习|mock|dse|下周|明天).{0,80}(考试|时间表|范围|复习|科目|dse|mock)",
         text,
-        re.I,
+        re.IGNORECASE,
     ):
         return SemanticMemoryClassification(
             "exam_context",
@@ -374,7 +378,9 @@ def _fallback_classify(
         )
 
     if re.search(
-        r"(小说|写作|低频心跳|漫画|审美|ai味|ai 味|文学|角色|叙事|风格)", text, re.I
+        r"(小说|写作|低频心跳|漫画|审美|ai味|ai 味|文学|角色|叙事|风格)",
+        text,
+        re.IGNORECASE,
     ) and re.search(r"(应该|不要|别|避免|偏好|喜欢|标准|质感|目标|感觉|不像)", text):
         return SemanticMemoryClassification(
             "creative_preference",
@@ -466,7 +472,7 @@ def _validate(obj: Mapping[str, Any], source_text: str) -> SemanticMemoryClassif
 def classify_memory_semantics(
     user_message: str,
     assistant_message: str = "",
-    model_classifier: Optional[Callable[[str], str | Mapping[str, Any]]] = None,
+    model_classifier: Callable[[str], str | Mapping[str, Any]] | None = None,
 ) -> SemanticMemoryClassification:
     """Classify a conversation turn into a durable-memory schema.
 
@@ -480,20 +486,25 @@ def classify_memory_semantics(
     schema_prompt = build_model_classifier_prompt(user_message, assistant_message)
     try:
         raw = model_classifier(schema_prompt)
+    except Exception as exc:  # noqa: BLE001 - The supplied classifier has no exception contract.
+        return _fail_closed(
+            source, f"model classifier failed closed: {exc.__class__.__name__}"
+        )
+    try:
         if isinstance(raw, str):
             raw = json.loads(raw)
         if not isinstance(raw, Mapping):
-            raise ValueError("classifier did not return object")
+            raise TypeError("classifier did not return object")
         return _validate(raw, source)
-    except Exception as exc:
+    except (TypeError, ValueError, OverflowError, RecursionError) as exc:
         return _fail_closed(
             source, f"model classifier failed closed: {exc.__class__.__name__}"
         )
 
 
 __all__ = [
-    "SemanticMemoryClassification",
-    "classify_memory_semantics",
-    "build_model_classifier_prompt",
     "MEMORY_KINDS",
+    "SemanticMemoryClassification",
+    "build_model_classifier_prompt",
+    "classify_memory_semantics",
 ]

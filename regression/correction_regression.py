@@ -6,10 +6,11 @@ import hashlib
 import json
 import os
 import re
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 _SCHEMA_VERSION = 1
 _SECRET_RE = re.compile(
@@ -110,7 +111,7 @@ def build_correction_case(
         schema_version=_SCHEMA_VERSION,
         case_id=case_id,
         changeset_id=changeset_id,
-        created_at=datetime.now(timezone.utc).isoformat(),
+        created_at=datetime.now(UTC).isoformat(),
         namespace_hash=namespace_hash,
         evidence_sha256=evidence_hash,
         behavior_class=behavior,
@@ -134,8 +135,9 @@ def record_correction_case(
         for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
             try:
                 row = json.loads(line)
-            except Exception:
-                continue
+            except json.JSONDecodeError:
+                # Older ledgers may contain a partial final line. Do not log it.
+                row = None
             if isinstance(row, dict) and row.get("case_id"):
                 existing_ids.add(str(row["case_id"]))
     if case.case_id in existing_ids:
@@ -184,6 +186,6 @@ def evaluate_correction_case(
 __all__ = [
     "CorrectionRegressionCase",
     "build_correction_case",
-    "record_correction_case",
     "evaluate_correction_case",
+    "record_correction_case",
 ]

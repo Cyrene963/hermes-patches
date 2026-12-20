@@ -96,6 +96,6 @@ def serve(assets):
 if __name__ == "__main__":
     try:
         serve(Path(sys.argv[1]))
-    except Exception:
+    except Exception:  # noqa: BLE001 - Third-party tokenizer errors can echo private text.
         # Exceptions from the tokenizer can include user content.
         sys.exit(1)
