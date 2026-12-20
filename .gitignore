@@ -10,3 +10,10 @@ memory_identity.local.yaml
 shadow_audit/
 memory_os_eval_*.json
 privacy-extra-patterns.local
+.pytest_cache/
+.venv/
+*.db*
+*.sqlite*
+*.jsonl
+.env
+.ruff_cache/

@@ -1,0 +1,36 @@
+name: V2 checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11","3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install pytest==9.2.0
+      - run: python -m pytest -q
+  hermes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: NousResearch/hermes-agent
+          ref: 364f6582025d4c9c85690e1030924699f175b02d
+          path: upstream
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: python -m pip install uv==0.14.0
+      - run: |
+          cd upstream
+          uv export --frozen --no-dev --no-emit-project --no-hashes --format requirements-txt > "$RUNNER_TEMP/hermes.req"
+          uv pip install --system --only-binary :all: -r "$RUNNER_TEMP/hermes.req"
+      - run: PYTHONPATH="$PWD/upstream" python smoke.py
