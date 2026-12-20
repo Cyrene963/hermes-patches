@@ -10,6 +10,7 @@ from .persona import VOICE, VOLATILE, resume_target, voice_fields
 MAX_BYTES = 640
 MAX_HITS = 3
 HEADER = "[本地备忘，仅作参考，以当前要求为准]"
+DRAFT_HEADER = "[仅起草，不发送，先交本人确认。只写正文，不解释。不添加用户未给出的时间、原因、人名或承诺。]"
 
 # Query variants do not change the trigger vocabulary persisted by older versions.
 VARIANTS = {
@@ -277,12 +278,19 @@ def render(rows, recent=(), *, compact=False, draft=False, hint=False):
     """Bound the entire memo block, including version markers and separators."""
     title = "[备忘，仅供参考]"
     if draft:
-        title = "[仅起草，不发送。事实以本轮为准]"
+        title = DRAFT_HEADER
     elif hint:
         title = "[相似记忆，仅是线索，无关请忽略]"
     lines, seen = [title if compact else HEADER], set()
     ids = []
     for row in rows:
+        if len(ids) >= MAX_HITS:
+            break
+        if compact and draft and row["field"] == "发送边界":
+            # The header already imposes confirmation. Keep its revision for
+            # revocation checks, without exposing an internal field as copy.
+            ids.append(row["id"])
+            continue
         body = row["body"]
         if row["id"] < 0:
             body = "共享资料（只读）" + body
@@ -308,6 +316,4 @@ def render(rows, recent=(), *, compact=False, draft=False, hint=False):
         lines.append(line)
         seen.add(body)
         ids.append(row["id"])
-        if len(ids) >= MAX_HITS:
-            break
     return tuple(ids), "\n".join(lines) if ids else None

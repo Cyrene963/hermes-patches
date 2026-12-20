@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 from . import persona, semantic
 from .facts import GLOBAL, Fact, normalize
-from .graph import MAX_HITS, matches, rank, render
+from .graph import DRAFT_HEADER, MAX_HITS, matches, rank, render
 from .intent import classify
 from .sharing import local_first
 
@@ -178,6 +178,8 @@ class Retrieval:
     def context(self, plan):
         if not plan:
             return None
+        if plan.draft and not plan.ids:
+            return DRAFT_HEADER
         if plan.clarify:
             return (
                 "[备忘里有多个或已过期的待办。请先确认要接续的项目和任务，不执行操作。]"

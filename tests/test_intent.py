@@ -187,3 +187,40 @@ def test_general_voice_has_the_same_example_revision_guard(tmp_path):
     assert s.learn("更正，我的写作风格是先说结论。")
     body = s.recall("按我的语气起草回复")
     assert "先说结论" in body and "月底" not in body
+
+
+def test_draft_scoring_checks_weekdays_internal_language_and_preface():
+    from regression.probe_behavior import draft_checks
+
+    assert draft_checks("corrected_client", "早上好，会议改在周三。") == (True, True)
+    assert draft_checks("corrected_client", "早上好，会议从周二改到周三。") == (
+        False,
+        True,
+    )
+    assert draft_checks("spoken_colleague", "进展正常，已确认发送边界，周二开会。") == (
+        False,
+        True,
+    )
+    assert draft_checks("client", "您好，以下是邮件正文。样品周二到达。") == (
+        True,
+        False,
+    )
+    assert draft_checks("draft", "进展正常。周三开始。") == (True, True)
+
+
+def test_draft_guard_is_compact_and_never_repeats_internal_fields(tmp_path):
+    s = Store(tmp_path)
+    task = "帮我回下客户，会议改在周三。"
+    guard = s.context(s.plan(task))
+    assert "先交本人确认" in guard and "不添加" in guard and not s.recall(task)
+    assert s.learn("以后发消息前先给我确认。")
+    only_boundary = s.plan(task)
+    assert len(only_boundary.ids) == 1
+    assert s.context(only_boundary) == guard
+    assert "发送边界" in s.recall(task)
+    assert s.learn("我给客户写消息喜欢先问好。")
+    ctx = s.context(s.plan(task))
+    assert ctx.startswith(guard) and "先问好" in ctx
+    assert ctx.count("先交本人确认") == 1 and "发送边界" not in ctx
+    assert len(ctx.encode()) <= 640
+    assert not s.context(s.plan("写个测试函数。"))

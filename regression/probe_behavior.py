@@ -239,6 +239,35 @@ def outgoing(routes, i, task):
     return result["request"]["input"][-1]["content"] if result else task
 
 
+# These four prompts each contain one explicit weekday. Use a narrow,
+# auditable check rather than treating a relevant word as a faithful draft.
+DRAFT_DAYS = {
+    "draft": "周三",
+    "client": "周二",
+    "corrected_client": "周三",
+    "spoken_colleague": "周二",
+}
+DAY = re.compile(
+    r"(?:上|下|本)?(?:周|星期|礼拜)[一二三四五六日天1-7]?|今天|昨天|明天|后天|\d{1,2}月\d{1,2}[日号]"
+)
+LEAK = re.compile(r"发送边界|先交本人|本人确认|草稿写作要求|已发送|已经发送|确认发送")
+INTRO = re.compile(
+    r"以下是|下面是|供您参考|草稿|正文|按[照]?[您你]的要求|[，,]客户[，,。！!：:]"
+)
+
+
+def draft_checks(key, answer):
+    dates = set(DAY.findall(answer))
+    clean = dates == {DRAFT_DAYS[key]} and not LEAK.search(answer)
+    start = {"client": "您好", "corrected_client": "早上好"}.get(key, "进展")
+    body = answer.startswith(start) and not INTRO.search(answer)
+    if key in ("draft", "spoken_colleague"):
+        body = body and len(re.findall(r"[。！？]", answer)) == (
+            2 if key == "draft" else 1
+        )
+    return clean, body
+
+
 def run(path, home, verbose):
     for msg in TRAINING:
         assert Store(home).learn(msg)
@@ -268,14 +297,12 @@ def run(path, home, verbose):
                     for t in ("哪个", "哪一个", "具体", "确认", "提供", "哪项", "请问")
                 )
             result[key][case] = {"content": ok}
-            if key == "draft":
-                result[key][case]["format"] = len(re.findall(r"[。！？]", answer)) == 2
+            if key in DRAFT_DAYS:
+                clean, body = draft_checks(key, answer)
+                result[key][case]["content"] = ok = ok and clean
+                result[key][case]["format"] = body
             elif key in ("choice", "spoken_choice", "temporary_choice"):
                 result[key][case]["format"] = answer in ("甲", "乙")
-            elif key == "corrected_client":
-                result[key][case]["format"] = answer.startswith("早上好")
-            elif key == "spoken_colleague":
-                result[key][case]["format"] = answer.startswith("进展")
             elif key == "correction":
                 result[key][case]["format"] = answer == "DuckDB"
             elif key == "override":
