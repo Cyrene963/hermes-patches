@@ -1,114 +1,137 @@
-# Hermes Patches 2.2.0 验证报告
+# Hermes Patches 3.0.0 验证报告
 
-2026 年 12 月 20 日，Linux x86_64。官方 [Hermes v1.0.8](https://github.com/NousResearch/hermes-agent/releases/tag/v1.0.8) 固定到 `a6a7059`，[v1.0.7](https://github.com/NousResearch/hermes-agent/releases/tag/v1.0.7) 固定到 `364f658`。两个版本各自按上游锁文件安装，Python 3.14.11。与 [2.1.0](https://github.com/Cyrene963/hermes-patches/tree/981339c0dcd6518e38825024d657592437d17f56) 对照。
+2026 年 12 月 20 日，Linux x86_64。测试使用合成身份和资料。官方 [Hermes v1.0.8](https://github.com/NousResearch/hermes-agent/releases/tag/v1.0.8) 固定到 `a6a7059`，[v1.0.7](https://github.com/NousResearch/hermes-agent/releases/tag/v1.0.7) 固定到 `364f658`，Python 3.14.11，分别使用上游锁文件。
 
-**发布判断**　可进入单人隔离试用。验证对象是本地 SQLite、真实 Hermes 进程和它们发出的 HTTP 请求。模型和 Telegram 使用本机模拟服务，回答固定，账户是临时合成身份。真实模型质量、商用账号可用性、连续运行可靠性和费用仍需独立验收。
+**结论**　可以试用本机向量召回、个人偏好、项目接续和指定成员共享。适用范围是自己或少量可信成员。检索命中、出站内容正确和回答像本人是三个不同的验收项目。尚未用真实 Astra、Sol 或 Telegram 账号进行长期测试，不能给出个人判断等价度、任务完成率或实际账单结论。
 
-[测量汇总](evidence/native-2.2.0.json) · [设计及数据边界](ARCHITECTURE.md) · [39 份补丁逐项决策](evidence/v1-decisions-2.2.csv) · [升级与迁移](migration/README.md)
+[运行实现](https://github.com/Cyrene963/hermes-patches/tree/076bb3e4013622ef9422bdfd4212a7835e860cdf) · [可读数据](evidence/native-3.0.0.json) · [架构与边界](ARCHITECTURE.md) · [迁移与回退](migration/README.md) · [历史报告](https://github.com/Cyrene963/hermes-patches/blob/a83973164b0304459e9c1610ca251b36a632cbb8/REPORT.md)
 
-## 1　备忘为何在对话里重复
+## 1　检索能找对什么
 
-[对照剧本](regression/dialogue.py)先用指令写入一条发布备忘，进行两轮发布相关问答，再插入两轮无关问题。第 5 次请求前替换正文，第 9 次前删除，再问包含原触发词的问题。模型回复只返回测试编号。统计请求中两个唯一正文分别出现了几次，避免把模型主动转述当作插件注入。
+### 真实向量和重排
 
-| 连续 12 次主请求 | 2.1.0 | 2.2.0 |
+[跨语言测试](regression/probe_semantic.py)把短记录写入临时库，触发词设置为问题中不会出现的编号。每道题用真实 E5 和 BGE 量化权重检索，首条必须是目标才算命中。无答案的问题需要完全不带备忘。两组独立建库。第一组用于确定判定阈值，第二组用于补充检查。题量小且公开，结果只代表这个固定样本。
+
+| 样本 | 记录 | 有答案题命中 | 漏召 | 返回错误项 | 无答案题留空 | 查询中位数 |
+|---|---:|---:|---:|---:|---:|---:|
+| 开发组 | 20 | 18/21 | 3 | 0 | 12/12 | 337 ms |
+| 补充组 | 12 | 11/12 | 1 | 0 | 8/8 | 375 ms |
+
+合计在 33 个有答案的问题里找到 29 个，20 个无答案的问题全部留空。**4 个漏召**分别涉及猫粮的口语问法、照片备份、读书摘录和上班下车站点。把阈值降到每个问题必返一条会放大误召风险。目前选择在证据不足时留空。这个样本不支持承诺其他数据也没有误召。
+
+### 直接说话后混合检索
+
+[日常场景](regression/probe_context.py)使用 18 句自然陈述，自动产生 19 条记录。把两个项目、技术选型、别名、个人物品、习惯和进度放在同一个库中。命中检查要求上下文包含目标内容，另检查项目混淆和写作风格越界。与上一节的首条向量命中指标分开。
+
+- 26 问的调试组中有 17 问找到目标，7 问使用了向量线索。9 问应留空，全部留空。
+- 12 问补充组中有 6 问找到目标，2 问使用了向量线索。6 问应留空，全部留空。
+- 调试曾发现项目名会压过具体问题，询问团队人数却发出部署工具。现在项目名只决定可访问范围，语义复核会移去重复的主体名。另一次把「远程登录用什么客户端」关联到登机箱，后续补充终端主题。两组都参与过修正，属于回归用例。
+
+### 满库与资源
+
+[容量测试](regression/probe_runtime.py)使用每人上限 2,048 条记录，重建前后抽查的三条向量逐字节一致。损坏一条后，查询可重建，重建后全表与原快照一致。忘记后旧查询计划、索引和后续查找均无法再返回该条。另有并发删除、损坏模型和跨成员读取的[单元测试](tests/test_vector.py)。
+
+| 单次样本 | 实测 |
+|---|---:|
+| 每条向量 | 1,536 字节 |
+| 模型和分词器文件 | 约 412 MiB |
+| 含独立推理环境 | 约 579 MiB 磁盘 |
+| 本机工作进程驻留 / 峰值 | 734 / 911 MiB |
+| 冷启动并写入 3 条 | 3888 ms |
+| 首次查找，含首次启动重排器 | 1430 ms |
+| 2,048 条重建 | 34145 ms |
+| 满库热检索 | 881 ms |
+
+以上是单次测量。输入长度、硬盘缓存、同机负载会影响耗时。多个 Hermes 进程各自可加载模型。模型进程按需启动，闲置约两分钟退出。真实机器内存紧张时可以停用本机检索，保留结构化记忆。
+
+## 2　能否按本人的方式回答
+
+[配对生成](regression/probe_behavior.py)从请求中间件取出最终用户项。其余输入相同，对每道题分别使用原始用户问题和带记忆的用户项。本机运行 [Qwen3-1.7B Q4_K_M](https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/tree/d7f544eead698dbd1f15126ef60b45a1e1933222)，llama.cpp b13548，CPU、贪心解码、固定种子和每次 96 个输出 token 上限。测试生成器只监听临时 Unix 套接字，未安装到 Hermes。
+
+| 验收条件 | 关闭记忆 | 开启记忆 |
 |---|---:|---:|
-| 与预期版本或数量不符的请求 | 10 | 0 |
-| 删除后 4 次请求仍携带的插件正文副本 | 8 | 0 |
-| SDK 校验失败的请求 | 10 | 0 |
-| 额外模型调用 | 0 | 0 |
+| 10 道题达到预设内容条件 | 4/10 | 10/10 |
+| 其中 4 道题的额外严格格式条件 | 1/4 | 3/4 |
 
-两版 Hermes 均得到表中结果。第 1、2 次应只命中原记录，第 5、7 次应只命中新记录，其余不应有附加正文。2.1 在第 3、4 次仍传旧版，第 5 至 12 次均同时携带两版。根因是把检索结果写到会话中的 `api_content`，后续请求照常重放。
+完整结果逐题列在[测量文件](evidence/native-3.0.0.json)。条件包括修改数据库后不再说旧值、概括已完成和下一步、解释决定原因、引用回滚偏好、区分同事和客户、暂时改变风格、关闭已完成任务，以及面对未知或歧义时保留判断。评分用预定义关键词、禁用词和格式检查，只覆盖可观察的部分。
 
-2.2 只修改出站请求，且每次发出前复核备忘版本。旧会话升级实验另从 2.1 写入记录并聊天，升级后删除记录、用原会话继续。真实问答仍在，可识别的旧备注从新请求消失。若正文来自用户原话、模型原答、已压缩摘要或无法确认来源的旧片段，仍会保留。此处验证的是模型请求，终端滚动区显示不在本测试内。
+**实际失败**　带记忆的方案选择给出了乙，但没有遵守只输出一个字。客户稿写对称呼和本轮日期，却仍带有介绍语。这说明内容条件通过也可能需要本人编辑。前六题参与过开发，额外四题只补充检查。没有使用本人写作样本、真实模型 API 或盲评，不能从这些数字推算数字替身的相似度。
 
-## 2　跨入口与回放
+## 3　官方入口、多人权限与历史
 
-| 场景 | 真实运行和检查内容 |
+[工作流](.github/workflows/verify.yml)使用两个固定的 Hermes 版本和独立 Python 环境。测试跑真实客户端或网关，将模型端和 Telegram 网络端替换为只在本机工作的模拟服务。检查实际请求体、SDK 校验、工具调用、SQLite 和收件人。第 2 节另测真实本机小模型生成。
+
+| 项目 | 实验和观察 |
 |---|---|
-| 官方 CLI 和文件工具 | 首次设计发布架构时 Astra high 读取测试文件。文件回传仍是 Astra high，连续两次恢复会话分别为 Sol medium 和 Astra high。每次模型请求恰好有一份命中的备忘，工具结果保留，跨用户轮不带入前轮专用推理 |
-| 交互终端 | v1.0.8 在单独的终端直接运行 `hermes`，输入本地备忘后连续三轮。观测到 Astra、Sol、Astra 三个请求，每轮一份备忘，SDK 校验通过 |
-| Telegram 网关 | 启动 `hermes gateway run`，官方适配器向本机 Bot API 模拟器长轮询。20 轮准入消息发出 20 个主请求、0 个辅助请求。覆盖同一入站消息重投、陌生人与群聊拒绝。附加的 8 轮验证项目、更正、别名、一跳查找和相邻项目隔离 |
-| 双向交接 | 上述 20 轮后，在网关运行时另开官方 CLI，读到本人私聊建立的项目数据库值，随后从 CLI 更正，原私聊下一问读到新值。额外 3 次主请求，分别排除了另一个入口的回复编号 |
-| 缓存统计 | 测试服务分别报告 40 和 25 个已缓存输入 token。检查 Astra 的三次输入共 300、缓存 40，Sol 的一次输入 100、缓存 25，缓存未重复加到总输入 |
-| 可选 Sol 归类 | 两版均通过 Hermes 插件 LLM 接口调用一次本机模拟模型。只提交约定子句，未额外带入项目名和历史。接受建议前不能召回。模拟超时、无效 JSON 结构、非预期模型、禁用和取消均不生效 |
-| 维护 | 2.1 旧安装文件在运行前按固定摘要校验。新装拒绝覆盖旧目录。升级备份后比对旧数据，模拟建表失败时回滚配置、插件和数据库。针对 SQLite 和临时 PostgreSQL 15 分别测试图谱导入 |
-| 单元回归 | Python 3.11 与 3.14 各通过 224 项。覆盖并发修改、别名重名、身份、版本、字符与字节限制、撤回、权限字段及不可达节点。[工作流](.github/workflows/verify.yml)另有两版 Hermes 的集成任务 |
+| 单元测试 | 在 Python 3.11.2、3.14.11 上各通过 335 项。覆盖识别、候选、失败、并发、容量、权限、授权撤销、向量损坏和迁移 |
+| [起草与工具](regression/probe_twin.py) | v1.0.8 启用真实向量后有 11 次模型请求，v1.0.7 关闭模型后有 8 次。两版均观察到起草阶段没有工具。服务仍要求读取测试文件时，读取被拦截。下一轮架构任务恢复文件读取且升至 Astra。正在聊天时「继续」沿用当前历史，有多个待办时先确认、无工具 |
+| [单人 Telegram](telegram_smoke.py) | 两版各 20 轮，额外 3 次跨 CLI 与私聊的交接请求。新增、重投、更正、删除和两端接续通过。启用向量时四条当前记录均有索引。两端历史分别保留 |
+| [多人 Telegram](regression/probe_team.py) | 两版分别使用真实本机向量。三个模拟私聊账号，各版本共 18 次模型请求。全段出站上下文未检出其他人的私有测试标记。同名项目按人隔开，指定成员收到授权，第三人未收到。新版本不自动继承旧授权。成员只能读取共享资料，团队私聊无工具 |
+| [2.1 升级](regression/probe_upgrade.py) | 用原版 2.1 写入并聊天，升级后删除再恢复。原对话仍在，旧插件插入的可识别副本不再出现在新请求中 |
+| [2.2 升级](regression/probe_v22.py) | 以原版文件和合成数据建立副本。检查九张旧表、原备份、别名、冲突接受、撤回、索引和新交接任务 |
+| [V1 数据](migration/README.md) | SQLite 用例验证按成员导入。另使用普通用户、临时 Unix 套接字和 PostgreSQL 15.20，分别在普通和启用行级权限的合成快照中验收导出与读取。未导入真实个人旧库 |
 
-### 历史回复缺字段
+本机模拟 Telegram 服务在部分运行中记录了连接重置，保留这个观察。在单独增加方法日志的复测里，一次重置发生在 `sendChatAction` 的状态更新阶段，随后网关继续处理请求。其他未记录方法的重置不能逐一归因。 预期的收件人、请求数和数据断言均通过。这里没有长期运行的网络可靠性结论。
 
-原版同工具对照的第 4 次请求仍可复现历史 `output_text` 丢失 `annotations`。对照仅在副本补空数组，用 [SDK 格式定义](https://github.com/openai/openai-python/blob/v2.54.0/src/openai/types/responses/response_output_text_param.py#L120)和[上游验证器](https://github.com/NousResearch/hermes-agent/blob/v1.0.8/tests/fakes/providers/openai_responses.py)确认错误来源。模拟服务的格式提示不代表真实服务一定拒绝。
+### 回放是否又把旧记录带给模型
 
-2.2 在标准传输层运行上游预检后再处理缺失字段，原因和退出条件见[架构说明](ARCHITECTURE.md)。插件组直接检查**实际出站请求**，不允许用修过的测试副本替代。工具循环、恢复、连续私聊和交互终端中均没有出现此告警。上游仓库保持原样。其他调用模式、其他模型和第三方传输层仍须单独检查。
+沿用[固定对话](regression/dialogue.py)的前 12 轮，对同一条发布备忘做新增、替换和删除，以唯一文本统计附加的副本。2.1 曾在 10 次请求中携带错误的内容或份数，删除后还有 8 份旧副本。3.0 在两个已测版本中，错误轮次、删除后旧副本和 SDK 非法请求均为 0。2.2 的处理方式和边界继续保留。这个结果不能说明用户原话、助手曾引用的内容、摘要或备份会被擦除。
 
-## 3　Token 实测
+历史 `output_text` 缺少 `annotations` 的处理仍按[传输层探测](memory_lite/compat.py)决定。对标准传输先跑原校验，再补缺失字段。原版对照的触发条件见[2.2 验证报告](https://github.com/Cyrene963/hermes-patches/blob/a83973164b0304459e9c1610ca251b36a632cbb8/REPORT.md)。这里检查的是 Hermes 发出的数据，终端显示的滚动问题应单独复现。
 
-同一 12 轮私聊对照。每组使用独立全新目录、同一套输入与预设回复。两版本的工具集合保持一致。
+## 4　Token、时延和费用
 
-| Hermes | 插件 | 指令与输入 | 工具定义 | 估算合计 | 与 2.1 相比 |
-|---|---|---:|---:|---:|---:|
-| 1.0.8 | 2.1 | 37,114 | 25,872 | 62,986 | 基线 |
-| 1.0.8 | 2.2 | 34,410 | 21,828 | 56,238 | −10.7% |
-| 1.0.7 | 2.1 | 37,148 | 25,872 | 63,020 | 基线 |
-| 1.0.7 | 2.2 | 34,462 | 21,828 | 56,290 | −10.7% |
+同一 12 轮私聊剧本，工具配置相同。对照组为同版插件关闭本机检索模型，仍有关键词和图谱能力。按 tiktoken 0.14.0 的 `o200k_base` 编码紧凑 JSON 中的 `instructions` 加 `input` 以及 `tools`。两个版本使用本机模拟回复，未发生额外辅助模型调用。
 
-1.0.8 的 6,748 个估算输入差额中，4,044 来自缩短工具说明，另有 2,704 来自指令和历史输入合计的变化。后者包含停用首次画像引导、备忘处理、回放字段和运行时差异，不能全算作删除重复内容的收益。
+| Hermes | 本机语义模型 | 指令与输入 | 工具定义 | 估算合计 |
+|---|---|---:|---:|---:|
+| 1.0.8 | 关闭 | 34,509 | 21,828 | 56,337 |
+| 1.0.8 | 开启 | 34,598 | 21,828 | 56,426 |
+| 1.0.7 | 关闭 | 34,541 | 21,828 | 56,369 |
+| 1.0.7 | 开启 | 34,552 | 21,828 | 56,380 |
 
-另用 v1.0.8 官方 CLI，从空目录发送同一句「发版需要什么准备？」。每组一个 Sol medium 请求，2.2 组确认命中一条短备忘。
+同一组问题中，仅有少量需要额外语义判断。这里的差距很小，时间、临时路径、标识与提示长度都会使估算波动。不能据此推断任何请求都免费，或真实使用必然节省某个百分比。v1.0.8 的 11 次起草和交接实验中，附加的备忘文字分别估算为 `0、30、58、58、19、19、0、30、0、29、0` 个 token。只统计本轮额外文字，其他系统说明、工具和历史仍然存在。
 
-| 配置 | 工具数 | 指令与输入 | 工具定义 | 估算合计 |
-|---|---:|---:|---:|---:|
-| 原版默认 | 19 | 3,150 | 7,335 | 10,485 |
-| 原版只缩工具集 | 8 | 2,034 | 2,177 | 4,211 |
-| 2.2 带一条备忘 | 8 | 2,073 | 1,840 | 3,913 |
+对照 [2.2 实测数据](evidence/native-2.2.0.json)，当时 v1.0.8 的相同 12 轮估算为 56,238，2.1 为 62,986。之前单轮节约主要来自工具集合缩小，不宜套用到长期使用，更不能与上面的百分比相加。长会话压缩、模型真实推理、工具重试、缓存及输出收费都需要真实账号核对。没有测到 `infinite` 更省钱的依据。
 
-这道单轮题比默认配置少 62.7%，比只缩工具集少 7.1%。最大差异来自少载入工具。单轮与 12 轮使用不同基线，不能叠加。旧版本的[单轮数据](evidence/native-2.1.0.json)只供追溯。
+## 5　V1 的价值和冲突
 
-测量使用 tiktoken 0.14.0 的 `o200k_base`，分别编码紧凑 JSON 中的 `instructions` 加 `input`、以及 `tools`。时间、临时路径和生成的标识会带来少量波动。未计算真实分词器封装、服务端缓存折扣、推理、输出、超长摘要、重试或价格。**无法据此推算每月费用或与 Codex 的费用差。** 可选归类按每天最多提交 3 次控制。实际请求里没有收到输出上限字段，无法保证费用硬上限。
+[逐份决策](evidence/v1-decisions-3.0.csv)覆盖 39 份单项补丁。插件承担其中 13 份的主要需求，另有 1 项适配修复、8 项由上游承担、2 项上游差异、11 项不加载、2 项移除、2 项归档。历史[静态分析](evidence/conflicts-v1.json)显示 133 个目标文件里有 42 个被多份补丁涉及，82 个还在旧安装流程的后续复制范围，两类会重叠。路径重叠本身不能证明行为冲突。
 
-## 4　V1 冲突与价值
+3.0 重新实现个人向量、关系和按人授权。没有启动 V1 的 Hindsight 服务和全套 PostgreSQL 图谱服务。公开命名空间、跨系统行级权限、群回复、全部历史快照、Web 仪表盘和独立研究工具仍不在本插件范围。旧文件、对照和[原版代码](https://github.com/Cyrene963/hermes-patches/tree/archive/v1)保留用于追溯。
 
-只读扫描 [V1 固定提交](https://github.com/Cyrene963/hermes-patches/tree/9e6c10898f06ba404b80002167d0206278ffd4b0)。参考[静态结果](evidence/conflicts-v1.json)、[逐份决策](evidence/v1-decisions-2.2.csv)和[旧可应用性记录](evidence/v1-on-v1.0.8.csv)。
+## 6　复现
 
-- 39 份单项补丁涉及 133 个目标文件。42 个目标有多份补丁涉及。82 个目标同时出现在旧安装流程的后续复制范围中。两类可重叠，包含测试文件。只统计可明确定位的默认复制步骤。未运行旧安装器。
-- `gateway/platforms/telegram.py` 有 6 份补丁涉及，`agent/conversation_loop.py` 有 5 份。两套群聊命令对 `gateway/group_mode.py` 有 67 行相同的新增内容，两份异常处理补丁在 `agent/transports/chat_completions.py` 有 57 行相同新增内容。按同路径、去空白、非注释且至少 12 字符的不同新增行统计。相同路径或文本是审查线索，不能单独证明功能冲突。
-- 旧版 39 份单项加 1 份合并包都未通过两版干净索引的完整正反向应用检查。单项有 1 份损坏，合并包也损坏。代码无法原样重放，不代表对应需求全部失效。[2.1 的旧清单](evidence/v1-inventory.csv)属于历史快照。
-- 当前按 13 项单人实现、1 项适配修复、8 项交给上游、2 项记录上游差异、11 项不加载、2 项移除、2 项归档处理。按旧补丁的主要目的归类。每项写清功能边界，不能理解成等价移植了 39 份补丁。
-- 保留的价值包括按人隔离、可回读写入、关系检索、纠错、撤回、工具调用前检查和会话恢复。未恢复多用户权限、共享公开区、群回复、所有历史快照、Hindsight 向量重排、完整 Web 界面和独立研究工具。V1 导入使用合成快照验证，尚未验收实际个人旧库。
-
-## 5　复现
-
-在 Linux 普通测试账户的项目根目录运行。单测环境安装 pytest。官方 Hermes 源码检出到 `upstream`，使用上文固定版本和对应锁文件。测试使用官方虚拟环境内的绝对入口，禁止指向已登录用户的固定工作目录。保持 Python 断言开启。
+在 Linux 普通测试账户的项目根目录操作。测试需要开启 Python 断言，使用临时测试目录、合成账号和上游官方虚拟环境里的绝对路径。不要把现有个人资料目录或已登录的固定入口交给测试工具。下例用 `upstream` 表示已按工作流检出固定版本的官方源码，另备 pytest 9.2.0、uv 0.14.0。
 
 ```bash
 python -m pytest -q
+runtime="$HOME/.local/share/hermes-encoders/test-v3"
+python3.11 prepare_encoder.py --dest "$runtime"
+python3.11 -m regression.probe_semantic --encoder "$runtime" --verbose
+python3.11 -m regression.probe_context --encoder "$runtime" --verbose
+python3.11 -m regression.probe_runtime --encoder "$runtime"
 (cd upstream && uv sync --frozen --no-dev --extra telegram --python 3.14)
 bin="$PWD/upstream/.venv/bin"
 "$bin/python" smoke.py
-"$bin/python" -m regression.probe_native > observed.json
-diff -u evidence/native-contracts.json observed.json
-"$bin/python" -m regression.probe_review --hermes "$bin/hermes"
-"$bin/python" telegram_smoke.py --hermes "$bin/hermes" --handoff
-"$bin/python" benchmark.py --baseline --hermes "$bin/hermes"
-"$bin/python" benchmark.py --exercise --hermes "$bin/hermes"
+"$bin/python" -m regression.probe_team --hermes "$bin/hermes" --encoder "$runtime"
+"$bin/python" -m regression.probe_twin --hermes "$bin/hermes" --encoder "$runtime"
+"$bin/python" telegram_smoke.py --hermes "$bin/hermes" --handoff --encoder "$runtime"
 ```
 
-历史对照需本地 Git 包含旧提交。只导出已经审查的 2.1 运行文件。下面计数命令需要在测量 Python 环境中另备 tiktoken 0.14.0 及其词表，首次载入可能联网下载。GitHub 基本集成检查不需要分词器。
+省略 `--encoder` 可做无本地模型的 CLI 与网关对照。运行计数时在独立测试环境额外提供 tiktoken 0.14.0 和对应词表，给 `probe_twin` 或 `telegram_smoke.py` 加 `--estimate`。安装检索环境首次需要下载，部署后检索无需网络。单元测试无需下载权重。
+
+历史迁移对照需要 Git 中已有对应提交。只导出已审查的安装和插件文件。
 
 ```bash
-old=$(mktemp -d)
-git archive 981339c0dcd6518e38825024d657592437d17f56 install.py profile.yaml memory_lite | tar -x -C "$old"
-"$bin/python" -m regression.probe_upgrade --hermes "$bin/hermes" --control-v21 "$old"
-"$bin/python" telegram_smoke.py --hermes "$bin/hermes" --estimate --control-v21 "$old"
-"$bin/python" telegram_smoke.py --hermes "$bin/hermes" --estimate --handoff
-"$bin/python" benchmark.py --hermes "$bin/hermes"
-python3 -m regression.lookup
-python3 -m regression.audit_v1 > observed-conflicts.json
-diff -u evidence/conflicts-v1.json observed-conflicts.json
-python3 -m regression.check_legacy upstream
+old21=$(mktemp -d)
+old22=$(mktemp -d)
+git archive 981339c0dcd6518e38825024d657592437d17f56 install.py profile.yaml memory_lite | tar -xf - -C "$old21"
+git archive a83973164b0304459e9c1610ca251b36a632cbb8 install.py profile.yaml memory_lite | tar -xf - -C "$old22"
+"$bin/python" -m regression.probe_upgrade --control-v21 "$old21" --hermes "$bin/hermes"
+"$bin/python" -m regression.probe_v22 --control-v22 "$old22" --encoder "$runtime"
 ```
 
-本机有 PostgreSQL 工具时，可另执行 `python3 -m regression.probe_pg /path/to/postgresql/bin`。测试以普通用户初始化临时数据库，关闭 TCP，使用专用 Unix 套接字和只有读取权限的测试角色，结束后停库。迁移细节见[维护说明](migration/README.md)。
+另可在普通测试账户下运行 `python3 -m regression.probe_pg /path/to/postgresql/bin`。配对生成实验使用 `python3 -m regression.probe_behavior --llama-server /path/to/llama-server --model /path/to/model.gguf --verbose`。生成器和模型要自行放在仓库之外，核对[测量文件](evidence/native-3.0.0.json)中的版本和摘要。其他官方工具、归类、回放和版本检查见[工作流](.github/workflows/verify.yml)。
 
-## 6　真实使用的下一道验收
-
-选取相同项目快照上的修复、重构、长会话恢复、纠正旧事实和换入口继续任务。对照原版、缩工具、2.2 三组，使用相同模型权限和明确的验收条件。每项分别记录通过与否、人工纠正、额外工具、重试、实际缓存、输入、输出、总耗时和账单。以总费用除以通过验收的任务数。若少载工具增加返工，优先恢复缺失能力。当前证据不足以建议直接替换所有用户的主分支。
+后续实机验收建议选本人已知正确答案的一组问题、几项过去做过的项目决策和已发出的非敏感文稿。固定问题和模型，记录事实错误、遗漏、人工修改量、误用旧信息、工具调用、缓存和实际花费。最后按完成且验收过的任务计算成本。涉及身份或发出的内容应由本人确认。

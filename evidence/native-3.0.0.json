@@ -1,0 +1,595 @@
+{
+  "date_utc": "2026-12-20",
+  "version": "3.0.0",
+  "source": "076bb3e4013622ef9422bdfd4212a7835e860cdf",
+  "scope": "Development and release checks with synthetic data. Includes characterization runs before the last parsing changes. No live user, Telegram or Astra/Sol model calls.",
+  "platform": "Linux x86_64, Hermes Python 3.14.11. Isolated CPU inference on CPython 3.11.2. uv 0.14.0.",
+  "unit": {
+    "3.11.2": {
+      "passed": 335,
+      "seconds": 4.73
+    },
+    "3.14.11": {
+      "passed": 335,
+      "seconds": 5.59
+    }
+  },
+  "semantic": {
+    "engine": "e5-small-int8-761b726d-unit-v2",
+    "weight_sha256": {
+      "model_quantized.onnx": "f80102d3f2a1229f387d3c81909990d8945513e347b0eab049f7de3c6f98c193",
+      "tokenizer.json": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39",
+      "rank-model_quantized.onnx": "dd98f3e67837d23210a6b7550c08cced4f61845b940ac45be3565840a10f3244",
+      "rank-tokenizer.json": "48564c5c7d3fa64d85d95e65414a542385f88b0f128fd8d4163fd7a57f2be05c"
+    },
+    "scorecards": [
+      {
+        "documents": 20,
+        "queries": 33,
+        "hit": 18,
+        "miss": 3,
+        "wrong": 0,
+        "abstain": 12,
+        "false_positive": 0,
+        "median_ms": 337,
+        "max_ms": 1466
+      },
+      {
+        "documents": 12,
+        "queries": 20,
+        "hit": 11,
+        "miss": 1,
+        "wrong": 0,
+        "abstain": 8,
+        "false_positive": 0,
+        "median_ms": 375,
+        "max_ms": 478
+      }
+    ],
+    "mixed": {
+      "learned": 19,
+      "mixed": {
+        "hit": 17,
+        "miss": 0,
+        "wrong": 0,
+        "abstain": 9,
+        "false_positive": 0,
+        "dense": 7
+      },
+      "extra": {
+        "hit": 6,
+        "miss": 0,
+        "wrong": 0,
+        "abstain": 6,
+        "false_positive": 0,
+        "dense": 2
+      }
+    },
+    "capacity": {
+      "rows": 2048,
+      "document_bytes": 1536,
+      "vectors_equal": true,
+      "corrupt_rebuilt": true,
+      "forgotten": true,
+      "scope_isolated": true,
+      "first_three_writes_ms": 3888,
+      "first_search_ms": 1430,
+      "rebuild_ms": 34145,
+      "warm_search_ms": 881,
+      "worker_resident_mib": 734,
+      "worker_peak_mib": 911
+    },
+    "misses": [
+      "喵星人的口粮是什么？",
+      "Where do I back up my pictures?",
+      "Which app stores my reading highlights?",
+      "Which stop do I get off at for work?"
+    ]
+  },
+  "generation": {
+    "generator": "unsloth/Qwen3-1.7B-GGUF",
+    "revision": "d7f544eead698dbd1f15126ef60b45a1e1933222",
+    "model": "Q4_K_M",
+    "gguf_sha256": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+    "llama_cpp": "b13548",
+    "llama_archive_sha256": "ea0c732567beda2c65be51c31c452db904b911b94f651e3f4c03e265969bb727",
+    "seed": 42,
+    "temperature": 0,
+    "n_predict": 96,
+    "measurement": "Keyword and format checks on paired prompts, not a user similarity rating. Client draft included extra introductory text.",
+    "passed_of_total": {
+      "baseline": {
+        "content": [
+          4,
+          10
+        ],
+        "format": [
+          1,
+          4
+        ]
+      },
+      "memory": {
+        "content": [
+          10,
+          10
+        ],
+        "format": [
+          3,
+          4
+        ]
+      }
+    },
+    "cases": {
+      "correction": {
+        "baseline": {
+          "content": false,
+          "format": false
+        },
+        "memory": {
+          "content": true,
+          "format": true
+        }
+      },
+      "handoff": {
+        "baseline": {
+          "content": false
+        },
+        "memory": {
+          "content": true
+        }
+      },
+      "decision": {
+        "baseline": {
+          "content": false
+        },
+        "memory": {
+          "content": true
+        }
+      },
+      "choice": {
+        "baseline": {
+          "content": false,
+          "format": false
+        },
+        "memory": {
+          "content": true,
+          "format": false
+        }
+      },
+      "draft": {
+        "baseline": {
+          "content": false,
+          "format": false
+        },
+        "memory": {
+          "content": true,
+          "format": true
+        }
+      },
+      "unknown": {
+        "baseline": {
+          "content": true
+        },
+        "memory": {
+          "content": true
+        }
+      },
+      "client": {
+        "baseline": {
+          "content": true
+        },
+        "memory": {
+          "content": true
+        }
+      },
+      "override": {
+        "baseline": {
+          "content": true,
+          "format": true
+        },
+        "memory": {
+          "content": true,
+          "format": true
+        }
+      },
+      "after_completion": {
+        "baseline": {
+          "content": false
+        },
+        "memory": {
+          "content": true
+        }
+      },
+      "ambiguous": {
+        "baseline": {
+          "content": true
+        },
+        "memory": {
+          "content": true
+        }
+      }
+    }
+  },
+  "estimator": "tiktoken 0.14.0 o200k_base, compact JSON of instructions plus input and tools, first 12 Telegram calls. CLI memo counts include the separator only with added text. No provider billing, output costs or retry adjustments.",
+  "integration": {
+    "1.0.8": {
+      "hermes_sha": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+      "team": {
+        "telegram_users": 3,
+        "requests": 18,
+        "private": true,
+        "history_isolated": true,
+        "share_revoke": true,
+        "cli_handoff": true,
+        "team_tools": false,
+        "local_models": true
+      },
+      "personal_cli": {
+        "requests": 11,
+        "tools_blocked_for_draft": true,
+        "tools_restored": true,
+        "context_on_new_session": true,
+        "conversation_before_project": true,
+        "ambiguous_work_blocked": true,
+        "different_audiences": true,
+        "local_semantics": true,
+        "aux": 0,
+        "memo_text_tokens_est": [
+          0,
+          30,
+          58,
+          58,
+          19,
+          19,
+          0,
+          30,
+          0,
+          29,
+          0
+        ]
+      },
+      "telegram_encoder_on": {
+        "main_calls": 20,
+        "aux_calls": 0,
+        "sdk_invalid_requests": [],
+        "first_12_old_new_copies": [
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "wrong_memory_turns": 0,
+        "after_forget_copies": 0,
+        "first_12": {
+          "instructions_input_est": 34598,
+          "tools_est": 21828,
+          "total_est": 56426
+        },
+        "vectors": 4,
+        "handoff": {
+          "additional_requests": 3,
+          "dm_to_cli": true,
+          "cli_to_dm": true,
+          "separate_history": true
+        }
+      },
+      "telegram_encoder_off": {
+        "main_calls": 20,
+        "aux_calls": 0,
+        "sdk_invalid_requests": [],
+        "first_12_old_new_copies": [
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "wrong_memory_turns": 0,
+        "after_forget_copies": 0,
+        "first_12": {
+          "instructions_input_est": 34509,
+          "tools_est": 21828,
+          "total_est": 56337
+        },
+        "handoff": {
+          "additional_requests": 3,
+          "dm_to_cli": true,
+          "cli_to_dm": true,
+          "separate_history": true
+        }
+      },
+      "upgrade_v21_replay": true,
+      "loopback_connection_resets_observed": {
+        "team": 1,
+        "encoder_on": 0,
+        "encoder_off": 1
+      }
+    },
+    "1.0.7": {
+      "hermes_sha": "364f6582025d4c9c85690e1030924699f175b02d",
+      "team": {
+        "telegram_users": 3,
+        "requests": 18,
+        "private": true,
+        "history_isolated": true,
+        "share_revoke": true,
+        "cli_handoff": true,
+        "team_tools": false,
+        "local_models": true
+      },
+      "personal_cli": {
+        "requests": 8,
+        "tools_blocked_for_draft": true,
+        "tools_restored": true,
+        "context_on_new_session": true,
+        "conversation_before_project": true,
+        "ambiguous_work_blocked": true,
+        "different_audiences": true,
+        "local_semantics": false,
+        "aux": 0,
+        "memo_text_tokens_est": [
+          0,
+          30,
+          58,
+          58,
+          19,
+          19,
+          0,
+          30
+        ]
+      },
+      "telegram_encoder_on": {
+        "main_calls": 20,
+        "aux_calls": 0,
+        "sdk_invalid_requests": [],
+        "first_12_old_new_copies": [
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "wrong_memory_turns": 0,
+        "after_forget_copies": 0,
+        "first_12": {
+          "instructions_input_est": 34552,
+          "tools_est": 21828,
+          "total_est": 56380
+        },
+        "vectors": 4,
+        "handoff": {
+          "additional_requests": 3,
+          "dm_to_cli": true,
+          "cli_to_dm": true,
+          "separate_history": true
+        }
+      },
+      "telegram_encoder_off": {
+        "main_calls": 20,
+        "aux_calls": 0,
+        "sdk_invalid_requests": [],
+        "first_12_old_new_copies": [
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "wrong_memory_turns": 0,
+        "after_forget_copies": 0,
+        "first_12": {
+          "instructions_input_est": 34541,
+          "tools_est": 21828,
+          "total_est": 56369
+        },
+        "handoff": {
+          "additional_requests": 3,
+          "dm_to_cli": true,
+          "cli_to_dm": true,
+          "separate_history": true
+        }
+      },
+      "upgrade_v21_replay": true,
+      "loopback_connection_resets_observed": {
+        "team": 0,
+        "encoder_on": 0,
+        "encoder_off": 1
+      }
+    }
+  },
+  "upgrade": {
+    "v22_table_checks": 9,
+    "v22_indexed": 2,
+    "postgreSQL_15_20": {
+      "plain": {
+        "notes": 2,
+        "links": 1,
+        "labels": 2,
+        "skipped": {},
+        "fits": true
+      },
+      "rls": {
+        "notes": 2,
+        "links": 1,
+        "labels": 2,
+        "skipped": {
+          "unsafe_long_or_placeholder": 1
+        },
+        "fits": true
+      }
+    }
+  }
+}
