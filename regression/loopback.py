@@ -1,8 +1,11 @@
 """Shared isolation for CLI and gateway tests. Only synthetic accounts and homes."""
 
+import hashlib
 import json
 import os
+import subprocess
 import sys
+import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -51,4 +54,36 @@ def fake_login(home):
                 "providers": {"openai-codex": provider},
             },
             auth,
+        )
+
+
+def init_v21(source, home):
+    """Only the reviewed installer + plugin files from 981339c. No other historical code runs."""
+    digest = hashlib.sha256()
+    with tempfile.TemporaryDirectory() as folder:
+        for name in (
+            "install.py",
+            "profile.yaml",
+            "memory_lite/__init__.py",
+            "memory_lite/access.py",
+            "memory_lite/routing.py",
+            "memory_lite/store.py",
+            "memory_lite/plugin.yaml",
+        ):
+            payload = (source / name).read_bytes()
+            digest.update(payload)
+            dest = Path(folder) / name
+            dest.parent.mkdir(exist_ok=True)
+            dest.write_bytes(payload)
+        if (
+            digest.hexdigest()
+            != "3d8e3b3cb04b783e89d65160733730fbb5cf09d02505675bf6aca54690794f17"
+        ):
+            raise ValueError("Expected the exact files at 981339c")
+        subprocess.run(
+            [sys.executable, "-B", "install.py", "--home", str(home.resolve())],
+            cwd=folder,
+            check=True,
+            stdout=subprocess.DEVNULL,
+            timeout=20,
         )

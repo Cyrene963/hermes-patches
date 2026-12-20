@@ -1,10 +1,10 @@
 name: memory_lite
-version: 2.1.0
-description: "Single-owner CLI and Telegram recall, turn routing and metering."
+version: 2.2.0
+description: "Single-owner CLI and Telegram local memory graph, replay compatibility, turn routing and metering."
 provides_hooks:
   - pre_gateway_dispatch
   - pre_llm_call
-  - post_llm_call
+  - on_session_end
   - pre_tool_call
   - post_api_request
   - post_auxiliary_call

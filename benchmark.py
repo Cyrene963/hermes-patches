@@ -72,7 +72,7 @@ def invoke(binary, home, url, prompt, *, resume=False):
 
 
 def replay_checks(server):
-    """Report, never alter, the vendor fixture's replay/schema disagreement.
+    """Stock control only. A plugin run may never use this exception.
 
     Both stock versions omit annotations on output_text in a replayed message.
     The strict SDK fixture sometimes flags this on the second resume. Verify on
@@ -104,16 +104,30 @@ def exercise(server, binary, home, *, stock=False):
     requests = server.main_requests()
     models = [request["model"] for request in requests]
     efforts = [request["reasoning"]["effort"] for request in requests]
-    warnings = replay_checks(server)
     if stock:
+        warnings = replay_checks(server)
         assert models == [SOL] * 4
         assert efforts == ["medium"] * 4
         assert FIXTURE in json.dumps(requests[-1]["input"])
         return {"models": models, "sdk_missing_annotations_on_request": warnings}
+    assert not server.invalid_requests(), [
+        (i, err[:120]) for i, err in server.invalid_requests()
+    ]
     assert models == [ASTRA, ASTRA, SOL, ASTRA], models
     assert efforts == ["high", "high", "medium", "high"], efforts
     assert any(t.get("name") == "read_file" for t in requests[0]["tools"])
+    repaired = 0
     for i, request in enumerate(requests):
+        for item in request["input"]:
+            if item.get("role") == "assistant" and isinstance(
+                item.get("content"), list
+            ):
+                for part in item["content"]:
+                    if part.get("type") == "output_text":
+                        assert part.get("annotations") == [], (
+                            "SDK-invalid replay on wire"
+                        )
+                        repaired += 1
         wire = json.dumps(request["input"], ensure_ascii=False)
         assert wire.count(NOTE) == 1, "Lost or repeated memo"
         carried = [
@@ -124,17 +138,21 @@ def exercise(server, binary, home, *, stock=False):
         assert carried == (["FIXTURE-A"] if i == 1 else []), (i, carried)
         if i:
             assert FIXTURE in wire, "Tool output missing from request"
+    assert repaired, "fixture did not exercise typed replay"
     assert TOOL_QUERY in wire and "整理发布内容" in wire and "评审发布架构" in wire
     usage = Store(home).report()
     for model, count in [(ASTRA, 3), (SOL, 1)]:
         rows = [r for r in usage if r["kind"] == "main" and r["model"] == model]
         assert sum(r["calls"] for r in rows) == count
         assert sum(r["input"] for r in rows) == 100 * count
+        assert sum(r["cached"] for r in rows) == (40 if model == ASTRA else 25)
+        assert sum(r["output"] for r in rows) == 20 * count
     return {
         "models": models,
         "effort": efforts,
         "requests": len(requests),
-        "sdk_missing_annotations_on_request": warnings,
+        "sdk_missing_annotations_on_request": [],
+        "cache_metered_without_double_counting": True,
         "read_file": True,
         "resumed_with_tool_history": True,
         "replay_limited_to_current_turn": True,
@@ -181,8 +199,14 @@ def run_case(binary, case, fixture, enc=None):
                     fixture.FunctionCall("read_file", {"path": "fixture.txt"}),
                 ]
             ),
-            fixture.Turn([fixture.Reasoning("FIXTURE-B"), fixture.Message("MOCK_OK")]),
-            fixture.Turn([fixture.Reasoning("FIXTURE-C"), fixture.Message("MOCK_OK")]),
+            fixture.Turn(
+                [fixture.Reasoning("FIXTURE-B"), fixture.Message("MOCK_OK")],
+                cached_tokens=40,
+            ),
+            fixture.Turn(
+                [fixture.Reasoning("FIXTURE-C"), fixture.Message("MOCK_OK")],
+                cached_tokens=25,
+            ),
         ]
     with (
         tempfile.TemporaryDirectory(prefix="hermes-verify-") as tmp,

@@ -37,6 +37,17 @@ jobs:
           repository: NousResearch/hermes-agent
           ref: ${{ matrix.sha }}
           path: upstream
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          repository: Cyrene963/hermes-patches
+          ref: 981339c0dcd6518e38825024d657592437d17f56
+          path: comparison
+          sparse-checkout: |
+            /install.py
+            /profile.yaml
+            /memory_lite/
+          sparse-checkout-cone-mode: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.14"
@@ -57,9 +68,11 @@ jobs:
               raise SystemExit(check.returncode)
           PY
       - run: upstream/.venv/bin/python smoke.py
+      - run: upstream/.venv/bin/python -m regression.probe_review --hermes upstream/.venv/bin/hermes
+      - run: upstream/.venv/bin/python -m regression.probe_upgrade --control-v21 comparison --hermes upstream/.venv/bin/hermes
       - run: |
           upstream/.venv/bin/python -m regression.probe_native > observed.json
           diff -u evidence/native-contracts.json observed.json
-      - run: upstream/.venv/bin/python telegram_smoke.py --hermes upstream/.venv/bin/hermes
+      - run: upstream/.venv/bin/python telegram_smoke.py --handoff --hermes upstream/.venv/bin/hermes
       - run: upstream/.venv/bin/python benchmark.py --baseline --hermes upstream/.venv/bin/hermes
       - run: upstream/.venv/bin/python benchmark.py --exercise --hermes upstream/.venv/bin/hermes

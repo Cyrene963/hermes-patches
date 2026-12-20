@@ -10,6 +10,88 @@ from install import Store, init
 from memory_lite.routing import ASTRA, SOL
 
 
+def dispatch(text, platform="cli", parent=""):
+    from hermes_cli.middleware import apply_llm_request_middleware
+    from hermes_cli.plugins import invoke_hook
+
+    identity = dict(platform=platform, model=SOL, session_id="scope", turn_id="test")
+    results = invoke_hook(
+        "pre_llm_call",
+        **identity,
+        parent_session_id=parent,
+        user_message=text,
+        conversation_history=[],
+    )
+    assert not any(isinstance(item, dict) and item.get("context") for item in results)
+    request = {"model": SOL, "input": [{"role": "user", "content": text}]}
+    outgoing = apply_llm_request_middleware(
+        request, **identity, provider="openai-codex", api_mode="codex_responses"
+    ).payload
+    assert request["input"][0]["content"] == text
+    invoke_hook(
+        "on_session_end",
+        **identity,
+        completed=True,
+        failed=False,
+        interrupted=False,
+        turn_exit_reason="text_response(stop)",
+    )
+    return str(outgoing)
+
+
+def check_transport():
+    from agent.transports import get_transport
+
+    transport = get_transport("codex_responses")
+    original = {
+        "model": SOL,
+        "instructions": "smoke",
+        "store": False,
+        "input": [
+            {
+                "type": "message",
+                "role": "assistant",
+                "status": "incomplete",
+                "phase": "commentary",
+                "content": [{"type": "output_text", "text": "unchanged"}],
+            }
+        ],
+    }
+    checked = transport.preflight_kwargs(transport.preflight_kwargs(original))
+    (item,) = checked["input"]
+    assert item["status"] == "incomplete" and item["phase"] == "commentary"
+    assert item["content"] == [
+        {"type": "output_text", "text": "unchanged", "annotations": []}
+    ]
+    assert "annotations" not in original["input"][0]["content"][0]
+
+
+def check_tool_text():
+    from copy import deepcopy
+
+    from agent.transports import get_transport
+    from tools.schemas import get_tool_definitions
+
+    from memory_lite.tool_text import HELP, compact
+
+    raw = get_tool_definitions(
+        enabled_toolsets=["file", "terminal", "todo"], quiet_mode=True
+    )
+    baseline = get_transport("codex_responses").convert_tools(raw)
+    before = deepcopy(baseline)
+    result = compact(baseline)
+    changed = set()
+    for old, new in zip(before, result, strict=True):
+        if new != old:
+            assert new == {**old, "description": HELP[old["name"]][1]}
+            assert len(new["description"]) < len(old["description"])
+            changed.add(old["name"])
+    assert changed == set(HELP), changed
+    assert baseline == before and compact(result) == result
+    custom = [{**item, "description": "private plugin rules"} for item in baseline]
+    assert compact(custom) == custom
+
+
 def verify():
     from agent.reasoning_effort import route_supports_persistent_reasoning
     from hermes_cli.config import load_config_readonly
@@ -34,6 +116,8 @@ def verify():
     assert cfg["auxiliary"]["compression"]["model"] == SOL
     assert not cfg["auxiliary"]["background_review"]["enabled"]
     assert cfg["delegation"]["model"] == SOL
+    assert cfg["display"]["prompt_suggestions"] is False
+    assert cfg["onboarding"]["profile_build"] == "off"
     assert route_supports_persistent_reasoning("openai-codex", ASTRA)
     assert not route_supports_persistent_reasoning("openai-codex", SOL)
     discover_plugins()
@@ -41,20 +125,14 @@ def verify():
     assert memo and "已回读确认" in memo("unit 发版,发布 检查回归", platform="cli")
     assert "已回读" not in memo("private 发布 不应出现", platform="telegram")
 
-    def call(platform, parent=""):
-        return str(
-            invoke_hook(
-                "pre_llm_call",
-                platform=platform,
-                parent_session_id=parent,
-                user_message="发版",
-                conversation_history=[],
-            )
-        )
-
-    assert "检查回归" in call("cli")
-    assert "检查回归" not in call("telegram")
-    assert "检查回归" not in call("cli", parent="parent")
+    check_transport()
+    check_tool_text()
+    assert "检查回归" in dispatch("发版")
+    assert "检查回归" not in dispatch("发版", "telegram")
+    assert "检查回归" not in dispatch("发版", parent="parent")
+    dispatch("星舟项目的数据库是 PostgreSQL。")
+    dispatch("记住，PostgreSQL 的备份工具是 pgBackRest。")
+    dispatch("青松项目的数据库是 SQLite。", parent="parent")
     assert (
         get_pre_tool_call_directive("terminal", {"command": "git push --force"})[0]
         == "block"
@@ -73,23 +151,16 @@ def verify():
 
 
 def verify_reopen():
-    from hermes_cli.plugins import discover_plugins, invoke_hook
+    from hermes_cli.plugins import discover_plugins
 
     discover_plugins()
 
-    def recall(text):
-        return str(
-            invoke_hook(
-                "pre_llm_call",
-                platform="cli",
-                user_message=text,
-                conversation_history=[],
-            )
-        )
-
-    assert "检查回归" in recall("准备发布")
-    assert "检查回归" not in recall("推荐一首诗")
-    assert "不应出现" not in recall("发布")
+    assert "检查回归" in dispatch("准备发布")
+    assert "检查回归" not in dispatch("推荐一首诗")
+    assert "不应出现" not in dispatch("发布")
+    assert "pgBackRest" in dispatch("星舟如何做备份")
+    assert "SQLite" not in dispatch("青松项目的数据库")
+    check_transport()
     print("PASS  New process, matching alias, unrelated message, restricted write")
 
 

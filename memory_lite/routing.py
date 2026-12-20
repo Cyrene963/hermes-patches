@@ -1,16 +1,25 @@
-"""Decide once per owner turn, before tools run. Never store prompts or mutate the session."""
+"""Bounded, transient owner turns. Never mutate the session transcript."""
 
+import logging
 import re
+import sqlite3
 from collections import OrderedDict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from threading import Lock
 
-from .store import normalize
+from .facts import normalize
+from .review import suggest, unresolved_rule
+from .store import Plan
+from .tool_text import compact
+from .wire import attach, legacy_spans
+
+LOG = logging.getLogger(__name__)
+DB_ERRORS = (sqlite3.Error, OSError, RuntimeError, ValueError)
 
 ASTRA = "gpt-6.3-astra"
 SOL = "gpt-6.2-sol"
 PIN_ASTRA = re.compile(
-    r"(?:让|需要|请|用|交给|调用|\buse\s+|\bwith\s+)\s*(?:gpt[- ]?6\.3[- ]*)?astra(?![a-z0-9_])|astra\s*出马"
+    r"(?:让|需要|请|用|交给|切换到|换成|上|\buse\s+|\bwith\s+)\s*(?:gpt[- ]?6\.3[- ]*)?astra(?![a-z0-9_])|astra\s*出马"
 )
 DESIGN = re.compile(
     r"架构(?:设计|决策|选型|重构|评审)|(?:设计|重构|评审|规划|制定|重新设计).{0,16}架构|"
@@ -19,13 +28,22 @@ DESIGN = re.compile(
     r"\b(?:architecture decision|system design|technical roadmap)\b"
 )
 ROUTINE = re.compile(
-    r"^(?:请|帮我|please |只需要|只要|只|仅|\s)*(?:总结|翻译|润色|整理|排版|摘要|改错字|summari[zs]e|translate|proofread)"
+    r"^(?:请|你|帮我|麻烦|你好,?|please |只需要|只要|先|只|仅|\s){0,8}"
+    r"(?:(?:把|将)[^,。!?\n]{0,50}?)?(?:归纳|总结|翻译|润色|整理|排版|摘要|改错字|summari[zs]e|translate|proofread)"
 )
 PIN_SOL = re.compile(
-    r"(?:只用|用|交给|调用|让|请)\s*(?:gpt[- ]?6\.2[- ]*)?sol(?![a-z0-9_])|\b(?:use|with)\s+(?:gpt[- ]?6\.2[- ]*)?sol(?![a-z0-9_])"
+    r"(?:用|交给|让|请|切换到|换成|上|\buse\s+|\bwith\s+)\s*(?:gpt[- ]?6\.2[- ]*)?sol(?![a-z0-9_])"
+)
+QUOTED = re.compile(
+    r'“[^”]*”|「[^」]*」|『[^』]*』|"[^"]*"|\x60[^\x60]*\x60|(?<!\w)\x27[^\x27]*\x27(?!\w)'
+)
+DENIED_MODEL = re.compile(
+    r"(?:不要|不需要|不必|别|避免|禁止|无需|不想|不用|do not |don't |never |avoid )\s*"
+    r"(?:(?:再|让|调用|使用|用|交给|选择|切换到|上|use|using|choose)\s*){0,3}"
+    r"(?:gpt[- ]?6\.[23][- ]*)?(astra|sol)(?![a-z0-9_])"
 )
 NEGATION = re.compile(
-    r"(?:不要|无需|不必|不用|不需要|别|无需再|do not |don't ).{0,12}(?:架构|设计|重构|astra|architecture|redesign)"
+    r"(?:不要|无需|不必|不用|不需要|别|避免|禁止|do not |don't )[^,。!?\n]{0,14}(?:架构|设计|重构|astra|architecture|redesign)"
 )
 
 
@@ -41,12 +59,16 @@ def choose(text):
         return Route(SOL, "medium", "default")
     # Look only at the task brief, never a pasted document or a fenced code block.
     brief = normalize(re.split(r"\x60{3}|~~~|\n\s*\n", text[:480], maxsplit=1)[0])
-    if (
-        not PIN_SOL.search(brief)
-        and not NEGATION.search(brief)
-        and (
-            PIN_ASTRA.search(brief)
-            or (not ROUTINE.search(brief) and DESIGN.search(brief))
+    brief = QUOTED.sub(" ", brief)
+    if "astra" in DENIED_MODEL.findall(brief):
+        return Route(SOL, "medium", "default")
+    brief = DENIED_MODEL.sub(" ", brief)
+    if not PIN_SOL.search(brief) and (
+        PIN_ASTRA.search(brief)
+        or (
+            not NEGATION.search(brief)
+            and not ROUTINE.search(brief)
+            and DESIGN.search(brief)
         )
     ):
         return Route(ASTRA, "high", "design")
@@ -70,14 +92,10 @@ def _replay(items):
     from a previous user turn. A provider-managed checkpoint cannot be
     partitioned safely, so its original request must remain untouched.
     """
-    if not isinstance(items, list):
-        return items
     boundary = -1
     for i, item in enumerate(items):
         if not isinstance(item, dict):
             continue
-        if item.get("type") == "compaction":
-            return None
         if item.get("role") == "user":
             boundary = i
     return [
@@ -91,28 +109,80 @@ def _replay(items):
     ]
 
 
-class TurnRoutes:
-    """Bounded decisions for authorized turns, shared by hook worker threads."""
+@dataclass
+class Turn:
+    route: Route
+    plan: Plan | None = field(repr=False)
+    spans: dict = field(repr=False)
+    review: tuple | None = field(default=None, repr=False)
+    sent: bool = False
 
-    def __init__(self):
+
+class TurnRoutes:
+    """One authorization, one decision and one completion per owner turn."""
+
+    def __init__(self, store=None, reviewer=None):
+        self.reviewer = reviewer
+        self.store = store
         self._lock = Lock()
         self._active = OrderedDict()
 
-    def start(self, platform, session_id, turn_id, model, message):
+    def start(self, platform, session_id, turn_id, model, message, history=()):
         key = _key(platform, session_id, turn_id)
         if not key:
             return
-        route = choose(message) if model == SOL else None
         with self._lock:
             self._active.pop(key, None)
-            if route:
-                self._active[key] = route
-                if len(self._active) > 128:
-                    self._active.popitem(last=False)
-
-    def finish(self, platform="", session_id="", turn_id="", **_):
+        if not isinstance(model, str) or model not in (SOL, ASTRA):
+            return
+        route = choose(message) if model == SOL else Route(ASTRA, "high", "manual")
+        plan = None
+        if self.store and isinstance(message, str):
+            try:
+                plan = self.store.plan(message)
+            except DB_ERRORS:
+                LOG.warning("memory_lite: local lookup unavailable")
+        review = (
+            unresolved_rule(message)
+            if self.reviewer and plan and not plan.candidate
+            else None
+        )
         with self._lock:
-            self._active.pop(_key(platform, session_id, turn_id), None)
+            self._active[key] = Turn(route, plan, legacy_spans(history), review)
+            if len(self._active) > 128:
+                self._active.popitem(last=False)
+
+    def finish(
+        self,
+        platform="",
+        session_id="",
+        turn_id="",
+        completed=False,
+        failed=False,
+        interrupted=False,
+        turn_exit_reason="",
+        **_,
+    ):
+        with self._lock:
+            turn = self._active.pop(_key(platform, session_id, turn_id), None)
+        if (
+            not self.store
+            or not turn
+            or not turn.sent
+            or completed is not True
+            or failed
+            or interrupted
+            or not str(turn_exit_reason).startswith("text_response")
+        ):
+            return
+        try:
+            self.store.commit(turn.plan)
+            if turn.review and self.store.reserve_review(turn.plan):
+                fact = suggest(self.reviewer, turn.review, model=SOL)
+                if fact:
+                    self.store.propose(turn.plan, fact)
+        except DB_ERRORS:
+            LOG.warning("memory_lite: change not confirmed, check /memo list")
 
     def rewrite(
         self,
@@ -125,36 +195,58 @@ class TurnRoutes:
         api_mode="",
         **_,
     ):
-        """Use Hermes' llm_request contract. The same model handles the whole tool loop."""
-        if model != SOL or not isinstance(request, dict) or request.get("model") != SOL:
-            return None
-        with self._lock:
-            route = self._active.get(_key(platform, session_id, turn_id))
         if (
-            route is None
+            model not in (SOL, ASTRA)
+            or provider != "openai-codex"
+            or api_mode != "codex_responses"
+        ):
+            return None
+        if (
+            not isinstance(request, dict)
+            or request.get("model") != model
             or request.get("previous_response_id")
             or request.get("context_management")
         ):
             return None
-        if provider != "openai-codex" or api_mode != "codex_responses":
+        with self._lock:
+            turn = self._active.get(_key(platform, session_id, turn_id))
+        if turn is None or (turn.route.reason == "manual") != (model == ASTRA):
             return None
         reasoning = request.get("reasoning", {})
-        if (
-            not isinstance(reasoning, dict)
-            or reasoning.get("effort") not in (None, "medium")
-            or reasoning.get("experimental")
-        ):
-            return None
+        automatic = (
+            model == SOL
+            and isinstance(reasoning, dict)
+            and reasoning.get("effort") in (None, "medium")
+            and not reasoning.get("experimental")
+        )
         output = dict(request)
         if "input" in request:
-            items = _replay(request["input"])
-            if items is None:
+            items = request["input"]
+            if not isinstance(items, list) or any(
+                isinstance(item, dict) and item.get("type") == "compaction"
+                for item in items
+            ):
                 return None
-            output["input"] = items
-        if route.model == ASTRA:
+            if automatic:
+                items = _replay(items)
+            context = None
+            if self.store:
+                try:
+                    context = self.store.context(turn.plan)
+                except DB_ERRORS:
+                    LOG.warning("memory_lite: skipped unavailable context")
+            output["input"] = attach(items, turn.spans, context)
+            if any(
+                isinstance(item, dict) and item.get("role") == "user" for item in items
+            ):
+                with self._lock:
+                    turn.sent = True
+        if "tools" in request:
+            output["tools"] = compact(request["tools"])
+        if automatic and turn.route.model == ASTRA:
             output.update(
-                model=route.model, reasoning={**reasoning, "effort": route.effort}
+                model=ASTRA, reasoning={**reasoning, "effort": turn.route.effort}
             )
-        elif output == request:
+        if output == request:
             return None
-        return {"request": output, "source": "memory_lite", "reason": route.reason}
+        return {"request": output, "source": "memory_lite", "reason": turn.route.reason}

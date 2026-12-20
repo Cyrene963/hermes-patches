@@ -56,3 +56,8 @@ platform_toolsets:
 telegram:
   group_policy: disabled
   unauthorized_dm_behavior: ignore
+
+onboarding:
+  profile_build: "off"
+display:
+  prompt_suggestions: false

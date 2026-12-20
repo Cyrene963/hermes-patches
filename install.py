@@ -12,7 +12,22 @@ from memory_lite.store import Store
 
 ROOT = Path(__file__).resolve().parent
 MARKER = ".memory-lite-v2"
-PLUGIN_FILES = ("plugin.yaml", "__init__.py", "store.py", "routing.py", "access.py")
+PLUGIN_FILES = (
+    "plugin.yaml",
+    "__init__.py",
+    "store.py",
+    "routing.py",
+    "access.py",
+    "compat.py",
+    "facts.py",
+    "graph.py",
+    "usage.py",
+    "wire.py",
+    "tool_text.py",
+    "review.py",
+    "commands.py",
+    "preflight.py",
+)
 # Managed installs validate these paths before they read the plugin allow-list.
 REQUIRED_DIRS = ("cron", "sessions", "logs", "memories")
 
@@ -60,10 +75,19 @@ def main():
         type=Path,
         default=os.environ.get("HERMES_HOME") or Path.home() / ".hermes",
     )
-    parser.add_argument("--check", action="store_true", help="核对专用目录和插件副本")
+    actions = parser.add_mutually_exclusive_group()
+    actions.add_argument("--check", action="store_true", help="核对专用目录和插件副本")
+    actions.add_argument(
+        "--upgrade", action="store_true", help="离线升级未改动的 2.1.0 插件并备份"
+    )
     args = parser.parse_args()
     home = args.home.expanduser().absolute()
-    if not args.check:
+    if args.upgrade:
+        from migration.upgrade import upgrade
+
+        backup = upgrade(home)
+        print(f"升级成功。旧插件、配置和备忘备份在 {backup}")
+    elif not args.check:
         init(home)
     check(home)
     if (home / "config.yaml").read_bytes() != (ROOT / "profile.yaml").read_bytes():

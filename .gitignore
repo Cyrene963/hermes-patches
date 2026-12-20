@@ -17,3 +17,6 @@ privacy-extra-patterns.local
 *.jsonl
 .env
 .ruff_cache/
+
+# Migration input is private
+*.memory-export.json

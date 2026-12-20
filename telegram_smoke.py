@@ -6,17 +6,45 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from benchmark import invoke
 from install import Store, init
-from memory_lite.routing import ASTRA, SOL
-from regression.loopback import checkout, fake_login, sandbox
-
-NOTE = "最小回归检查"
+from regression.dialogue import MESSAGES, NEW, OLD, inspect
+from regression.loopback import checkout, fake_login, init_v21, sandbox
 
 
-def verify(drv, server, home, binary):
+def handoff(drv, server, home, binary, reply):
+    """A different CLI process shares only the private notebook with a live DM."""
+    index = len(server.main_requests())
+    invoke(binary, home, server.base_url, "Orion 正在用哪个数据库？")
+    invoke(binary, home, server.base_url, "更正，星舟项目的数据库改为 DuckDB。")
+    drv.dm("Orion 现在用什么数据库？")
+    reply("HANDOFFDONE")
+    assert not server.invalid_requests()
+    assert len(server.requests) == index + 3
+    query, update, dm = server.main_requests()[index:]
+    assert all(r["model"] == "gpt-6.2-sol" for r in (query, update, dm))
+    for first in (query, update):
+        wire = json.dumps(first["input"], ensure_ascii=False)
+        assert "TESTFINAL" not in wire and "pgBackRest" not in wire
+    assert "MariaDB" in str(query["input"][-1])
+    assert "MariaDB" not in str(update["input"][-1])
+    assert "DuckDB" in str(dm["input"][-1]) and "MariaDB" not in str(dm["input"][-1])
+    assert "MOCK_OK" not in str(dm["input"]) and "TESTFINAL" in str(dm["input"])
+    return {
+        "additional_requests": 3,
+        "dm_to_cli": True,
+        "cli_to_dm": True,
+        "separate_history": True,
+    }
+
+
+def verify(drv, server, home, binary, *, control=None, count=False, cross=False):
     from tests.fakes.platforms._standin import wait_until
 
-    init(home)
+    if control:
+        init_v21(control, home)
+    else:
+        init(home)
     assert drv.standin.api_base.startswith("http://127.0.0.1:")
     assert server.base_url.startswith("http://127.0.0.1:")
     config = home / "config.yaml"
@@ -59,28 +87,41 @@ def verify(drv, server, home, binary):
 
     try:
         wait(drv.connected, "Telegram long polling")
-        drv.dm(f"/memo release 发布,发版 {NOTE}")
+        drv.dm(f"/memo release 发布,发版 {OLD}")
         reply("已回读确认")
         assert not server.main_requests(), "Command unexpectedly contacted the model"
-        drv.dm("设计发布架构")
-        reply("ASTRAREPLY")
-        drv.dm("整理发布内容")
-        reply("SOLREPLY")
+        for i, message in enumerate(MESSAGES[:12] if control else MESSAGES):
+            if i == 4:
+                drv.dm(f"/memo replace release 1 发布,发版 {NEW}")
+                reply("release@2")
+            if i == 8:
+                drv.dm("/memo forget release 2")
+                reply("已从后续召回中删除")
+            inbound = drv.dm(message)
+            reply(f"TESTFINAL{i:02d}")
+            if i == 1:
+                drv.redeliver(inbound)
         drv.dm("/memo stranger 发布 其他消息", user_id=drv.other_user_id)
-        drv.group("发布架构设计", mention=True)
-        # An owner reply is the synchronization point for the preceding updates.
+        drv.dm("红杉项目的数据库是 Other。", user_id=drv.other_user_id)
+        drv.group("橡树项目的数据库是 Private。", mention=True)
         drv.dm("/memo list")
-        reply(NOTE)
+        reply("本页没有备忘" if control else "MariaDB")
         assert not drv.sends(drv.other_user_id) and not drv.sends(drv.group_chat_id)
-        assert len(Store(home).notes()) == 1
-        mains = server.main_requests()
-        assert [m["model"] for m in mains] == [ASTRA, SOL]
-        assert [m["reasoning"]["effort"] for m in mains] == ["high", "medium"]
-        for request in mains:
-            assert json.dumps(request["input"], ensure_ascii=False).count(NOTE) == 1
-            names = {tool.get("name") for tool in request["tools"]}
-            assert "read_file" in names and "session_search" not in names
-        assert not server.invalid_requests(), server.invalid_requests()
+        rows = Store(home).notes()
+        if control:
+            assert not rows
+        else:
+            assert len(rows) == 4
+            assert {r["value"] for r in rows} == {
+                "Orion",
+                "MariaDB",
+                "pgBackRest",
+                "SQLite",
+            }
+        result = inspect(server, control=bool(control), count=count)
+        if cross:
+            result["handoff"] = handoff(drv, server, home, binary, reply)
+        return result
     finally:
         if proc.poll() is None:
             proc.terminate()
@@ -95,7 +136,25 @@ def verify(drv, server, home, binary):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--hermes", required=True, type=Path)
-    binary = checkout(parser.parse_args().hermes)
+    parser.add_argument(
+        "--handoff",
+        action="store_true",
+        help="Check both directions between CLI and a live gateway",
+    )
+    parser.add_argument(
+        "--estimate",
+        action="store_true",
+        help="Count the first 12 inputs using tiktoken",
+    )
+    parser.add_argument(
+        "--control-v21",
+        type=Path,
+        help="Trusted archive of 981339c for comparison only",
+    )
+    args = parser.parse_args()
+    if args.control_v21 and args.handoff:
+        parser.error("The 2.1 comparison covers only the shared 12-turn sequence")
+    binary = checkout(args.hermes)
     from tests.e2e.core.platforms._drv_telegram import TelegramDriver
     from tests.fakes.providers.openai_responses import (
         FakeResponsesServer,
@@ -106,18 +165,28 @@ def main():
     driver = TelegramDriver()
     driver.start()
     try:
-        steps = [Turn([Message("ASTRAREPLY")]), Turn([Message("SOLREPLY")])]
+        steps = [Turn([Message(f"TESTFINAL{i:02d}")]) for i in range(len(MESSAGES))]
+        if args.handoff:
+            steps.extend(
+                Turn([Message(s)]) for s in ("MOCK_OK", "MOCK_OK", "HANDOFFDONE")
+            )
         with (
             tempfile.TemporaryDirectory() as tmp,
             FakeResponsesServer(steps, api_key="test-local") as server,
         ):
             server._server.RequestHandlerClass.protocol_version = "HTTP/1.0"
-            verify(driver, server, Path(tmp) / "profile", binary)
+            result = verify(
+                driver,
+                server,
+                Path(tmp) / "profile",
+                binary,
+                control=args.control_v21,
+                count=args.estimate,
+                cross=args.handoff,
+            )
     finally:
         driver.stop()
-    print(
-        "PASS  Official gateway, Telegram polling, /memo, Astra to Sol, DM and group limits"
-    )
+    print(json.dumps(result, indent=2))
 
 
 if __name__ == "__main__":
