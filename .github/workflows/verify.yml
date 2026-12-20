@@ -1,5 +1,5 @@
 name: V2 checks
-on: [push, pull_request, workflow_dispatch]
+"on": [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
@@ -18,12 +18,19 @@ jobs:
   hermes:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      matrix:
+        include:
+          - release: v1.0.7
+            sha: 364f6582025d4c9c85690e1030924699f175b02d
+          - release: v1.0.8
+            sha: a6a705983d77be85fa50121eb5f7768f4f6c321d
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
           repository: NousResearch/hermes-agent
-          ref: 364f6582025d4c9c85690e1030924699f175b02d
+          ref: ${{ matrix.sha }}
           path: upstream
       - uses: actions/setup-python@v5
         with:
@@ -31,6 +38,21 @@ jobs:
       - run: python -m pip install uv==0.14.0
       - run: |
           cd upstream
-          uv export --frozen --no-dev --no-emit-project --no-hashes --format requirements-txt > "$RUNNER_TEMP/hermes.req"
-          uv pip install --system --only-binary :all: -r "$RUNNER_TEMP/hermes.req"
-      - run: PYTHONPATH="$PWD/upstream" python smoke.py
+          uv sync --frozen --no-dev --python 3.14
+          .venv/bin/python - <<'PY'
+          import subprocess
+          from pathlib import Path
+          from pm.pip_check import unexpected_incompatibilities
+          # Respect only explicit dependency overrides in this release's lock.
+          check = subprocess.run(["uv", "pip", "check", "--python", ".venv/bin/python"],
+                                 text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+          print(check.stdout)
+          if check.returncode and (check.returncode != 1 or
+                  unexpected_incompatibilities(check.stdout, Path("uv.lock")) != []):
+              raise SystemExit(check.returncode)
+          PY
+      - run: upstream/.venv/bin/python smoke.py
+      - run: |
+          upstream/.venv/bin/python -m regression.probe_native > observed.json
+          diff -u evidence/native-contracts.json observed.json
+      - run: python benchmark.py --exercise --hermes upstream/.venv/bin/hermes

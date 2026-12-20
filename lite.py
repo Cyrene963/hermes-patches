@@ -16,6 +16,8 @@ from route import choose
 
 ROOT = Path(__file__).resolve().parent
 MARKER = ".memory-lite-v2"
+# Managed installs validate these paths before they read the plugin allow-list.
+REQUIRED_DIRS = ("cron", "sessions", "logs", "memories")
 
 
 def init(home):
@@ -25,6 +27,8 @@ def init(home):
     with tempfile.TemporaryDirectory(dir=home.parent) as tmp:
         src = Path(tmp) / "profile"
         src.mkdir(mode=0o700)
+        for name in REQUIRED_DIRS:
+            (src / name).mkdir(mode=0o700)
         dest = src / "plugins" / "memory_lite"
         dest.mkdir(parents=True)
         for file in ["plugin.yaml", "__init__.py", "store.py"]:
@@ -40,6 +44,9 @@ def init(home):
 def check(home):
     if not (home / MARKER).is_file():
         raise ValueError("请指定由 lite.py init 创建的独立目录")
+    for name in REQUIRED_DIRS:
+        if not (home / name).is_dir() and os.environ.get("HERMES_MANAGED"):
+            raise ValueError(f"托管目录缺失，无法加载配置：{name}")
     if not (home / "config.yaml").is_file():
         raise ValueError("缺少配置文件")
     for file in ("__init__.py", "store.py", "plugin.yaml"):
@@ -64,6 +71,8 @@ def command(route, oneshot, full=False):
         args += ["--toolsets", "hermes-cli"]
     if oneshot:
         args += ["--oneshot", "--query-file", "-"]
+    else:
+        args.append("--cli")
     return args
 
 

@@ -19,10 +19,17 @@ def verify():
         get_pre_tool_call_directive,
         invoke_hook,
     )
+    from hermes_constants import parse_reasoning_effort, resolve_reasoning_config
 
     cfg = load_config_readonly()
+    assert cfg["security"]["allow_lazy_installs"] is False
+    assert "memory_lite" in cfg["plugins"]["enabled"]
     assert cfg["model"]["default"] == SOL
     assert cfg["agent"]["reasoning_overrides"][ASTRA] == "high"
+    for model, effort in ((ASTRA, "high"), (SOL, "medium")):
+        assert resolve_reasoning_config(cfg, model)["effort"] == effort
+    assert parse_reasoning_effort("persistent")["effort"] == "persistent"
+    assert parse_reasoning_effort("infinite") is None
     assert cfg["auxiliary"]["compression"]["model"] == SOL
     assert not cfg["auxiliary"]["background_review"]["enabled"]
     assert cfg["delegation"]["model"] == SOL
@@ -62,22 +69,51 @@ def verify():
     )
 
 
+def verify_reopen():
+    from hermes_cli.plugins import discover_plugins, invoke_hook
+
+    discover_plugins()
+
+    def recall(text):
+        return str(
+            invoke_hook(
+                "pre_llm_call",
+                platform="cli",
+                user_message=text,
+                conversation_history=[],
+            )
+        )
+
+    assert "检查回归" in recall("准备发布")
+    assert "检查回归" not in recall("推荐一首诗")
+    assert "不应出现" not in recall("发布")
+    print("PASS  New process, matching alias, unrelated message, restricted write")
+
+
 if __name__ == "__main__":
-    if sys.argv[1:] == ["--worker"]:
+    if not __debug__:
+        sys.exit("Smoke checks require assertions, remove -O")
+    if sys.argv[1:] == ["--reopen"]:
+        verify_reopen()
+    elif sys.argv[1:] == ["--worker"]:
         verify()
     else:
         with tempfile.TemporaryDirectory() as tmp:
             profile = Path(tmp) / "isolated"
             init(profile)
-            subprocess.run(
-                [sys.executable, str(Path(__file__).resolve()), "--worker"],
-                cwd=tmp,
-                env={
+            for step in ("--worker", "--reopen"):
+                env = {
                     "HOME": tmp,
                     "PATH": os.environ["PATH"],
                     "HERMES_HOME": str(profile),
                     "PYTHONPATH": os.environ.get("PYTHONPATH", ""),
                     "PYTHONDONTWRITEBYTECODE": "1",
-                },
-                check=True,
-            )
+                }
+                if step == "--reopen":
+                    env["HERMES_MANAGED"] = "local-trial"
+                subprocess.run(
+                    [sys.executable, str(Path(__file__).resolve()), step],
+                    cwd=tmp,
+                    env=env,
+                    check=True,
+                )

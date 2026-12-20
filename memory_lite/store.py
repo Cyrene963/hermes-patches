@@ -58,7 +58,7 @@ class Store:
     def put(self, name, terms, body, priority=1, *, replace=None):
         """A stale revision may never clobber a newer value."""
         body = body.strip()
-        terms = sorted(set(normalize(t) for t in terms))
+        terms = sorted({normalize(t) for t in terms})
         if not KEY.fullmatch(name) or priority not in (0, 1, 2):
             raise ValueError("无效的名称或优先级")
         if not 1 <= len(terms) <= 8 or any(not 2 <= len(t) <= 48 for t in terms):
@@ -121,13 +121,17 @@ class Store:
         if not isinstance(query, str) or not query.strip():
             return None
         text = normalize(query[:8192])
-        recent = [
-            m["content"]
-            for m in (history or [])[-16:]
-            if isinstance(m, dict)
-            and m.get("role") == "user"
-            and isinstance(m.get("content"), str)
-        ]
+        # On resume Hermes replays api_content (with injected notes) in place
+        # of the clean user-visible content. Compare against what the model sees.
+        recent = []
+        for message in (history or [])[-16:]:
+            if not isinstance(message, dict) or message.get("role") != "user":
+                continue
+            wire = message.get("api_content")
+            if not isinstance(wire, str) or not wire:
+                wire = message.get("content")
+            if isinstance(wire, str):
+                recent.append(wire)
         candidates = []
         for row in self.notes():
             terms = [t for t in json.loads(row["terms"]) if matches(t, text)]

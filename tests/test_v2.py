@@ -95,6 +95,27 @@ def test_revision(tmp_path):
     assert not db.recall("发版")
 
 
+def test_resumed_user_history_uses_wire_copy(tmp_path):
+    db = Store(tmp_path)
+    version = db.put("release", ["发布"], "先跑测试")
+    note = db.recall("发布")
+    previous = {"role": "user", "content": "发布", "api_content": "发布\n\n" + note}
+    assert db.recall("发布", [previous]) is None
+    assert db.recall("发布", [{**previous, "role": "assistant"}]) == note
+    assert db.recall("发布", [previous] + [{}] * 16) == note
+    db.put("release", ["发布"], "先验收，再发布", replace=version)
+    assert "先验收" in db.recall("发布", [previous])
+
+
+def test_visible_history_may_differ_from_replayed_history(tmp_path):
+    db = Store(tmp_path)
+    db.put("release", ["发布"], "先跑测试")
+    note = db.recall("发布")
+    previous = {"role": "user", "content": note, "api_content": "只有原问题"}
+    assert db.recall("发布", [previous]) == note
+    assert db.recall("发布", [{**previous, "api_content": None}]) is None
+
+
 @pytest.mark.parametrize(
     "bad",
     [
@@ -241,3 +262,31 @@ def test_readback_failure_rolls_back(tmp_path):
 def test_full_toolset_is_opt_in():
     assert "--toolsets" not in lite.command(choose("hello"), True)
     assert "hermes-cli" in lite.command(choose("hello"), True, True)
+
+
+def test_interactive_cli():
+    argv = lite.command(choose("", "persistent"), oneshot=False)
+    assert "--cli" in argv and "--query-file" not in argv
+    assert argv[argv.index("--model") + 1] == ASTRA
+    assert argv[argv.index("--reasoning") + 1] == "persistent"
+
+
+def test_managed_profile_directories(tmp_path, monkeypatch):
+    home = tmp_path / "isolated"
+    monkeypatch.setenv("HERMES_MANAGED", "local-trial")
+    lite.init(home)
+    lite.check(home)
+    for name in ("cron", "sessions", "logs", "memories"):
+        assert (home / name).is_dir()
+        assert (home / name).stat().st_mode & 0o077 == 0
+    (home / "sessions").rmdir()
+    with pytest.raises(ValueError, match="sessions"):
+        lite.check(home)
+
+
+def test_no_automatic_plugin_fetch(tmp_path):
+    home = tmp_path / "isolated"
+    lite.init(home)
+    config = (home / "config.yaml").read_text()
+    assert "allow_lazy_installs: false" in config
+    assert "enabled: [memory_lite]" in config

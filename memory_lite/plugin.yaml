@@ -1,5 +1,5 @@
 name: memory_lite
-version: 2.0.0
+version: 2.0.1
 description: "Private, explicit recall and local correction rules for a single-owner Hermes profile."
 provides_hooks:
   - pre_llm_call

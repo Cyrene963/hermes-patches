@@ -1,0 +1,68 @@
+{
+  "v1.0.8": [
+    {
+      "stock": {
+        "tools": 19,
+        "messages_est": 3061,
+        "tools_est": 7317,
+        "total_est": 10378,
+        "requests": 1
+      },
+      "tools_only": {
+        "tools": 8,
+        "messages_est": 1945,
+        "tools_est": 2159,
+        "total_est": 4104,
+        "requests": 1
+      },
+      "lite": {
+        "tools": 8,
+        "messages_est": 1975,
+        "tools_est": 2159,
+        "total_est": 4134,
+        "requests": 1
+      }
+    },
+    {
+      "stock": {
+        "tools": 19,
+        "messages_est": 3057,
+        "tools_est": 7317,
+        "total_est": 10374,
+        "requests": 1
+      },
+      "tools_only": {
+        "tools": 8,
+        "messages_est": 1957,
+        "tools_est": 2159,
+        "total_est": 4116,
+        "requests": 1
+      },
+      "lite": {
+        "tools": 8,
+        "messages_est": 1979,
+        "tools_est": 2159,
+        "total_est": 4138,
+        "requests": 1
+      }
+    }
+  ],
+  "tool_roundtrip": {
+    "v1.0.7": {
+      "model": "gpt-6.3-astra",
+      "effort": "high",
+      "requests": 3,
+      "read_file": true,
+      "resumed_with_tool_history": true,
+      "note_per_request": 1
+    },
+    "v1.0.8": {
+      "model": "gpt-6.3-astra",
+      "effort": "high",
+      "requests": 3,
+      "read_file": true,
+      "resumed_with_tool_history": true,
+      "note_per_request": 1
+    }
+  }
+}
