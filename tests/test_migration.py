@@ -5,7 +5,7 @@ from copy import deepcopy
 import pytest
 
 from memory_lite.store import Store
-from migration.v1 import ROOT, apply, convert, read
+from migration.v1 import ROOT, apply, convert, destination, read
 
 
 def example():
@@ -221,3 +221,20 @@ def test_placeholder_ancestor_is_not_replayed_but_its_direct_uri_survives(tmp_pa
     assert "auto-created" not in str(db.notes())
     assert not db.recall("备份")
     assert "pgBackRest" in db.recall("core://project/星舟/备份")
+
+
+def test_private_namespace_import_routes_only_to_selected_member(tmp_path):
+    team = {"owner": "a", "members": {"a": "111", "b": "222", "c": "333"}}
+    for wrong in (None, "", "ghost", "222", "../b"):
+        with pytest.raises(ValueError):
+            destination(tmp_path, wrong, team)
+    with pytest.raises(ValueError):
+        destination(tmp_path, "b", None)
+    a, b, c = (destination(tmp_path, name, team) for name in ("a", "b", "c"))
+    assert a.path == destination(tmp_path, None, None).path
+    snapshot = convert(example(), "owner")
+    apply(b, snapshot)
+    assert "pgBackRest" in b.recall("Orion 备份")
+    assert "OtherUser" not in str(b.notes())
+    assert not a.notes() and not c.notes()
+    assert "V1 导入" in b.recall("Orion 备份", why=True)

@@ -38,13 +38,19 @@ def handoff(drv, server, home, binary, reply):
     }
 
 
-def verify(drv, server, home, binary, *, control=None, count=False, cross=False):
+def verify(
+    drv, server, home, binary, *, control=None, count=False, cross=False, encoder=None
+):
     from tests.fakes.platforms._standin import wait_until
 
     if control:
         init_v21(control, home)
     else:
         init(home)
+        if encoder:
+            (home / "plugin-data/memory_lite/encoder").symlink_to(
+                encoder, target_is_directory=True
+            )
     assert drv.standin.api_base.startswith("http://127.0.0.1:")
     assert server.base_url.startswith("http://127.0.0.1:")
     config = home / "config.yaml"
@@ -119,6 +125,9 @@ def verify(drv, server, home, binary, *, control=None, count=False, cross=False)
                 "SQLite",
             }
         result = inspect(server, control=bool(control), count=count)
+        if encoder:
+            assert "向量 4/4" in Store(home).status()
+            result["vectors"] = 4
         if cross:
             result["handoff"] = handoff(drv, server, home, binary, reply)
         return result
@@ -136,6 +145,7 @@ def verify(drv, server, home, binary, *, control=None, count=False, cross=False)
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--hermes", required=True, type=Path)
+    parser.add_argument("--encoder", type=Path, help="Preverified Linux model runtime")
     parser.add_argument(
         "--handoff",
         action="store_true",
@@ -152,7 +162,7 @@ def main():
         help="Trusted archive of 981339c for comparison only",
     )
     args = parser.parse_args()
-    if args.control_v21 and args.handoff:
+    if args.control_v21 and (args.handoff or args.encoder):
         parser.error("The 2.1 comparison covers only the shared 12-turn sequence")
     binary = checkout(args.hermes)
     from tests.e2e.core.platforms._drv_telegram import TelegramDriver
@@ -183,6 +193,7 @@ def main():
                 control=args.control_v21,
                 count=args.estimate,
                 cross=args.handoff,
+                encoder=args.encoder.resolve() if args.encoder else None,
             )
     finally:
         driver.stop()

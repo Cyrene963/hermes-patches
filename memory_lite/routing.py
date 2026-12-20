@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from threading import Lock
 
 from .facts import normalize
+from .persona import DRAFT, OUTBOUND, continuation
 from .review import suggest, unresolved_rule
 from .store import Plan
 from .tool_text import compact
@@ -116,6 +117,7 @@ class Turn:
     spans: dict = field(repr=False)
     review: tuple | None = field(default=None, repr=False)
     sent: bool = False
+    text_only: bool = False
 
 
 class TurnRoutes:
@@ -133,24 +135,61 @@ class TurnRoutes:
             return
         with self._lock:
             self._active.pop(key, None)
+        text = normalize(message[:8192]) if isinstance(message, str) else ""
+        restricted = bool(DRAFT.search(text))
         if not isinstance(model, str) or model not in (SOL, ASTRA):
+            if restricted:
+                with self._lock:
+                    self._remember(
+                        key,
+                        Turn(Route("", "", "unsupported"), None, {}, text_only=True),
+                    )
             return
         route = choose(message) if model == SOL else Route(ASTRA, "high", "manual")
         plan = None
         if self.store and isinstance(message, str):
             try:
-                plan = self.store.plan(message)
+                active = any(
+                    isinstance(m, dict) and m.get("role") == "assistant"
+                    for m in history or ()
+                )
+                plan = self.store.plan(message, has_history=active)
             except DB_ERRORS:
                 LOG.warning("memory_lite: local lookup unavailable")
+                restricted = (
+                    restricted or bool(OUTBOUND.search(text)) or continuation(text)
+                )
         review = (
             unresolved_rule(message)
             if self.reviewer and plan and not plan.candidate
             else None
         )
         with self._lock:
-            self._active[key] = Turn(route, plan, legacy_spans(history), review)
-            if len(self._active) > 128:
-                self._active.popitem(last=False)
+            self._remember(
+                key,
+                Turn(
+                    route,
+                    plan,
+                    legacy_spans(history),
+                    review,
+                    text_only=restricted or bool(plan and (plan.draft or plan.clarify)),
+                ),
+            )
+
+    def _remember(self, key, turn):
+        self._active[key] = turn
+        if len(self._active) > 128:
+            self._active.popitem(last=False)
+
+    def restricted(self, session_id, turn_id, *, team=False):
+        """Hermes tool hooks supply task IDs but omit the platform."""
+        with self._lock:
+            return any(
+                session_id == sid
+                and turn_id == tid
+                and ((team and platform == "telegram") or t.text_only)
+                for (platform, sid, tid), t in self._active.items()
+            )
 
     def finish(
         self,
@@ -210,7 +249,11 @@ class TurnRoutes:
             return None
         with self._lock:
             turn = self._active.get(_key(platform, session_id, turn_id))
-        if turn is None or (turn.route.reason == "manual") != (model == ASTRA):
+        if (
+            turn is None
+            or turn.route.reason == "unsupported"
+            or (turn.route.reason == "manual") != (model == ASTRA)
+        ):
             return None
         reasoning = request.get("reasoning", {})
         automatic = (
@@ -235,7 +278,11 @@ class TurnRoutes:
                     context = self.store.context(turn.plan)
                 except DB_ERRORS:
                     LOG.warning("memory_lite: skipped unavailable context")
-            output["input"] = attach(items, turn.spans, context)
+            # In a draft keep all examples before the owner's actual facts
+            # and instructions, including when the input contains an image.
+            output["input"] = attach(
+                items, turn.spans, context, first=bool(turn.plan and turn.plan.draft)
+            )
             if any(
                 isinstance(item, dict) and item.get("role") == "user" for item in items
             ):

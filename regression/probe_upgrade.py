@@ -1,4 +1,4 @@
-"""A real 2.1 write followed by a 2.2 resume, in a throwaway owner profile."""
+"""A real 2.1 write followed by a current-version resume in a throwaway profile."""
 
 import argparse
 import json

@@ -8,6 +8,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from memory_lite.encoder import LocalEncoder
 from memory_lite.store import Store
 
 ROOT = Path(__file__).resolve().parent
@@ -27,6 +28,12 @@ PLUGIN_FILES = (
     "review.py",
     "commands.py",
     "preflight.py",
+    "retrieval.py",
+    "persona.py",
+    "semantic.py",
+    "sharing.py",
+    "encoder.py",
+    "encoder_worker.py",
 )
 # Managed installs validate these paths before they read the plugin allow-list.
 REQUIRED_DIRS = ("cron", "sessions", "logs", "memories")
@@ -68,6 +75,28 @@ def check(home):
             raise ValueError("插件版本不匹配，请在新目录测试或恢复完整版本")
 
 
+def attach(home, runtime):
+    """Only attach a trusted, previously prepared encoder to a verified profile."""
+    from prepare_encoder import test_runtime
+
+    check(home)
+    runtime = runtime.expanduser().resolve(strict=True)
+    link = home / "plugin-data/memory_lite/encoder"
+    if (link.exists() or link.is_symlink()) and (
+        not link.is_symlink() or link.resolve() != runtime
+    ):
+        raise ValueError("检索环境已配置，不覆盖现有路径")
+    test_runtime(runtime)
+    encoder = LocalEncoder(runtime)
+    try:
+        count = Store(home, encoder=encoder).reindex()
+        if not link.is_symlink():
+            link.symlink_to(runtime, target_is_directory=True)
+        print(f"本地检索环境已验证，本人库已有 {count} 条向量。")
+    finally:
+        encoder.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -78,11 +107,18 @@ def main():
     actions = parser.add_mutually_exclusive_group()
     actions.add_argument("--check", action="store_true", help="核对专用目录和插件副本")
     actions.add_argument(
-        "--upgrade", action="store_true", help="离线升级未改动的 2.1.0 插件并备份"
+        "--upgrade",
+        action="store_true",
+        help="离线升级未改动的 2.1.0 或 2.2.0 插件并备份",
+    )
+    actions.add_argument(
+        "--attach-encoder", type=Path, help="接入已准备的本机向量模型并索引本人库"
     )
     args = parser.parse_args()
     home = args.home.expanduser().absolute()
-    if args.upgrade:
+    if args.attach_encoder:
+        attach(home, args.attach_encoder)
+    elif args.upgrade:
         from migration.upgrade import upgrade
 
         backup = upgrade(home)

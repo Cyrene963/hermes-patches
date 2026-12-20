@@ -49,9 +49,12 @@ def _clean(text, spans):
     return text
 
 
-def _update(content, spans, context):
+def _update(content, spans, context, first):
     if isinstance(content, str):
         text = _clean(content, spans)
+        if context and first:
+            prefix = context + "\n\n"
+            return text if text.startswith(prefix) else prefix + text
         if context and not text.endswith("\n\n" + context):
             return text + "\n\n" + context
         return text
@@ -65,13 +68,13 @@ def _update(content, spans, context):
                 part = {**part, "text": text}
         parts.append(part)
     if context:
-        tail = {"type": "input_text", "text": context}
-        if not parts or parts[-1] != tail:
-            parts.append(tail)
+        note = {"type": "input_text", "text": context}
+        if not parts or parts[0 if first else -1] != note:
+            parts.insert(0 if first else len(parts), note)
     return parts
 
 
-def attach(items, spans, context):
+def attach(items, spans, context, *, first=False):
     """Copy changed rows only. Tool outputs and quoted assistant text are opaque."""
     if not spans and not context:
         return items
@@ -88,7 +91,10 @@ def attach(items, spans, context):
         # A byte-identical quote in the new question is still the owner's text.
         current = i == users[-1]
         new = _update(
-            item.get("content"), {} if current else spans, context if current else None
+            item.get("content"),
+            {} if current else spans,
+            context if current else None,
+            first,
         )
         if new != item.get("content"):
             output[i] = {**item, "content": new}

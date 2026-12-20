@@ -14,7 +14,7 @@ SECRET = re.compile(
     r"(?i)(?:[0-9]{6,15}:[a-z0-9_-]{30,})|(?:sk-|gh[pousr]_|github_pat_|xox[baprs]-)[\w-]{6,}|"
     r"(?:token|password|secret|api[ _-]?key|密钥|密码|口令|验证码)\s*[:=：]|bearer\s+\S+|-----BEGIN .*PRIVATE KEY"
 )
-# Each rule names a stable slot and its query vocabulary. No embeddings or prompt.
+# Each rule names a stable slot and its query vocabulary.
 TOPICS = {
     "数据库": ("数据库", "存储引擎", "database", "db", "数据层"),
     "备份工具": ("备份", "容灾", "备份工具", "backup", "恢复数据"),
@@ -41,6 +41,32 @@ PROCESS_FIELDS = {"发布流程", "测试要求", "代码规范", "评审要求"
 SLOTS = {key: key for key in TOPICS if key not in PERSONAL | PROCESS_FIELDS}
 SLOTS.update(
     {"代号": "别名", "简称": "别名", "备份方式": "备份工具", "编程语言": "开发语言"}
+)
+# Structured profile and work-state slots use their own stricter parsers.
+TOPICS.update(
+    {
+        "写作风格": ("口吻", "语气", "起草", "代拟", "代写", "怎么回", "措辞", "draft"),
+        "写作示例": ("口吻", "语气", "像我", "仿写", "文风", "my style"),
+        "发送边界": ("发送", "外发", "发给", "代发", "代回", "起草", "send", "reply"),
+        "决策偏好": (
+            "取舍",
+            "决策",
+            "怎么选",
+            "选型",
+            "方案",
+            "方向",
+            "架构",
+            "choose",
+        ),
+        "纠错要求": ("纠错", "修复", "纠正", "防复发", "排查", "回归", "故障", "bug"),
+        "决策": ("决策", "决定", "原因", "为什么", "当初", "方案", "选型", "why"),
+        "进度": ("进度", "完成", "做到哪", "上次", "继续", "接着", "进展", "status"),
+        "下一步": ("下一步", "接下来", "待办", "继续", "接着", "后续", "待做", "next"),
+        "依赖": ("依赖", "上游", "链路", "拓扑", "depends"),
+        "经验": ("教训", "复盘", "防复发", "经验", "注意", "踩坑", "注意事项"),
+        "项目目标": ("目标", "方向", "愿景", "首要任务", "优先级", "goal"),
+        "个人记录": ("个人记录", "个人备忘", "我的经历", "个人习惯"),
+    }
 )
 LABEL = r"[a-zA-Z0-9\u4e00-\u9fff][a-zA-Z0-9\u4e00-\u9fff.+_#-]{0,22}"
 PROJECT = re.compile(
@@ -80,6 +106,19 @@ RISK = re.compile(
 )
 
 
+def observation_slot(text):
+    """A new value for a known personal property must be reviewed or corrected."""
+    match = re.fullmatch(
+        r"我(?:的|家的?)([\w +.-]{1,18}?)(?:通常|一般|一直|现在)?"
+        r"(停在|放在|存放在|放到|保存在|收在|存到|存在|改放在|改停在|是|为|改为|改成)(.+)",
+        text,
+    )
+    if match:
+        kind = "属性" if match[2] in ("是", "为", "改成", "改为") else "位置"
+        return normalize(match[1]) + "/" + kind
+    return None
+
+
 @dataclass(frozen=True)
 class Fact:
     subject: str
@@ -87,19 +126,28 @@ class Fact:
     value: str
     replace: bool = False
     previous: str | None = None
+    review_only: bool = False
 
     @property
     def key(self):
         payload = f"{normalize(self.subject)}\0{self.field}".encode()
+        if self.field == "个人记录":
+            payload += (
+                b"\0" + (observation_slot(self.value) or normalize(self.value)).encode()
+            )
         return "auto-" + hashlib.sha256(payload).hexdigest()[:20]
 
     @property
     def body(self):
+        if self.field.startswith("写作示例"):
+            return f"本人{self.field}（只仿语气，不沿用事实）「{self.value}」"
+        if self.field == "个人记录":
+            return self.value
         return f"{self.subject}的{self.field}为{self.value}。"
 
     @property
     def terms(self):
-        return list(TOPICS[self.field])
+        return list(TOPICS[self.field.partition("·")[0]])
 
 
 def _personal(value, replace):

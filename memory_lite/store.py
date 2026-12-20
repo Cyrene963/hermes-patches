@@ -1,22 +1,23 @@
-"""One private SQLite database. Existing 2.1 notes and usage tables stay readable."""
+"""Transactional writes to one principal's private SQLite database."""
 
 import json
 import re
 import sqlite3
 from contextlib import contextmanager
-from dataclasses import dataclass
 from pathlib import Path
 
-from .facts import SECRET, Fact, extract, normalize
-from .graph import MAX_BYTES, rank, render
+from . import persona, semantic, sharing
+from .facts import SECRET, Fact, normalize
+from .graph import MAX_BYTES
+from .retrieval import MAX_ROWS, Plan, Retrieval
 from .usage import Usage
 
-__all__ = ["MAX_BYTES", "Store"]
+__all__ = ["MAX_BYTES", "MAX_ROWS", "Plan", "Store"]
 
-MAX_ROWS = 512
 MAX_PENDING = 32
 KEY = re.compile(r"[a-z0-9][a-z0-9_.-]{0,39}")
-SCHEMA = """
+SCHEMA = (
+    """
 CREATE TABLE IF NOT EXISTS notes (
  id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE,
  terms TEXT NOT NULL, body TEXT NOT NULL, priority INTEGER NOT NULL
@@ -52,17 +53,12 @@ CREATE TABLE IF NOT EXISTS preferences (
 );
 INSERT OR IGNORE INTO preferences VALUES(1,1,0,0);
 """
+    + persona.SCHEMA
+    + semantic.SCHEMA
+    + sharing.SCHEMA
+)
 SELECT = """SELECT n.*, f.subject, f.field, f.value
             FROM notes n LEFT JOIN facts f ON n.name=f.name"""
-
-
-@dataclass(frozen=True)
-class Plan:
-    generation: int
-    epoch: int
-    ids: tuple
-    candidate: Fact | None
-    expected: int | None
 
 
 def _validate(name, terms, body, priority):
@@ -97,7 +93,7 @@ def _current(db, name):
     return db.execute(SELECT + " WHERE n.name=?", (name,)).fetchone()
 
 
-def _write(db, name, terms, body, priority, expected, fact=None):
+def _write(db, name, terms, body, priority, expected, fact=None, *, origin="手工"):
     encoded, body = _validate(name, terms, body, priority)
     old = _current(db, name)
     if old and (old["terms"], old["body"], old["priority"]) == (
@@ -106,7 +102,9 @@ def _write(db, name, terms, body, priority, expected, fact=None):
         priority,
     ):
         if expected is None or expected == old["id"]:
-            return old["id"]
+            # A renewed work checkpoint needs a fresh timestamp after expiry.
+            if not fact or fact.field not in persona.VOLATILE:
+                return old["id"]
     if (old["id"] if old else None) != expected:
         raise ValueError(
             "版本冲突，请先用 /memo list 核对，再用 /memo replace 指定版本"
@@ -133,9 +131,12 @@ def _write(db, name, terms, body, priority, expected, fact=None):
     meta = (fact.subject, fact.field, fact.value) if fact else (None, None, None)
     if fact:
         db.execute("INSERT INTO facts VALUES(?,?,?,?)", (name, *meta))
+    db.execute("INSERT INTO observations VALUES(?,?,unixepoch())", (revision, origin))
     check = _current(db, name)
     if not check or tuple(check) != (revision, name, encoded, body, priority, *meta):
         raise RuntimeError("写入回读失败，已回滚")
+    if fact and fact.field in {"决策", "别名"}:
+        _patterns(db, fact)
     _advance(db)
     return revision
 
@@ -150,15 +151,57 @@ def _propose(db, fact, revision):
     _validate(fact.key, fact.terms, fact.body, 1)
     if db.execute("SELECT count(*) FROM pending").fetchone()[0] >= MAX_PENDING:
         raise ValueError("待核对的备忘已满")
-    db.execute(
+    return db.execute(
         "INSERT OR REPLACE INTO pending(name,expected,subject,field,value) VALUES(?,?,?,?,?)",
         (fact.key, revision, fact.subject, fact.field, fact.value),
+    ).lastrowid
+
+
+def _patterns(db, fact):
+    # A different new choice, changed example or alias can invalidate consensus.
+    # Never replace a specific preference or an explicit user suggestion.
+    if fact.field == "决策" and not fact.value.startswith(("我选", "我最终选")):
+        return
+    db.execute(
+        "DELETE FROM pending WHERE id IN (SELECT suggestion FROM suggestion_sources)"
     )
+    if (
+        fact.field == "别名"
+        or not db.execute("SELECT learning FROM preferences").fetchone()[0]
+    ):
+        return
+    if db.execute("SELECT count(*) FROM pending").fetchone()[0] >= MAX_PENDING:
+        return
+    suggestion = persona.suggest_priority(db)
+    if suggestion:
+        inferred, revisions = suggestion
+        if (
+            _current(db, inferred.key)
+            or db.execute(
+                "SELECT 1 FROM pending WHERE name=?", (inferred.key,)
+            ).fetchone()
+        ):
+            return
+        key = _propose(db, inferred, 0)
+        db.executemany(
+            "INSERT INTO suggestion_sources VALUES(?,?)", [(key, r) for r in revisions]
+        )
 
 
-class Store(Usage):
-    def __init__(self, home):
-        self.path = Path(home) / "plugin-data" / "memory_lite" / "private.sqlite3"
+class Store(Usage, Retrieval, sharing.Publisher):
+    def __init__(
+        self, home, *, member=None, publisher=None, readers=None, encoder=None
+    ):
+        base = Path(home) / "plugin-data" / "memory_lite"
+        if member is not None:
+            if not re.fullmatch(r"[a-f0-9]{64}", member):
+                raise ValueError("无效的成员标识")
+            base = base / "members" / member
+        self.path = base / "private.sqlite3"
+        self.member = member
+        self.publisher = publisher
+        self.readers = readers or {}
+        self.encoder = encoder
         self._opened = False
 
     @contextmanager
@@ -167,6 +210,8 @@ class Store(Usage):
         db = sqlite3.connect(self.path, timeout=0.25)
         try:
             db.row_factory = sqlite3.Row
+            # SQLite's INSERT OR REPLACE fires delete triggers only in this mode.
+            db.execute("PRAGMA recursive_triggers=ON")
             if not self._opened:
                 db.executescript("BEGIN IMMEDIATE;\n" + SCHEMA + "\nCOMMIT;")
                 self._opened = True
@@ -177,10 +222,12 @@ class Store(Usage):
         finally:
             db.close()
 
+    @semantic.indexed
     def put(self, name, terms, body, priority=1, *, replace=None):
         with self.connect(write=True) as db:
             return _write(db, name, terms, body, priority, replace)
 
+    @semantic.indexed
     def undo(self, name, revision):
         with self.connect(write=True) as db:
             row = db.execute("SELECT * FROM previous WHERE name=?", (name,)).fetchone()
@@ -194,6 +241,7 @@ class Store(Usage):
                 row["priority"],
                 revision,
                 _as_fact(row),
+                origin="恢复",
             )
 
     def forget(self, name, revision):
@@ -216,68 +264,6 @@ class Store(Usage):
                 for r in db.execute(SELECT + " ORDER BY n.id DESC LIMIT ?", (MAX_ROWS,))
             ]
 
-    def _lookup(self, query, *, recent=(), training=False):
-        candidate = extract(query) if training else None
-        with self.connect() as db:
-            db.execute("BEGIN")
-            learning, generation, epoch = db.execute(
-                "SELECT learning,generation,epoch FROM preferences"
-            ).fetchone()
-            rows = db.execute(SELECT + " LIMIT ?", (MAX_ROWS,)).fetchall()
-            links = db.execute("SELECT parent,child FROM links").fetchall()
-            labels = db.execute(
-                "SELECT name,label,scoped FROM legacy_labels"
-            ).fetchall()
-        expected = None
-        if not learning:
-            candidate = None
-        if candidate:
-            old = next((row for row in rows if row["name"] == candidate.key), None)
-            if old:
-                expected = old["id"]
-                if not old["field"] or normalize(old["value"]) == normalize(
-                    candidate.value
-                ):
-                    candidate = None
-        ranked = rank(
-            rows,
-            links,
-            query,
-            labels=labels,
-            exclude=candidate.key if candidate else None,
-        )
-        ids, context = render(ranked, recent, compact=training)
-        return Plan(generation, epoch, ids, candidate, expected), context
-
-    def recall(self, query, history=()):
-        """Diagnostic /memo find. The runtime uses a plan and never stamps api_content."""
-        recent = []
-        for msg in (history or [])[-16:]:
-            if isinstance(msg, dict) and msg.get("role") == "user":
-                wire = msg.get("api_content") or msg.get("content")
-                if isinstance(wire, str):
-                    recent.append(wire)
-        return self._lookup(query, recent=recent)[1]
-
-    def plan(self, query):
-        return self._lookup(query, training=True)[0]
-
-    def context(self, plan):
-        if not plan or not plan.ids:
-            return None
-        with self.connect() as db:
-            db.execute("BEGIN")
-            if (
-                db.execute("SELECT generation FROM preferences").fetchone()[0]
-                != plan.generation
-            ):
-                return None
-            rows = [
-                db.execute("SELECT * FROM notes WHERE id=?", (key,)).fetchone()
-                for key in plan.ids
-            ]
-            return render(rows, compact=True)[1] if all(rows) else None
-
     def learning(self, enabled=None):
         with self.connect(write=enabled is not None) as db:
             if enabled is not None:
@@ -291,31 +277,64 @@ class Store(Usage):
         """Offline equivalent of a successful, authorized turn."""
         return self.commit(self.plan(text))
 
+    @semantic.indexed
     def commit(self, plan):
-        if not plan or not plan.candidate:
+        if not plan or not plan.changes:
             return None
-        fact = plan.candidate
         with self.connect(write=True) as db:
             enabled, epoch = db.execute(
                 "SELECT learning,epoch FROM preferences"
             ).fetchone()
             if not enabled or epoch != plan.epoch:
                 return None
-            old = _current(db, fact.key)
-            if (old["id"] if old else None) != plan.expected or (
-                old and not old["field"]
-            ):
+            # Check the entire statement first. A stale edit must never advance
+            # only one half of a two-field checkpoint.
+            conflicts = []
+            for fact, expected in plan.changes:
+                old = _current(db, fact.key)
+                if (old["id"] if old else None) != expected or (
+                    old and not old["field"]
+                ):
+                    return None
+                if (
+                    fact.review_only
+                    or old
+                    and (
+                        not fact.replace
+                        or (
+                            fact.previous
+                            and normalize(fact.previous) != normalize(old["value"])
+                        )
+                    )
+                ):
+                    conflicts.append((fact, expected))
+            if conflicts:
+                for fact, expected in plan.changes:
+                    _propose(db, fact, expected or 0)
                 return None
-            if old and (
-                not fact.replace
-                or (
-                    fact.previous
-                    and normalize(fact.previous) != normalize(old["value"])
+            if plan.closed:
+                name, revision = plan.closed
+                if not db.execute(
+                    "DELETE FROM notes WHERE name=? AND id=?", (name, revision)
+                ).rowcount:
+                    return None
+                for table in ("facts", "pending", "previous", "legacy_labels"):
+                    db.execute(f"DELETE FROM {table} WHERE name=?", (name,))
+                db.execute("DELETE FROM links WHERE parent=? OR child=?", (name, name))
+                _advance(db, revoke=True)
+            last = None
+            for fact, expected in plan.changes:
+                last = _write(
+                    db,
+                    fact.key,
+                    fact.terms,
+                    fact.body,
+                    1,
+                    expected,
+                    fact,
+                    origin="本人陈述",
                 )
-            ):
-                _propose(db, fact, plan.expected)
-                return None
-            return _write(db, fact.key, fact.terms, fact.body, 1, plan.expected, fact)
+            return last
 
     def reserve_review(self, plan):
         """One slot per host submission, including errors. Shared across processes."""
@@ -350,10 +369,14 @@ class Store(Usage):
             return [
                 dict(row)
                 for row in db.execute(
-                    "SELECT p.*,n.body AS current FROM pending p LEFT JOIN notes n ON p.expected=n.id WHERE p.expected=0 OR n.name=p.name ORDER BY p.id"
+                    """SELECT p.*,n.body AS current,
+                        (SELECT count(*) FROM suggestion_sources WHERE suggestion=p.id) AS sources
+                        FROM pending p LEFT JOIN notes n ON p.expected=n.id
+                        WHERE p.expected=0 OR n.name=p.name ORDER BY p.id"""
                 )
             ]
 
+    @semantic.indexed
     def decide(self, proposal_id, accept):
         with self.connect(write=True) as db:
             row = db.execute(
@@ -361,6 +384,16 @@ class Store(Usage):
             ).fetchone()
             if not row:
                 raise ValueError("建议已失效")
+            if (
+                accept
+                and db.execute(
+                    "SELECT 1 FROM suggestion_sources WHERE suggestion=?",
+                    (proposal_id,),
+                ).fetchone()
+            ):
+                inference = persona.suggest_priority(db)
+                if not inference or inference[0].value != row["value"]:
+                    raise ValueError("判断依据已过期，请拒绝该建议")
             db.execute("DELETE FROM pending WHERE id=?", (proposal_id,))
             if accept:
                 fact = _as_fact(row)
@@ -372,4 +405,5 @@ class Store(Usage):
                     1,
                     row["expected"] or None,
                     fact,
+                    origin="本人确认",
                 )

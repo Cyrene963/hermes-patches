@@ -1,4 +1,4 @@
-name: V2 checks
+name: Hermes memory checks
 "on": [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
@@ -17,9 +17,24 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m pip install pytest==9.2.0
       - run: python -m pytest -q
+  offline-models:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.11"
+      - run: python -m pip install uv==0.14.0
+      - run: python prepare_encoder.py --dest "$RUNNER_TEMP/runtime"
+      - run: python -m regression.probe_semantic --encoder "$RUNNER_TEMP/runtime" --verbose
+      - run: python -m regression.probe_context --encoder "$RUNNER_TEMP/runtime" --verbose
+      - run: python -m regression.probe_runtime --encoder "$RUNNER_TEMP/runtime"
   hermes:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       matrix:
         include:
@@ -48,6 +63,17 @@ jobs:
             /profile.yaml
             /memory_lite/
           sparse-checkout-cone-mode: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          repository: Cyrene963/hermes-patches
+          ref: a83973164b0304459e9c1610ca251b36a632cbb8
+          path: comparison22
+          sparse-checkout: |
+            /install.py
+            /profile.yaml
+            /memory_lite/
+          sparse-checkout-cone-mode: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.14"
@@ -70,6 +96,9 @@ jobs:
       - run: upstream/.venv/bin/python smoke.py
       - run: upstream/.venv/bin/python -m regression.probe_review --hermes upstream/.venv/bin/hermes
       - run: upstream/.venv/bin/python -m regression.probe_upgrade --control-v21 comparison --hermes upstream/.venv/bin/hermes
+      - run: upstream/.venv/bin/python -m regression.probe_v22 --control-v22 comparison22
+      - run: upstream/.venv/bin/python -m regression.probe_team --hermes upstream/.venv/bin/hermes
+      - run: upstream/.venv/bin/python -m regression.probe_twin --hermes upstream/.venv/bin/hermes
       - run: |
           upstream/.venv/bin/python -m regression.probe_native > observed.json
           diff -u evidence/native-contracts.json observed.json

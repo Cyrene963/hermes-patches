@@ -1,6 +1,49 @@
-"""Local management operations, reached only after owner authorization."""
+"""Local management operations, reached only after principal authorization."""
 
 import re
+
+from .facts import normalize
+from .persona import fresh
+from .sharing import local_first
+
+
+def _page(lines, command, page):
+    offset = (page - 1) * 6
+    shown = lines[offset : offset + 6]
+    if len(lines) > offset + 6:
+        shown.append(f"/memo {command} {page + 1}")
+    return "\n".join(shown) or "本页没有记录。"
+
+
+def _graph(store, subject, page):
+    """An explicit read of a graph is separate from the tiny model context."""
+    with store.connect() as db:
+        rows = store._rows(db)
+        links = db.execute(
+            "SELECT parent,child FROM links ORDER BY parent,child"
+        ).fetchall()
+    rows.extend(local_first(rows, store.published()))
+    label = normalize(subject)
+    entries = {
+        r["subject"]
+        for r in rows
+        if r["field"]
+        and fresh(r)
+        and (
+            not label
+            or label == normalize(r["subject"])
+            or r["field"] == "别名"
+            and label == normalize(r["value"])
+        )
+    }
+    lines = [
+        ("共享 · " if r["id"] < 0 else "")
+        + f"{r['subject']} → {r['field']} → {r['value']}"
+        for r in rows
+        if r["subject"] in entries and fresh(r)
+    ]
+    lines.extend(f"{a} → {b}" for a, b in links if not label or label in (a, b))
+    return _page(sorted(lines), "graph " + subject if label else "graph", page)
 
 
 def manage_notes(store, raw_args):
@@ -11,9 +54,40 @@ def manage_notes(store, raw_args):
         return (
             "/memo 名称 触发词1,触发词2 正文\n/memo list [页码]\n"
             "/memo replace 名称 原版本 触发词 正文\n/memo forget 名称 版本\n"
-            "/memo undo 名称 版本\n/memo find 问题\n/memo auto [on|off]\n"
+            "/memo undo 名称 版本\n/memo find 问题\n/memo why 问题\n/memo auto [on|off]\n"
+            "/memo status | profile | work | reindex\n/memo graph [主体] [页码]\n"
+            "/memo share 项目名 成员名\n/memo unshare 项目名 成员名\n/memo shared\n"
             "/memo pending [页码]\n/memo accept 编号 或 /memo reject 编号\n/memo usage"
         )
+    if text == "status":
+        return store.status()
+    if parts[0] == "graph":
+        page = positive(parts.pop()) if parts[-1].isdigit() else 1
+        return _graph(store, " ".join(parts[1:]), page)
+    if text == "reindex":
+        if not store.encoder:
+            return "没有安装本地检索模型，仍可使用关键词和图谱。"
+        return f"已重建 {store.reindex(rebuild=True)} 条本地向量。"
+    if parts[0] in {"profile", "work", "shared"} and len(parts) <= 2:
+        page = positive(parts[1]) if len(parts) == 2 else 1
+        if parts[0] == "shared":
+            return _page(store.publications(), "shared", page)
+        with store.connect() as db:
+            rows = store._rows(db)
+        lines = [
+            f"{r['name']}@{r['id']} · {r['origin'] or '旧库'} · "
+            + ("" if fresh(r) else "已过期 · ")
+            + r["body"]
+            for r in reversed(rows)
+            if r["field"] and (r["subject"] == "本人") == (parts[0] == "profile")
+        ]
+        return _page(lines, parts[0], page)
+    if parts[0] in {"share", "unshare"} and len(parts) >= 3:
+        return store.share(
+            " ".join(parts[1:-1]), parts[-1], revoke=parts[0] == "unshare"
+        )
+    if parts[0] == "why" and len(parts) > 1:
+        return store.recall(text.split(maxsplit=1)[1], why=True) or "没有命中备忘。"
     if parts[0] == "list" and len(parts) <= 2:
         page = positive(parts[1]) if len(parts) == 2 else 1
         rows = store.notes()
@@ -38,7 +112,9 @@ def manage_notes(store, raw_args):
         offset = (page - 1) * 6
         rows = store.pending()
         lines = [
-            f"#{r['id']}  {r['current'] or (r['subject'] + '的' + r['field'])} → {r['value']}"
+            f"#{r['id']}  "
+            + (f"从 {r['sources']} 个项目推测，未生效 · " if r["sources"] else "")
+            + f"{r['current'] or (r['subject'] + '的' + r['field'])} → {r['value']}"
             for r in rows[offset : offset + 6]
         ]
         if len(rows) > offset + 6:
@@ -83,6 +159,14 @@ def manage_notes(store, raw_args):
             "pending",
             "accept",
             "reject",
+            "profile",
+            "work",
+            "why",
+            "status",
+            "reindex",
+            "shared",
+            "share",
+            "unshare",
         ):
             return "用法 /memo 名称 触发词1,触发词2 正文，或 /memo help"
         name, terms, body = text.split(maxsplit=2)

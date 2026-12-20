@@ -20,3 +20,10 @@ privacy-extra-patterns.local
 
 # Migration input is private
 *.memory-export.json
+
+# Local model weights and isolated inference environments
+*.onnx
+*.gguf
+*.safetensors
+encoder-runtime/
+.encoder-*/

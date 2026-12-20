@@ -1,4 +1,4 @@
-"""Offline, one-owner import from a trusted V1 export, never an online database."""
+"""Offline import from a trusted V1 export, one private namespace at a time."""
 
 import argparse
 import hashlib
@@ -9,8 +9,11 @@ from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
 
+from install import ROOT as PACKAGE
 from install import check
+from memory_lite.access import Roster
 from memory_lite.facts import SECRET, normalize
+from memory_lite.sharing import principal
 from memory_lite.store import MAX_ROWS, Store, _advance, _validate, _write
 
 TABLES = ("mg_paths", "mg_edges", "mg_memories", "mg_glossary_keywords")
@@ -198,7 +201,7 @@ def apply(store, snapshot):
         if present and present != set(snapshot.notes):
             raise ValueError("请先使用空白试验目录，不合并已有备忘")
         for name, (terms, body, priority) in snapshot.notes.items():
-            _write(db, name, terms, body, priority, None)
+            _write(db, name, terms, body, priority, None, origin="V1 导入")
         for table, expected in (
             ("links", snapshot.links),
             ("legacy_labels", snapshot.labels),
@@ -214,10 +217,44 @@ def apply(store, snapshot):
             _advance(db)
 
 
+def destination(home, alias, team):
+    """Never route a misspelled member name into the administrator's notebook."""
+    roster = Roster(team)
+    if not roster.team and alias is None:
+        return Store(home)
+    if not roster.owner or alias not in roster.members:
+        raise ValueError("多人导入需明确指定已配置的成员，包括本人")
+    uid = roster.members[alias]
+    if uid == roster.owner:
+        return Store(home)
+    return Store(home, member=principal(uid))
+
+
+def _team(home):
+    # Use the host loader for customized profiles when installed.
+    path = home / "config.yaml"
+    if path.read_bytes() == (PACKAGE / "profile.yaml").read_bytes():
+        return None
+    try:
+        import hermes_yaml as yaml
+    except ImportError:
+        import yaml
+
+    try:
+        config = yaml.safe_load(path.read_text())
+    except yaml.YAMLError:
+        raise ValueError("无法识别多人配置") from None
+    entry = config["plugins"].get("entries", {}).get("memory_lite", {})
+    return entry.get("settings", {}).get("team", entry.get("config", {}).get("team"))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("--namespace", required=True)
+    parser.add_argument(
+        "--member", help="Explicit destination alias for a team profile"
+    )
     parser.add_argument(
         "--apply-to", type=Path, help="Empty profile from this version of install.py"
     )
@@ -226,7 +263,9 @@ def main():
         snapshot = convert(read(args.source, args.namespace), args.namespace)
         if args.apply_to:
             check(args.apply_to)
-            apply(Store(args.apply_to), snapshot)
+            apply(
+                destination(args.apply_to, args.member, _team(args.apply_to)), snapshot
+            )
         print(json.dumps({**snapshot.report(), "applied": bool(args.apply_to)}))
     except (
         OSError,
@@ -236,6 +275,7 @@ def main():
         KeyError,
         AttributeError,
         IndexError,
+        ImportError,
     ) as exc:
         # An invalid export may contain secret values even in keys or SQL error messages.
         raise SystemExit(

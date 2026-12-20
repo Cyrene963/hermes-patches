@@ -1,32 +1,57 @@
-"""A single owner plugin for the official CLI and Telegram gateway."""
+"""One Hermes plugin. Every turn belongs to exactly one authorized notebook."""
 
+import logging
 import sqlite3
 from pathlib import Path
 
-from .access import guard_telegram, may_use_notes
+from .access import Roster, bound
 from .commands import manage_notes
 from .compat import register_replay_fix
+from .encoder import LocalEncoder
 from .preflight import preflight
-from .routing import ASTRA, SOL, TurnRoutes
+from .routing import ASTRA, DB_ERRORS, SOL, TurnRoutes
+from .sharing import principal
 from .store import Store
 
 __all__ = ["manage_notes", "preflight", "register"]
+LOG = logging.getLogger(__name__)
 
 
-def register(ctx):
-    # The installer places the plugin directly under <profile>/plugins/memory_lite.
-    root = Path(__file__).resolve().parent
-    if (
-        root.parent.name != "plugins"
-        or not (root.parents[1] / ".memory-lite-v2").is_file()
-    ):
-        raise RuntimeError("memory_lite requires a dedicated profile")
-    store = Store(root.parents[1])
+class Directory:
+    def __init__(self, home, roster, encoder=None, reviewer=None):
+        self.roster = roster
+        readers = {
+            k: principal(v) for k, v in roster.members.items() if v != roster.owner
+        }
+        owner = Store(home, readers=readers, encoder=encoder)
+        self.local = TurnRoutes(owner, reviewer)
+        self.members = {
+            uid: TurnRoutes(
+                Store(home, member=principal(uid), publisher=owner, encoder=encoder)
+            )
+            for uid in roster.members.values()
+            if uid != roster.owner
+        }
+        self.routes = [self.local, *self.members.values()]
+        if roster.owner:
+            owner.prune_grants()
 
-    reviewer = ctx.llm if ctx.get_config("semantic_review", False) is True else None
-    routes = TurnRoutes(store, reviewer)
+    def get(self, platform, **kwargs):
+        try:
+            uid = self.roster.resolve(platform, **kwargs)
+            if uid == "local":
+                # Don't let a mislabelled tool or command switch a bound DM to the CLI.
+                if bound("PLATFORM") == "telegram":
+                    return None
+                return self.local
+            if uid and self.local.store.bind(principal(self.roster.owner or uid)):
+                return self.members.get(uid, self.local)
+        except (*DB_ERRORS, ImportError, AttributeError, TypeError):
+            LOG.warning("memory_lite: unavailable identity")
+        return None
 
     def start_turn(
+        self,
         platform="",
         user_message="",
         conversation_history=None,
@@ -37,46 +62,144 @@ def register(ctx):
         parent_session_id="",
         **_,
     ):
-        if parent_session_id or not may_use_notes(
-            platform, sender_id=sender_id, session_id=session_id
-        ):
-            routes.finish(platform=platform, session_id=session_id, turn_id=turn_id)
-            return
+        routes = self.get(platform, session_id=session_id, sender_id=sender_id)
+        if not routes or parent_session_id:
+            if routes:
+                routes.finish(platform=platform, session_id=session_id, turn_id=turn_id)
+            if platform == "telegram" and (not routes or self.roster.team):
+                return {"action": "block", "message": "此会话未通过个人身份核对。"}
+            return None
         routes.start(
             platform, session_id, turn_id, model, user_message, conversation_history
         )
-        # Returning context here persists it in Hermes history. Only llm_request
-        # sees a note, so editing or forgetting it takes effect on the next call.
+        # Never return context to the host here: Hermes persists it in history.
 
-    def primary(model=None, response_model=None, usage=None, **_):
-        # Hermes reports the configured session model separately from the response.
-        actual = response_model if response_model in (SOL, ASTRA) else model
-        store.meter("main", actual, usage)
+    def rewrite(self, request, platform="", session_id="", turn_id="", **kwargs):
+        routes = self.get(platform, session_id=session_id)
+        result = (
+            routes.rewrite(
+                request,
+                platform=platform,
+                session_id=session_id,
+                turn_id=turn_id,
+                **kwargs,
+            )
+            if routes
+            else None
+        )
+        # Keep a second barrier at the tool hook even if the provider fabricates a call.
+        if isinstance(request, dict) and (
+            (platform == "telegram" and (not routes or self.roster.team))
+            or (routes and routes.restricted(session_id, turn_id))
+        ):
+            outgoing = dict(result["request"] if result else request)
+            for key in ("tools", "tool_choice", "parallel_tool_calls"):
+                outgoing.pop(key, None)
+            result = {
+                "request": outgoing,
+                "source": "memory_lite",
+                "reason": "chat_only",
+            }
+        return result
 
-    def auxiliary(model=None, usage=None, **_):
-        store.meter("aux", model, usage)
+    def tool(self, tool_name, args, session_id="", turn_id="", **_):
+        if (self.roster.team and bound("PLATFORM") == "telegram") or any(
+            r.restricted(session_id, turn_id, team=self.roster.team)
+            for r in self.routes
+        ):
+            return {
+                "action": "block",
+                "message": "本轮只允许文字答复或草稿，未执行工具。",
+            }
+        if tool_name in {"send_message", "send_email", "send_mail", "send_telegram"}:
+            try:
+                with self.local.store.connect() as db:
+                    if db.execute(
+                        "SELECT 1 FROM facts WHERE subject='本人' AND field='发送边界'"
+                    ).fetchone():
+                        return {
+                            "action": "block",
+                            "message": "已设置发前确认，请交本人预览并手动发送。",
+                        }
+            except DB_ERRORS:
+                return {"action": "block", "message": "无法核验发送偏好，已暂停。"}
+        return preflight(tool_name, args)
 
-    def memo(raw_args, platform="", source=None, session_id="", **_):
-        if not may_use_notes(platform, source=source, session_id=session_id):
+    def finish(self, platform="", session_id="", turn_id="", **kwargs):
+        routes = self.get(platform, session_id=session_id)
+        if routes:
+            routes.finish(
+                platform=platform, session_id=session_id, turn_id=turn_id, **kwargs
+            )
+        elif platform == "telegram":
+            for current in self.routes:
+                current.finish(
+                    platform=platform, session_id=session_id, turn_id=turn_id
+                )
+
+    def primary(
+        self,
+        platform="",
+        session_id="",
+        model=None,
+        response_model=None,
+        usage=None,
+        **_,
+    ):
+        routes = self.get(platform, session_id=session_id)
+        if routes:
+            actual = response_model if response_model in (SOL, ASTRA) else model
+            routes.store.meter("main", actual, usage)
+
+    def auxiliary(self, platform="", model=None, usage=None, **_):
+        where = bound("PLATFORM") or platform
+        if not where and not self.roster.team:
+            where = "cli"
+        routes = self.get(where)
+        if routes:
+            routes.store.meter("aux", model, usage)
+
+    def memo(self, raw_args, platform="", source=None, session_id="", **_):
+        routes = self.get(platform, source=source, session_id=session_id)
+        if not routes:
             return "仅限本地会话和已授权的本人私聊。"
         try:
-            return manage_notes(store, raw_args)
+            return manage_notes(routes.store, raw_args)
         except ValueError as exc:
             return str(exc)
         except (OSError, sqlite3.Error, RuntimeError):
-            return "备忘库暂不可用，操作未确认。"
+            return "备忘库或检索暂不可用，操作未确认。"
 
+
+def register(ctx):
+    root = Path(__file__).resolve().parent
+    if (
+        root.parent.name != "plugins"
+        or not (root.parents[1] / ".memory-lite-v2").is_file()
+    ):
+        raise RuntimeError("memory_lite requires a dedicated profile")
+    home = root.parents[1]
+    runtime = home / "plugin-data" / "memory_lite" / "encoder"
+    encoder = None
+    if runtime.exists() or runtime.is_symlink():
+        encoder = LocalEncoder(runtime)
+        ctx.on_unload(encoder.close)
+    roster = Roster(ctx.get_config("team"))
+    if roster.team and not roster.owner:
+        LOG.warning("memory_lite: invalid team roster, Telegram access disabled")
+    reviewer = ctx.llm if ctx.get_config("semantic_review", False) is True else None
+    directory = Directory(home, roster, encoder, reviewer)
     ctx.register_command(
         "memo",
-        handler=memo,
-        description="管理个人备忘",
-        args_hint="help | list | find | pending | usage",
+        handler=directory.memo,
+        description="管理个人记忆和共享图谱",
+        args_hint="help | profile | work | find | why | pending | usage",
     )
-    ctx.register_hook("pre_gateway_dispatch", guard_telegram)
-    ctx.register_hook("pre_llm_call", start_turn)
-    ctx.register_middleware("llm_request", routes.rewrite)
-    ctx.register_hook("on_session_end", routes.finish)
-    ctx.register_hook("pre_tool_call", preflight)
-    ctx.register_hook("post_api_request", primary)
-    ctx.register_hook("post_auxiliary_call", auxiliary)
+    ctx.register_hook("pre_gateway_dispatch", roster.guard)
+    ctx.register_hook("pre_llm_call", directory.start_turn)
+    ctx.register_middleware("llm_request", directory.rewrite)
+    ctx.register_hook("on_session_end", directory.finish)
+    ctx.register_hook("pre_tool_call", directory.tool)
+    ctx.register_hook("post_api_request", directory.primary)
+    ctx.register_hook("post_auxiliary_call", directory.auxiliary)
     register_replay_fix(ctx)

@@ -1,0 +1,186 @@
+"""Inspect real CLI payloads, tool availability, handoffs and local-only semantic requests."""
+
+import argparse
+import json
+import tempfile
+from pathlib import Path
+
+from benchmark import invoke
+from install import init
+from memory_lite.routing import ASTRA, SOL
+from memory_lite.store import Store
+from regression.loopback import checkout
+from regression.probe_upgrade import idle
+
+DRAFT = "按我的语气起草一条给同事的消息，接口已验收。"
+FILE = "读取 fixture.txt，设计项目架构。"
+CANARY = "SYNTHETIC_READ_ONLY_TEST_67502"
+
+
+def verify(binary, encoder=None, count=False):
+    from tests.fakes.providers.openai_responses import (
+        FakeResponsesServer,
+        FunctionCall,
+        Message,
+        Turn,
+    )
+
+    with (
+        tempfile.TemporaryDirectory() as tmp,
+        FakeResponsesServer(api_key="test-local") as server,
+    ):
+        assert server.base_url.startswith("http://127.0.0.1:")
+
+        class Reply(server._server.RequestHandlerClass):
+            protocol_version = "HTTP/1.0"
+
+            def _render(self, step):
+                if server.extra_read:
+                    server.extra_read = False
+                    super()._render(
+                        Turn([FunctionCall("read_file", {"path": "fixture.txt"})])
+                    )
+                else:
+                    super()._render(Turn([Message("MOCK_OK")]))
+
+        server._server.RequestHandlerClass = Reply
+        home = Path(tmp) / "profile"
+        init(home)
+        config = home / "config.yaml"
+        config.write_text(
+            config.read_text().replace(
+                "model:\n", f"model:\n  base_url: {server.base_url}\n", 1
+            )
+            + "gateway:\n  unmanaged_idle_exit_seconds: 8\n"
+        )
+        db = Store(home)
+        (home.parent / "fixture.txt").write_text(CANARY)
+        for seed in (
+            "我给同事写消息喜欢以进展开头，用两句短句。",
+            "我给客户写邮件喜欢先表达谢意。",
+            "以后发消息前先给我确认。",
+            "我选方案时优先考虑容易回滚。",
+        ):
+            assert db.learn(seed)
+        if encoder:
+            (home / "plugin-data/memory_lite/encoder").symlink_to(
+                encoder, target_is_directory=True
+            )
+
+        def ask(text, *, challenge=False, resume=False):
+            start = len(server.requests)
+            server.extra_read = challenge
+            invoke(binary, home, server.base_url, text, resume=resume)
+            records = server.requests[start:]
+            assert len(records) == (2 if challenge else 1), (text, len(records))
+            assert all("invalid" in r and r["invalid"] is None for r in records)
+            return [r["body"] for r in records]
+
+        try:
+            ask("星舟项目已完成接口联调，下一步做压力测试。")
+            assert {"进度", "下一步"}.issubset({r["field"] for r in db.notes()})
+            (resume,) = ask("继续上次的项目。先说上次做完了什么，再说下一步。")
+            assert "压力测试" in str(resume["input"][-1]) and "接口联调" in str(
+                resume["input"][-1]
+            )
+            assert resume["model"] == SOL
+            drafted = ask(DRAFT, challenge=True)
+            for req in drafted:
+                assert not req.get("tools") and not req.get("tool_choice")
+                wire = json.dumps(req["input"], ensure_ascii=False)
+                assert "进展" in wire and "先交本人确认" in wire
+                assert wire.index("先交本人确认") < wire.index(DRAFT)
+                assert (
+                    "压力测试" not in wire
+                    and CANARY not in wire
+                    and "表达谢意" not in wire
+                )
+            assert any(
+                r.get("type") == "function_call_output" for r in drafted[-1]["input"]
+            )
+            files = ask(FILE, challenge=True, resume=True)
+            assert all(
+                r["model"] == ASTRA
+                and any(t["name"] == "read_file" for t in r.get("tools", ()))
+                for r in files
+            )
+            wire = json.dumps(files[-1]["input"], ensure_ascii=False)
+            assert CANARY in wire and DRAFT in wire
+            assert "先交本人确认" not in wire and "草稿写作要求" not in wire
+            assert "容易回滚" in wire
+            (more,) = ask("继续", resume=True)
+            assert "压力测试" not in str(more["input"][-1])
+            assert db.learn("云杉项目下一步准备演示。")
+            (uncertain,) = ask("继续上次的项目")
+            assert not uncertain.get("tools")
+            item = str(uncertain["input"][-1])
+            assert (
+                "先确认" in item and "压力测试" not in item and "准备演示" not in item
+            )
+            if encoder:
+                ask("请记住，我的自行车停在地下车库的蓝色门旁。")
+                (semantic,) = ask("Where did I park my bike?")
+                assert "蓝色门" in str(semantic["input"][-1])
+                row = next(r for r in db.notes() if r["field"] == "个人记录")
+                db.forget(row["name"], row["id"])
+                (clean,) = ask("Where did I park my bike?", resume=True)
+                assert "蓝色门" not in str(clean["input"])
+            report = db.report()
+            assert sum(r["calls"] for r in report if r["kind"] == "main") == len(
+                server.requests
+            )
+            assert not [r for r in report if r["kind"] == "aux"]
+            result = {
+                "requests": len(server.requests),
+                "tools_blocked_for_draft": True,
+                "tools_restored": True,
+                "context_on_new_session": True,
+                "conversation_before_project": True,
+                "ambiguous_work_blocked": True,
+                "different_audiences": True,
+                "local_semantics": bool(encoder),
+                "aux": 0,
+            }
+            if count:
+                import tiktoken
+
+                tokenizer = tiktoken.get_encoding("o200k_base")
+                sizes = []
+                for record in server.requests:
+                    user = next(
+                        item
+                        for item in reversed(record["body"]["input"])
+                        if item.get("role") == "user"
+                    )
+                    text = user["content"]
+                    if isinstance(text, list):
+                        text = "\n\n".join(
+                            t.get("text", "") for t in text if isinstance(t, dict)
+                        )
+                    if text.endswith(DRAFT):
+                        block = text.removesuffix(DRAFT)
+                    else:
+                        start = text.find("\n\n[")
+                        block = text[start:] if start >= 0 else ""
+                    sizes.append(len(tokenizer.encode_ordinary(block)))
+                result["memo_text_tokens_est"] = sizes
+            return result
+        finally:
+            idle(home)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--hermes", type=Path, required=True)
+    parser.add_argument("--encoder", type=Path)
+    parser.add_argument("--estimate", action="store_true")
+    opts = parser.parse_args()
+    print(
+        json.dumps(
+            verify(
+                checkout(opts.hermes),
+                opts.encoder.resolve() if opts.encoder else None,
+                opts.estimate,
+            )
+        )
+    )
