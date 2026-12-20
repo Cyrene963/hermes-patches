@@ -1,17 +1,17 @@
 {
   "date_utc": "2026-12-20",
   "version": "3.0.0",
-  "source": "076bb3e4013622ef9422bdfd4212a7835e860cdf",
-  "scope": "Development and release checks with synthetic data. Includes characterization runs before the last parsing changes. No live user, Telegram or Astra/Sol model calls.",
+  "source": "1c3d04546a8197b4292774198c25d44e485aba33",
+  "scope": "Synthetic test data. The release series includes several builds. Use the per-suite revisions below. No live user, Telegram or Astra/Sol calls.",
   "platform": "Linux x86_64, Hermes Python 3.14.11. Isolated CPU inference on CPython 3.11.2. uv 0.14.0.",
   "unit": {
     "3.11.2": {
-      "passed": 335,
-      "seconds": 4.73
+      "passed": 381,
+      "seconds": 7.05
     },
     "3.14.11": {
-      "passed": 335,
-      "seconds": 5.59
+      "passed": 381,
+      "seconds": 5.98
     }
   },
   "semantic": {
@@ -96,26 +96,26 @@
     "seed": 42,
     "temperature": 0,
     "n_predict": 96,
-    "measurement": "Keyword and format checks on paired prompts, not a user similarity rating. Client draft included extra introductory text.",
+    "measurement": "15 paired synthetic items, 9 with format checks. The four draft content checks also reject detectable extra weekdays and certain leaked controls. Includes development cases. Cannot measure similarity to a real person or prove factual accuracy.",
     "passed_of_total": {
       "baseline": {
         "content": [
-          4,
-          10
+          5,
+          15
         ],
         "format": [
           1,
-          4
+          9
         ]
       },
       "memory": {
         "content": [
-          10,
-          10
+          15,
+          15
         ],
         "format": [
-          3,
-          4
+          4,
+          9
         ]
       }
     },
@@ -163,7 +163,7 @@
         },
         "memory": {
           "content": true,
-          "format": true
+          "format": false
         }
       },
       "unknown": {
@@ -176,10 +176,12 @@
       },
       "client": {
         "baseline": {
-          "content": true
+          "content": true,
+          "format": false
         },
         "memory": {
-          "content": true
+          "content": true,
+          "format": true
         }
       },
       "override": {
@@ -190,6 +192,54 @@
         "memory": {
           "content": true,
           "format": true
+        }
+      },
+      "spoken_resume": {
+        "baseline": {
+          "content": false
+        },
+        "memory": {
+          "content": true
+        }
+      },
+      "spoken_choice": {
+        "baseline": {
+          "content": false,
+          "format": false
+        },
+        "memory": {
+          "content": true,
+          "format": true
+        }
+      },
+      "temporary_choice": {
+        "baseline": {
+          "content": true,
+          "format": false
+        },
+        "memory": {
+          "content": true,
+          "format": false
+        }
+      },
+      "corrected_client": {
+        "baseline": {
+          "content": false,
+          "format": false
+        },
+        "memory": {
+          "content": true,
+          "format": false
+        }
+      },
+      "spoken_colleague": {
+        "baseline": {
+          "content": false,
+          "format": false
+        },
+        "memory": {
+          "content": true,
+          "format": false
         }
       },
       "after_completion": {
@@ -208,7 +258,8 @@
           "content": true
         }
       }
-    }
+    },
+    "observations": "Format misses with memory: extra prose on two choice items, punctuation or sentence count on two colleague replies, and a literal audience label in a client greeting. Earlier test outputs included an invented weekday and an echoed approval rule even when the keyword test passed. The suite was refined after inspecting those failures."
   },
   "estimator": "tiktoken 0.14.0 o200k_base, compact JSON of instructions plus input and tools, first 12 Telegram calls. CLI memo counts include the separator only with added text. No provider billing, output costs or retry adjustments.",
   "integration": {
@@ -225,10 +276,12 @@
         "local_models": true
       },
       "personal_cli": {
-        "requests": 11,
+        "requests": 16,
         "tools_blocked_for_draft": true,
         "tools_restored": true,
         "context_on_new_session": true,
+        "same_gateway": true,
+        "feedback_and_temporary_override": true,
         "conversation_before_project": true,
         "ambiguous_work_blocked": true,
         "different_audiences": true,
@@ -237,15 +290,20 @@
         "memo_text_tokens_est": [
           0,
           30,
-          58,
-          58,
+          62,
+          62,
           19,
           19,
           0,
           30,
           0,
           29,
-          0
+          0,
+          33,
+          53,
+          19,
+          0,
+          19
         ]
       },
       "telegram_encoder_on": {
@@ -305,9 +363,9 @@
         "wrong_memory_turns": 0,
         "after_forget_copies": 0,
         "first_12": {
-          "instructions_input_est": 34598,
+          "instructions_input_est": 34500,
           "tools_est": 21828,
-          "total_est": 56426
+          "total_est": 56328
         },
         "vectors": 4,
         "handoff": {
@@ -374,9 +432,9 @@
         "wrong_memory_turns": 0,
         "after_forget_copies": 0,
         "first_12": {
-          "instructions_input_est": 34509,
+          "instructions_input_est": 34488,
           "tools_est": 21828,
-          "total_est": 56337
+          "total_est": 56316
         },
         "handoff": {
           "additional_requests": 3,
@@ -405,25 +463,17 @@
         "local_models": true
       },
       "personal_cli": {
-        "requests": 8,
+        "requests": 13,
         "tools_blocked_for_draft": true,
         "tools_restored": true,
         "context_on_new_session": true,
+        "same_gateway": true,
+        "feedback_and_temporary_override": true,
         "conversation_before_project": true,
         "ambiguous_work_blocked": true,
         "different_audiences": true,
         "local_semantics": false,
-        "aux": 0,
-        "memo_text_tokens_est": [
-          0,
-          30,
-          58,
-          58,
-          19,
-          19,
-          0,
-          30
-        ]
+        "aux": 0
       },
       "telegram_encoder_on": {
         "main_calls": 20,
@@ -591,5 +641,27 @@
         "fits": true
       }
     }
+  },
+  "measurement_sources": {
+    "earlier_snapshot": "b1dd88fa789ea00f0b33eb04f235ac610f2facbc",
+    "semantic_capacity_and_team": "076bb3e4013622ef9422bdfd4212a7835e860cdf",
+    "telegram_1.0.7": "076bb3e4013622ef9422bdfd4212a7835e860cdf",
+    "telegram_1.0.8_and_personal_cli_1.0.7": "2b4ea53b0ea57a2cd32ec9c0f0653c27a5f5dfd6",
+    "latest_plugin_and_generation": "1c3d04546a8197b4292774198c25d44e485aba33",
+    "unit_and_personal_cli_1.0.8": "Release tree containing this evidence. The last changes are in the measurement harness, its tests and docs only."
+  },
+  "static_checks": {
+    "ruff": "0.17.7",
+    "check": "pass",
+    "format_files": 67
+  },
+  "resume_checks": {
+    "older_push_job_failure": 156276131983,
+    "same_revision_rerun_pass": 156280032882,
+    "cause": "not established",
+    "instrumented_repetitions": 6,
+    "cold_gateways": 3,
+    "warm_gateway_identity_checked": true,
+    "retries_in_harness": 0
   }
 }

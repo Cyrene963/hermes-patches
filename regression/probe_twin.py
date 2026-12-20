@@ -16,6 +16,23 @@ FILE = "读取 fixture.txt，设计项目架构。"
 CANARY = "SYNTHETIC_READ_ONLY_TEST_67502"
 
 
+def added_text(content, question):
+    """Measure the actual prefix or suffix for this exact synthetic question."""
+    if isinstance(content, list):
+        content = "\n\n".join(
+            part["text"]
+            for part in content
+            if isinstance(part, dict) and part.get("type") in ("text", "input_text")
+        )
+    if content == question:
+        return ""
+    if content.startswith(question + "\n\n["):
+        return content[len(question) :]
+    if content.startswith("[") and content.endswith("\n\n" + question):
+        return content.removesuffix(question)
+    raise AssertionError("Unrecognized synthetic user content, cannot measure memo")
+
+
 def verify(binary, encoder=None, count=False):
     from tests.fakes.providers.openai_responses import (
         FakeResponsesServer,
@@ -70,6 +87,7 @@ def verify(binary, encoder=None, count=False):
         # Exercise a live gateway across separate CLI processes. The benchmark
         # separately covers reopening the same session after a clean shutdown.
         gateway = None
+        questions = []
 
         def ask(text, *, challenge=False, resume=False):
             nonlocal gateway
@@ -83,6 +101,7 @@ def verify(binary, encoder=None, count=False):
             records = server.requests[start:]
             assert len(records) == (2 if challenge else 1), (text, len(records))
             assert all("invalid" in r and r["invalid"] is None for r in records)
+            questions.extend([text] * len(records))
             return [r["body"] for r in records]
 
         try:
@@ -175,23 +194,16 @@ def verify(binary, encoder=None, count=False):
 
                 tokenizer = tiktoken.get_encoding("o200k_base")
                 sizes = []
-                for record in server.requests:
+                for record, question in zip(server.requests, questions, strict=True):
                     user = next(
                         item
                         for item in reversed(record["body"]["input"])
                         if item.get("role") == "user"
                     )
-                    text = user["content"]
-                    if isinstance(text, list):
-                        text = "\n\n".join(
-                            t.get("text", "") for t in text if isinstance(t, dict)
-                        )
-                    if text.endswith(DRAFT):
-                        block = text.removesuffix(DRAFT)
-                    else:
-                        start = text.find("\n\n[")
-                        block = text[start:] if start >= 0 else ""
+                    block = added_text(user["content"], question)
                     sizes.append(len(tokenizer.encode_ordinary(block)))
+                # The feedback turn and the new client draft both use a prefix.
+                assert sizes[-5] > 0 and sizes[-4] > 0
                 result["memo_text_tokens_est"] = sizes
             return result
         finally:

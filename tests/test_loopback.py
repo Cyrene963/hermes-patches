@@ -7,6 +7,7 @@ import pytest
 
 import benchmark
 from regression.loopback import gateway_instance, idle
+from regression.probe_twin import added_text
 
 
 def test_idle_waits_for_test_gateway_without_contacting_it(tmp_path, monkeypatch):
@@ -83,3 +84,25 @@ def test_failed_resume_has_private_diagnostics_and_no_retry(tmp_path, monkeypatc
     failure = str(exc.value)
     assert "gateway" in failure and "busy" in failure and "resume=True" in failure
     assert "SAMPLE" not in failure
+
+
+def test_count_measures_different_draft_prefixes_and_quotes():
+    for question in ("给客户回句话。", "另一条新消息", "引文\n\n[不要删掉]"):
+        assert added_text(question, question) == ""
+        assert added_text("[草稿]\n\n" + question, question) == "[草稿]\n\n"
+        assert added_text(question + "\n\n[提示]", question) == "\n\n[提示]"
+
+
+def test_count_includes_text_parts_and_excludes_images():
+    question = "测试"
+    data = [
+        {"type": "input_text", "text": "[确认]"},
+        {"type": "input_image"},
+        {"type": "input_text", "text": question},
+    ]
+    assert added_text(data, question) == "[确认]\n\n"
+
+
+def test_count_fails_instead_of_reporting_unknown_layout_as_free():
+    with pytest.raises(AssertionError, match="cannot measure"):
+        added_text("unexpected text", "question")
