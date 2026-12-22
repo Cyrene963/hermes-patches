@@ -641,3 +641,66 @@ def test_silenced_nudge_does_not_reenable_tools_on_a_draft(tmp_path, monkeypatch
     draft, blocked = request(3, "帮我给客户起草一封邮件，周五布展。")
     assert "tools" not in draft and blocked["action"] == "block"
     assert CHOICE not in str(draft)
+
+
+def test_review_reservation_uses_one_utc_day_for_check_and_debit(s, monkeypatch):
+    manage_notes(s, "deep on 1")
+    with s.connect() as db:
+        generation = db.execute("SELECT generation FROM preferences").fetchone()[0]
+    times = iter(("2025-02-01", "2025-02-02"))
+    monkeypatch.setattr(decisions, "today", lambda: next(times))
+    assert decisions.reserve(s, generation)
+    with s.connect() as db:
+        assert tuple(db.execute("SELECT day,calls FROM assessments").fetchone()) == (
+            "2025-02-01",
+            1,
+        )
+    monkeypatch.setattr(decisions, "today", lambda: "2025-02-02")
+    assert decisions.reserve(s, generation)
+    assert not decisions.reserve(s, generation)
+
+
+def test_one_budget_for_multiple_sessions_and_no_new_charge_when_paused(s):
+    from concurrent.futures import ThreadPoolExecutor
+
+    manage_notes(s, "deep auto 3")
+    with s.connect() as db:
+        generation = db.execute("SELECT generation FROM preferences").fetchone()[0]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        attempted = list(
+            pool.map(lambda _: decisions.reserve(s, generation), range(10))
+        )
+    assert sum(attempted) == 3
+    manage_notes(s, "lang en")
+    for view in ("status", "deep"):
+        text = manage_notes(s, view)
+        assert "3/3" in text and "Read only until" in text
+    manage_notes(s, "deep on 6")
+    assert "Read only until" not in manage_notes(s, "status")
+    manage_notes(s, "pause")
+    with s.connect() as db:
+        generation = db.execute("SELECT generation FROM preferences").fetchone()[0]
+    assert not decisions.reserve(s, generation)
+    assert "paused" in manage_notes(s, "deep")
+    assert "3/6" in manage_notes(s, "status")
+
+
+def test_automatic_status_separates_learning_recall_and_daily_limits(s):
+    manage_notes(s, "deep on 1")
+    manage_notes(s, "auto off")
+    assert "自动学习已关闭" in manage_notes(s, "status")
+    manage_notes(s, "lang en")
+    assert "Learning disabled" in manage_notes(s, "deep")
+    manage_notes(s, "auto on")
+    assert "Learning disabled" not in manage_notes(s, "deep")
+    manage_notes(s, "deep auto 1")
+    # The final authorized call may finish, even though its reservation
+    # has consumed the last slot. Later turns may only read until reset.
+    assert record(s, HABIT, "criterion") == 1
+    assert "Read only until" in manage_notes(s, "status")
+    assert not record(s, CHOICE, "choice")
+    assert len(s.assessor.calls) == 1
+    manage_notes(s, "lang zh")
+    assert "只读" in manage_notes(s, "deep")
+    manage_notes(s, "deep off")
+    assert "只读" not in manage_notes(s, "status")

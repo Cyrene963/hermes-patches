@@ -3,7 +3,7 @@
 import json
 import re
 
-from . import archive, decisions, library
+from . import archive, decisions, i18n, library
 from .i18n import label as ui_label
 from .i18n import text as tx
 
@@ -38,7 +38,8 @@ def configuration(store, args, positive):
             "深度记忆需要本地语义模型。仍可手动保存和查档。",
         )
     with store.connect(write=bool(args)) as db:
-        mode, cap = decisions.settings(db)
+        state = decisions.controls(db)
+        mode, cap = state.mode, state.cap
         if args:
             mode = args[0]
             if len(args) > 1:
@@ -47,7 +48,8 @@ def configuration(store, args, positive):
                     raise ValueError("每日上限为 1 至 100 次")
             db.execute("UPDATE depth SET mode=?,daily=? WHERE id=1", (mode, cap))
             archive.invalidate(db)
-        used = decisions.usage(db)
+            state = decisions.controls(db)
+        used = state.used
     return tx(
         f"Deep memory {mode} · {used}/{cap} attempts today (UTC)\n"
         "off runs manual search only. read sends strong matches to the main model. "
@@ -57,7 +59,7 @@ def configuration(store, args, positive):
         f"深度记忆 {mode} · 今日尝试 {used}/{cap} UTC\n"
         "off 只手工查档。read 强匹配时只由主模型核对。on 查证并提出候选。auto 还可直接记入本人原话，更正须确认。\n"
         "on 和 auto 取代本人库的自动字段提取，可能将本轮和少量摘录发给 Sol，产生额外用量。/memo auto off 可停止学习。",
-    )
+    ) + i18n.limitations(state)
 
 
 def proposals(store, page):

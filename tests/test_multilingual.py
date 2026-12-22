@@ -430,3 +430,55 @@ def test_advisories_use_the_process_locale_without_looking_up_a_sender(tmp_path)
     problem = d.tool("terminal", {"command": "git reset --hard"})
     assert problem["action"] == "approve" and "Confirm" in problem["message"]
     assert not d.local.store.path.exists()
+
+
+def test_automatic_instructions_keep_original_voices_and_command_language(tmp_path):
+    owner = Store(tmp_path, language="zh")
+    member = Store(tmp_path, language="en", member=principal("101"), publisher=owner)
+    source = "La caja violeta se guarda debajo del banco."
+    for person in (owner, member):
+        person.put("boxes", ["violeta"], source)
+    question = "La caja violeta"
+    zh_plan = owner.plan(question)
+    en_plan = member.plan(question)
+    assert "备忘" in owner.context(zh_plan)
+    assert "Local notes" in member.context(en_plan)
+    assert source in member.context(en_plan)
+    manage_notes(owner, "lang en")
+    manage_notes(member, "lang zh")
+    # The two message rewrites may interleave, or come after a preference change.
+    with i18n.use("en"):
+        assert "备忘" in owner.context(zh_plan)
+        assert "备忘" in member.context(member.plan(question))
+    with i18n.use("zh"):
+        assert "Local notes" in member.context(en_plan)
+        assert "Local notes" in owner.context(owner.plan(question))
+    assert source in owner.context(owner.plan(question))
+    assert "Local notes" in manage_notes(owner, "find violeta")
+    manage_notes(owner, "lang auto")
+    assert "备忘" in owner.context(owner.plan(question))
+
+
+@pytest.mark.parametrize("legacy", [False, True])
+def test_english_drafts_keep_guard_with_or_without_a_note(tmp_path, legacy):
+    s = Store(tmp_path, language="zh")
+    manage_notes(s, "lang en")
+    if legacy:
+        s.put("visit", ["workshop"], "Réunion mardi matin.")
+    q = "Draft a short reply to my team about the workshop."
+    p = s.plan(q)
+    out = s.context(p)
+    assert p.draft and "Draft only" in out and "No sending" in out
+    assert "仅起草" not in out
+    assert ("Réunion mardi matin." in out) == legacy
+    assert len(out.encode()) <= 640
+
+
+def test_shorthand_continuation_clarifies_ambiguity_without_forcing_chinese(tmp_path):
+    s = Store(tmp_path, language="en")
+    s.learn("星舟项目已完成接口联调，下一步做压力测试。")
+    s.learn("银杏项目已完成部分设计，下一步整理文档。")
+    p = s.plan("继续上次的项目")
+    assert p.clarify and "Clarify" in s.context(p)
+    manage_notes(s, "lang zh")
+    assert "确认" in s.context(s.plan("继续上次的项目"))

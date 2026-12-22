@@ -10,7 +10,14 @@ from .persona import VOICE, VOLATILE, resume_target, voice_fields
 from .policy import MAX_BYTES, MAX_HITS
 
 HEADER = "[本地备忘，仅作参考，以当前要求为准]"
-DRAFT_HEADER = "[仅起草，不发送，先交本人确认。只写正文，不解释。不添加用户未给出的时间、原因、人名或承诺。]"
+
+
+def draft_header():
+    return tx(
+        "[Draft only. No sending. Body only for owner review. Match the requested language. Do not add times, reasons, names or promises.]",
+        "[仅起草，不发送，先交本人确认。只写正文，不解释。不添加用户未给出的时间、原因、人名或承诺。]",
+    )
+
 
 # Query variants do not change the trigger vocabulary persisted by older versions.
 VARIANTS = {
@@ -276,11 +283,14 @@ def trace(rows, direct, subjects, topics):
 
 def render(rows, recent=(), *, compact=False, draft=False, hint=False):
     """Bound the entire memo block, including version markers and separators."""
-    title = "[备忘，仅供参考]"
+    title = tx("[Local notes. Use only if relevant.]", "[备忘，仅供参考]")
     if draft:
-        title = DRAFT_HEADER
+        title = draft_header()
     elif hint:
-        title = "[相似记忆，仅是线索，无关请忽略]"
+        title = tx(
+            "[Similar notes. Ignore irrelevant matches.]",
+            "[相似记忆，仅是线索，无关请忽略]",
+        )
     lines, seen = (
         [
             title
@@ -314,7 +324,7 @@ def render(rows, recent=(), *, compact=False, draft=False, hint=False):
                 and "句号" not in style
             ):
                 style += "，每句单独用句号收尾"
-            body = f"草稿写作要求\n{style}。"
+            body = tx(f"Draft style\n{row['value']}", f"草稿写作要求\n{style}。")
         line = body if compact else f"[{row['name']}@{abs(row['id'])}] {body}"
         if body in seen or any(line in msg for msg in recent):
             continue

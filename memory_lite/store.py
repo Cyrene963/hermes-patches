@@ -417,12 +417,12 @@ class Store(Usage, Retrieval, sharing.Publisher):
         with self.connect(write=True) as db:
             # One provider budget per turn. When the owner selects deep memory
             # it replaces the legacy classifier, even on skips and timeouts.
-            if self.member is not None or decisions.settings(db)[0] in ("on", "auto"):
-                return False
-            if not db.execute(
-                "SELECT 1 FROM preferences WHERE learning=1 AND epoch=? AND generation=?",
-                (plan.epoch, plan.generation),
-            ).fetchone():
+            state = decisions.controls(db)
+            if (
+                self.member is not None
+                or not state.local_writer
+                or (state.epoch, state.generation) != (plan.epoch, plan.generation)
+            ):
                 return False
             if db.execute("SELECT count(*) FROM pending").fetchone()[0] >= MAX_PENDING:
                 return False

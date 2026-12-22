@@ -2,9 +2,9 @@
 
 from dataclasses import dataclass, replace
 
-from . import decisions, library, persona, reflection, semantic
+from . import decisions, i18n, library, persona, reflection, semantic
 from .facts import GLOBAL, Fact, normalize
-from .graph import DRAFT_HEADER, matches, rank, render
+from .graph import draft_header, matches, rank, render
 from .i18n import label
 from .i18n import text as tx
 from .intent import PRIVATE_TURN, classify
@@ -21,16 +21,17 @@ ROWS = """SELECT n.*, f.subject, f.field, f.value, o.recorded, o.origin,
 class Plan:
     generation: int
     epoch: int
-    ids: tuple
-    changes: tuple[tuple[Fact, int | None], ...]
-    closed: tuple | None
-    draft: bool
-    hint: bool
-    evidence: tuple
+    ids: tuple = ()
+    changes: tuple[tuple[Fact, int | None], ...] = ()
+    closed: tuple | None = None
+    draft: bool = False
+    hint: bool = False
+    evidence: tuple = ()
     clarify: bool = False
     statement: decisions.Statement | None = None
     decision: reflection.View | None = None
     preferences_only: bool = False
+    language: str = "zh"
 
     @property
     def candidate(self):
@@ -76,24 +77,14 @@ class Retrieval:
         intent = classify(text)
         with self.connect() as db:
             db.execute("BEGIN")
-            learning, generation, epoch = db.execute(
-                "SELECT learning,generation,epoch FROM preferences"
-            ).fetchone()
-            if training and db.execute("SELECT 1 FROM automatic_pause").fetchone():
+            state = decisions.controls(db)
+            generation, epoch = state.generation, state.epoch
+            language = i18n.selected(db, self.language)
+            if training and state.paused:
                 return Plan(
-                    -1, -1, (), (), None, intent.compose or intent.outbound, False, ()
+                    -1, -1, draft=intent.compose or intent.outbound, language=language
                 )
-            # Pick the writer from the same snapshot as the generation. The
-            # owner's quote review must not be bypassed by a recognized slot,
-            # even after the quota runs out or the local model is removed.
-            local_capture = (
-                training
-                and learning
-                and (
-                    self.member is not None
-                    or decisions.settings(db)[0] in ("off", "read")
-                )
-            )
+            local_capture = training and state.local_writer
             rows = self._rows(db)
             links = db.execute("SELECT parent,child FROM links").fetchall()
             labels = db.execute(
@@ -115,7 +106,7 @@ class Retrieval:
             and any(r["field"] == "下一步" for r in rows)
             and not persona.resume_target(fresh, intent)
         ):
-            return Plan(generation, epoch, (), (), None, False, False, (), clarify=True)
+            return Plan(generation, epoch, clarify=True, language=language)
         private = rank(fresh, links, text, intent, labels=labels, exclude=excluded)
         shared = local_first(rows, self.published())
         visible = rank(shared, (), text, intent) if shared else []
@@ -162,7 +153,10 @@ class Retrieval:
                 ]
         ranked.extend(always)
         draft = intent.draft_only(fresh)
-        ids, _ = render(ranked, recent, compact=training, draft=draft, hint=bool(hint))
+        with i18n.use(language):
+            ids, _ = render(
+                ranked, recent, compact=training, draft=draft, hint=bool(hint)
+            )
         details = tuple(
             (
                 r["id"],
@@ -183,6 +177,7 @@ class Retrieval:
             bool(hint),
             details,
             preferences_only=preferences_only,
+            language=language,
         )
 
     def _check(self, plan):
@@ -217,7 +212,7 @@ class Retrieval:
                 db.execute("SELECT generation FROM preferences").fetchone()[0]
                 != plan.generation
             ):
-                return DRAFT_HEADER if plan.draft else None
+                return draft_header() if plan.draft else None
             style = ""
             if plan.preferences_only and not plan.draft:
                 preferences = db.execute(
@@ -242,17 +237,21 @@ class Retrieval:
     def context(self, plan):
         if not plan:
             return None
-        if plan.decision:
-            return self._decision(plan)
-        if plan.draft and not plan.ids:
-            return DRAFT_HEADER
-        if plan.clarify:
-            return (
-                "[备忘里有多个或已过期的待办。请先确认要接续的项目和任务，不执行操作。]"
-            )
-        return render(
-            self._check(plan), compact=True, draft=plan.draft, hint=plan.hint
-        )[1]
+        # Planning and wire rendering can run on different threads. A locale
+        # change must not alter the bytes reserved for an in-flight turn.
+        with i18n.use(plan.language):
+            if plan.decision:
+                return self._decision(plan)
+            if plan.draft and not plan.ids:
+                return draft_header()
+            if plan.clarify:
+                return tx(
+                    "[Ambiguous or expired tasks. Clarify which project and task to resume before acting.]",
+                    "[备忘里有多个或已过期的待办。请先确认要接续的项目和任务，不执行操作。]",
+                )
+            return render(
+                self._check(plan), compact=True, draft=plan.draft, hint=plan.hint
+            )[1]
 
     def _preview_archive(self, query, plan):
         """Reproduce the local read path without spending a review or saving data."""
@@ -263,8 +262,8 @@ class Retrieval:
                 "SELECT 1 FROM documents WHERE speaker='owner' LIMIT 1"
             ).fetchone():
                 return None
-            mode, _ = decisions.settings(db)
-            if mode == "off" or db.execute("SELECT 1 FROM automatic_pause").fetchone():
+            mode = decisions.controls(db).archive_mode
+            if mode == "off":
                 return tx(
                     "Automatic archive lookup is disabled. Use /memo search for a manual lookup.",
                     "档案自动读取已关闭或暂停。手动查找用 /memo search。",
@@ -342,7 +341,7 @@ class Retrieval:
         if isinstance(query, str) and PRIVATE_TURN.search(normalize(query[:8192])):
             intent = classify(normalize(query[:8192]))
             return Plan(
-                -1, -1, (), (), None, intent.compose or intent.outbound, False, ()
+                -1, -1, draft=intent.compose or intent.outbound, language=self.language
             )
         plan = self._lookup(query, training=True, has_history=has_history)
         if (
@@ -386,7 +385,7 @@ class Retrieval:
 
     def status(self):
         with self.connect() as db:
-            paused = bool(db.execute("SELECT 1 FROM automatic_pause").fetchone())
+            state = decisions.controls(db)
             rows = self._rows(db)
             pending = db.execute("SELECT count(*) FROM pending").fetchone()[0]
             edges = db.execute("SELECT count(*) FROM links").fetchone()[0]
@@ -398,8 +397,7 @@ class Retrieval:
                     (semantic.ENGINE,),
                 ).fetchone()[0]
                 new = db.execute("SELECT count(*) FROM proposals").fetchone()[0]
-                mode, cap = decisions.settings(db)
-                used = decisions.usage(db)
+                mode, cap, used = state.mode, state.cap, state.used
                 extra = tx(
                     f"\nArchive {n}/100000 · indexed {num} · pending quotes {new}"
                     f"\nDeep memory {mode} · {used}/{cap} attempts today (UTC) · up to {DEEP_HITS} items, {DEEP_BYTES} bytes for analysis",
@@ -426,12 +424,5 @@ class Retrieval:
                 f"可见共享 {shared}，每次最多 {MAX_HITS} 条，合计 {MAX_BYTES} 字节",
             )
             + extra
-            + (
-                tx(
-                    "\nAutomatic memory paused · /memo resume",
-                    "\n已暂停自动记忆 · /memo resume",
-                )
-                if paused
-                else ""
-            )
+            + i18n.limitations(state)
         )

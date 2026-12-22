@@ -355,18 +355,13 @@ def select(store, plan, text, previous):
     if not safe(text) or store.encoder is None:
         return None
     with store.connect() as db:
-        mode, cap = decisions.settings(db)
-        if mode == "off":
+        state = decisions.controls(db)
+        mode = state.archive_mode
+        if mode == "off" or state.generation != plan.generation:
             return None
-        if mode != "read" and decisions.usage(db) >= cap:
-            mode = "read"
         if mode == "read" and plan.ids and not (plan.hint or plan.preferences_only):
             return None
-        learning = (
-            mode != "read"
-            and not plan.draft
-            and bool(db.execute("SELECT learning FROM preferences").fetchone()[0])
-        )
+        learning = state.review_allowed and state.learning and not plan.draft
         if (
             not learning
             and not db.execute(

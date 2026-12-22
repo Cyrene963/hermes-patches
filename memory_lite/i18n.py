@@ -125,12 +125,40 @@ def label(code):
     return text(english, KINDS.get(code, code))
 
 
+def selected(db, fallback):
+    """Read the principal's language from the same snapshot as note selection."""
+    row = db.execute("SELECT language FROM command_ui WHERE id=1").fetchone()
+    return row[0] if row and row[0] in ("en", "zh") else fallback
+
+
 def language(store, change=None):
     with store.connect(write=change is not None) as db:
         if change:
             db.execute("INSERT OR REPLACE INTO command_ui VALUES(1,?)", (change,))
-        row = db.execute("SELECT language FROM command_ui WHERE id=1").fetchone()
-        return row[0] if row and row[0] in ("en", "zh") else store.language
+        return selected(db, store.language)
+
+
+def limitations(state):
+    lines = []
+    if state.paused:
+        lines.append(
+            text(
+                "Automatic memory paused · /memo resume",
+                "已暂停自动记忆 · /memo resume",
+            )
+        )
+    elif state.mode in ("on", "auto") and not state.review_allowed:
+        lines.append(
+            text(
+                "Read only until 00:00 UTC. Assessment limit reached.",
+                "今日复核额度已用完，至 UTC 零点只读。",
+            )
+        )
+    if not state.learning:
+        lines.append(
+            text("Learning disabled · /memo auto on", "自动学习已关闭 · /memo auto on")
+        )
+    return "".join("\n" + line for line in lines)
 
 
 def error(message):

@@ -78,30 +78,57 @@ class Statement:
         )
 
 
-def settings(db):
-    return tuple(db.execute("SELECT mode,daily FROM depth WHERE id=1").fetchone())
+@dataclass(frozen=True)
+class Controls:
+    """One snapshot for routing, spending and the owner's status display."""
+
+    day: str
+    mode: str
+    cap: int
+    used: int
+    learning: bool
+    paused: bool
+    generation: int
+    epoch: int
+
+    @property
+    def local_writer(self):
+        # Reaching the quota must never select a less restrictive writer.
+        return self.learning and not self.paused and self.mode in ("read", "off")
+
+    @property
+    def review_allowed(self):
+        return not self.paused and self.mode in ("on", "auto") and self.used < self.cap
+
+    @property
+    def archive_mode(self):
+        if self.paused or self.mode == "off":
+            return "off"
+        return self.mode if self.review_allowed else "read"
 
 
-def usage(db):
-    row = db.execute("SELECT calls FROM assessments WHERE day=?", (today(),)).fetchone()
-    return row[0] if row else 0
+def controls(db):
+    day = today()
+    row = db.execute(
+        """SELECT d.mode,d.daily,coalesce(a.calls,0),p.learning,
+                  EXISTS(SELECT 1 FROM automatic_pause),p.generation,p.epoch
+           FROM depth d CROSS JOIN preferences p LEFT JOIN assessments a ON a.day=?
+           WHERE d.id=1 AND p.singleton=1""",
+        (day,),
+    ).fetchone()
+    return Controls(day, *row)
 
 
 def reserve(store, generation):
-    """Count attempts, including timeouts. Never keep a lock across inference."""
+    """Serialize the check and debit. Do not hold a lock across inference."""
     with store.connect(write=True) as db:
-        mode, cap = settings(db)
-        if (
-            mode not in ("on", "auto")
-            or usage(db) >= cap
-            or generation
-            != db.execute("SELECT generation FROM preferences").fetchone()[0]
-        ):
+        state = controls(db)
+        if not state.review_allowed or state.generation != generation:
             return False
         db.execute(
             """INSERT INTO assessments VALUES(?,1)
                ON CONFLICT(day) DO UPDATE SET calls=calls+1""",
-            (today(),),
+            (state.day,),
         )
         return True
 
@@ -156,9 +183,9 @@ def record(db, s, *, approved=False):
             return None
     if archive.seen(db, doc.original):
         return None
-    mode, _ = settings(db)
+    # The last reserved call may still commit after it has consumed its slot.
     if not approved and (
-        mode != "auto"
+        controls(db).mode != "auto"
         or s.kind == "correction"
         or s.kind == "counterexample"
         and s.parent is not None
