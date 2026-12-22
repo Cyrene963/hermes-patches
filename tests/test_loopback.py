@@ -106,3 +106,39 @@ def test_count_includes_text_parts_and_excludes_images():
 def test_count_fails_instead_of_reporting_unknown_layout_as_free():
     with pytest.raises(AssertionError, match="cannot measure"):
         added_text("unexpected text", "question")
+
+
+def test_wait_for_last_log_flush_after_marker_removal(tmp_path, monkeypatch):
+    from regression import loopback
+
+    path = tmp_path / "gateway.pid"
+    path.write_text(
+        json.dumps({"kind": "hermes-gateway", "pid": 123, "start_time": 456})
+    )
+    calls = []
+
+    def closing(pid, start):
+        calls.append((pid, start))
+        return len(calls) == 1
+
+    monkeypatch.setattr(loopback, "_exiting", closing)
+    monkeypatch.setattr(loopback.time, "sleep", lambda _: path.unlink(missing_ok=True))
+    idle(tmp_path)
+    assert calls == [(123, 456)] * 2
+
+
+@pytest.mark.parametrize(
+    ("state", "birth", "expected"),
+    [("S", 45, True), ("R", 77, False), ("Z", 45, False)],
+)
+def test_only_wait_for_the_exact_live_linux_gateway(
+    monkeypatch, state, birth, expected
+):
+    from regression import loopback
+
+    def proc(path):
+        assert str(path) == "/proc/123/stat"
+        return (f"123 (worker ) name) {state} " + "0 " * 18 + str(birth)).encode()
+
+    monkeypatch.setattr(loopback.Path, "read_bytes", proc)
+    assert loopback._exiting(123, 45) == expected

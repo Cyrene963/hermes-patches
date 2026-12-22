@@ -26,10 +26,28 @@ def checkout(binary):
     return binary
 
 
+def _exiting(pid, start):
+    """On Linux the pinned gateways can still flush logs after removing the PID file."""
+    try:
+        # Fields 3 and 22. The executable name may itself contain ')'.
+        status = Path(f"/proc/{pid}/stat").read_bytes().rsplit(b") ", 1)[1].split()
+        return status[0] not in {b"Z", b"X"} and int(status[19]) == start
+    except (OSError, ValueError, IndexError):
+        return False
+
+
 def idle(home, timeout=75.0):
     """Wait for this fixture's session gateway to withdraw. Never signal a PID."""
     deadline = time.monotonic() + timeout
-    while (home / "gateway.pid").exists():
+    seen = set()
+    while True:
+        if (home / "gateway.pid").exists():
+            try:
+                seen.add(gateway_instance(home))
+            except RuntimeError:
+                pass  # Startup or teardown may temporarily expose a partial marker.
+        elif not any(_exiting(*item) for item in seen):
+            return
         if time.monotonic() >= deadline:
             raise RuntimeError("Test gateway did not become idle")
         time.sleep(0.25)
