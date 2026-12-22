@@ -5,7 +5,7 @@ import math
 
 import pytest
 
-from memory_lite import archive, decisions, recommend, reflection
+from memory_lite import archive, decisions, recommend, reflection, signals
 from memory_lite.commands import manage_notes
 from memory_lite.encoder import VECTOR, Unavailable
 from memory_lite.store import Store
@@ -57,8 +57,8 @@ def test_public_calibration_files_are_complete_and_separate():
 
 
 def test_wrong_coefficients_do_not_trigger_a_new_inference(monkeypatch):
-    recommend._roles.cache_clear()
-    monkeypatch.setattr(recommend, "PARAMETERS", "0" * 64)
+    signals.parameters.cache_clear()
+    monkeypatch.setattr(signals, "PARAMETERS", "0" * 64)
     with pytest.raises(ValueError):
         recommend._roles()
 

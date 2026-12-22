@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, replace
 
-from . import decisions, i18n, library, persona, reflection, semantic
+from . import decisions, i18n, library, persona, reflection, semantic, signals
 from .facts import GLOBAL, Fact, normalize
 from .graph import draft_header, matches, rank, render
 from .i18n import label
@@ -311,7 +311,27 @@ class Retrieval:
         details = library.explain(self, plan.generation, sources, selected)
         return title + "\n" + details if details else None
 
+    def _withhold(self, query):
+        """Before any automatic lookup. Manual search and saving remain explicit."""
+        if not isinstance(query, str):
+            return False
+        if PRIVATE_TURN.search(normalize(query[:8192])):
+            return True
+        if not signals.supported(self.encoder, query) or not reflection.safe(query):
+            return False
+        # Respect pause without sending the message even to the local worker.
+        # Check again inside _lookup after inference, before reading any notes.
+        with self.connect() as db:
+            if decisions.controls(db).paused:
+                return True
+        return signals.declines(self.encoder, query)
+
     def recall(self, query, history=(), *, why=False):
+        if why and self._withhold(query):
+            return tx(
+                "Automatic memory skipped. Check /memo deep or use /memo search for a manual lookup.",
+                "本轮会跳过自动记忆。状态见 /memo deep，手动检索用 /memo search。",
+            )
         recent = []
         for msg in (history or [])[-16:]:
             if isinstance(msg, dict) and msg.get("role") == "user":
@@ -336,7 +356,7 @@ class Retrieval:
         return render(rows)[1]
 
     def plan(self, query, *, has_history=False, previous=()):
-        if isinstance(query, str) and PRIVATE_TURN.search(normalize(query[:8192])):
+        if self._withhold(query):
             intent = classify(normalize(query[:8192]))
             return Plan(
                 -1, -1, draft=intent.compose or intent.outbound, language=self.language

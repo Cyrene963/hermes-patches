@@ -185,6 +185,7 @@ class TurnRoutes:
             unresolved_rule(message)
             if self.reviewer
             and plan
+            and plan.generation >= 0
             and not (plan.candidate or plan.statement or plan.decision)
             else None
         )

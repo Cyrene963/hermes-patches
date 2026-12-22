@@ -1,0 +1,93 @@
+"""Local language signals. A negative instruction can only narrow memory access.
+
+The same E5 revision is used for retrieval. Only the calibration parameters
+are cached. A classifier is never evidence of consent, identity or permission.
+"""
+
+import hashlib
+import json
+import logging
+import math
+import unicodedata
+from functools import cache
+from pathlib import Path
+
+from .encoder import ENGINE, Unavailable
+
+PARAMETERS = "cf87031f42b9eb93d8f3c69d449a03528b2224145a9ddff0210083d0687669db"
+MIN_DECLINE = 0.20
+LOG = logging.getLogger(__name__)
+
+
+@cache
+def parameters():
+    raw = (
+        Path(__file__)
+        .with_name("preferences.json")
+        .read_bytes()
+        .replace(b"\r\n", b"\n")
+    )
+    if hashlib.sha256(raw).hexdigest() != PARAMETERS:
+        raise ValueError()
+    data = json.loads(raw)
+    if data["engine"] != ENGINE:
+        raise ValueError()
+    return data
+
+
+def dot(a, b):
+    return sum(x * y for x, y in zip(a, b, strict=True))
+
+
+def requests(text):
+    """Score the message and at most four utterances, including its ending.
+
+    Punctuation only proposes boundaries. It is not a language detector or
+    an instruction. Keep apostrophes inside words and the whole message intact.
+    """
+    pieces = []
+    start = 0
+    for i, char in enumerate(text):
+        if unicodedata.category(char) == "Po" and char not in "'’":
+            part = text[start:i].strip()
+            if len(part) > 2:
+                pieces.append(part)
+            start = i + 1
+    tail = text[start:].strip()
+    if len(tail) > 2:
+        pieces.append(tail)
+    if len(pieces) < 2:
+        return [text]
+    if len(pieces) > 4:
+        pieces = pieces[:2] + pieces[-2:]
+    return list(dict.fromkeys([text, *pieces]))
+
+
+def supported(encoder, text):
+    return (
+        getattr(encoder, "multilingual", False)
+        and callable(getattr(encoder, "queries", None))
+        and isinstance(text, str)
+        and 2 <= len(text.strip()) <= 480
+        and len(text.strip().encode()) <= 1100
+    )
+
+
+def declines(encoder, text):
+    """Run only for eligible automatic turns. Refuse uncertain worker failures."""
+    try:
+        model = parameters()["decline"]
+        phrases = requests(text.strip())
+        vectors = encoder.queries(phrases)
+        if len(vectors) != len(phrases):
+            raise ValueError()
+        for vector in vectors:
+            score = dot(vector, model["weights"]) + model["intercept"]
+            if not math.isfinite(score):
+                raise ValueError()
+            if score >= MIN_DECLINE:
+                return True
+        return False
+    except (OSError, Unavailable, TypeError, ValueError, KeyError):
+        LOG.warning("memory_lite: local check unavailable, skipped automatic memory")
+        return True

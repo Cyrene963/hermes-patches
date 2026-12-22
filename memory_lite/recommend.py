@@ -5,19 +5,12 @@ They cannot create memories, authorize tools, promote a model or label a person.
 See regression/fit_preferences.py for the complete artificial calibration set.
 """
 
-import hashlib
-import json
 import math
 import sqlite3
 from dataclasses import dataclass
-from functools import cache
-from pathlib import Path
 
-from . import archive, decisions, library
+from . import archive, decisions, library, signals
 from .encoder import ENGINE, Unavailable, unpack
-
-# Generated with this calibration set. Unmatched coefficients disable only this path.
-PARAMETERS = "82307377e83be8ba1334d5bb9185b48101e19057002b4595c3935233dd7d4d4d"
 
 # Scores on this embedding revision, not probabilities. Keep low-confidence
 # suggestions out of retrieval even when they are the best available match.
@@ -27,10 +20,6 @@ MIN_RELEVANCE = 0.24
 MIN_LEAD = 0.08
 
 
-def _dot(a, b):
-    return sum(x * y for x, y in zip(a, b, strict=True))
-
-
 @dataclass(frozen=True)
 class Role:
     typical: tuple
@@ -38,30 +27,18 @@ class Role:
     intercept: float
 
     def strength(self, vector):
-        return _dot(vector, self.weights) + self.intercept
+        return signals.dot(vector, self.weights) + self.intercept
 
     def centered(self, vector):
         residual = [x - y for x, y in zip(vector, self.typical, strict=True)]
-        norm = math.sqrt(_dot(residual, residual))
+        norm = math.sqrt(signals.dot(residual, residual))
         if not 1e-6 < norm < math.inf:
             raise ValueError()
         return [x / norm for x in residual]
 
 
-@cache
 def _roles():
-    # Cache only the generic reference directions. No user vectors or messages.
-    raw = (
-        Path(__file__)
-        .with_name("preferences.json")
-        .read_bytes()
-        .replace(b"\r\n", b"\n")
-    )
-    if hashlib.sha256(raw).hexdigest() != PARAMETERS:
-        raise ValueError()
-    data = json.loads(raw)
-    if data["engine"] != ENGINE:
-        raise ValueError()
+    data = signals.parameters()
 
     def role(d):
         return Role(tuple(d["typical"]), tuple(d["weights"]), d["intercept"])
@@ -89,7 +66,7 @@ def _best(q, docs, considered, role):
     # Compete with the entire shortlist including other topics and speakers'
     # reported opinions. Filtering down to preferences first inflates the lead.
     ranked = sorted(
-        ((_dot(q, role.centered(v)), k) for k, v in docs.items()), reverse=True
+        ((signals.dot(q, role.centered(v)), k) for k, v in docs.items()), reverse=True
     )
     score, key = ranked[0]
     if score < MIN_RELEVANCE or len(ranked) > 1 and score - ranked[1][0] < MIN_LEAD:

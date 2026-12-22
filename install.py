@@ -43,6 +43,7 @@ PLUGIN_FILES = (
     "decisions.py",
     "reflection.py",
     "recommend.py",
+    "signals.py",
     "preferences.json",
     "archive.py",
     "archive_commands.py",

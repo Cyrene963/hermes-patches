@@ -265,8 +265,12 @@ class LocalEncoder:
     def passages(self, docs):
         return self._call("passage", docs)
 
+    def queries(self, texts):
+        """One exchange, with per-input quantization and no query cache."""
+        return [unpack(blob) for blob in self._call("query", texts)]
+
     def query(self, text):
-        return unpack(self._call("query", [text])[0])
+        return self.queries([text])[0]
 
     def rank(self, text, docs):
         return self._call("rank", docs, text)
