@@ -65,7 +65,7 @@ def packet(text, sources, *, previous=()):
     entries, rows = [], []
     for src in sources:
         r = src.row
-        if r["speaker"] != "owner":
+        if r["speaker"] != "owner" or r["manual"]:
             continue
         entry = {
             "n": len(entries) + 1,
@@ -172,6 +172,7 @@ def parse(obj, rows, text, *, learning):
         if (
             row["id"] in ids
             or row["speaker"] != "owner"
+            or row["manual"]
             or not decisions.available(row, when, hindsight="retrospect" in obj)
             or row["kind"] == "advice"
             and mode not in {"advice", "review"}
@@ -309,6 +310,7 @@ def context(db, view, *, draft=False, style=""):
     rows = library.read(db, view.ids)
     if not all(
         k in rows
+        and not rows[k]["manual"]
         and decisions.available(rows[k], view.cutoff, hindsight=view.hindsight)
         for k in view.ids
     ):
@@ -438,7 +440,11 @@ def select(store, plan, text, previous, *, vector=None):
     ):
         with store.connect() as db:
             records = library.read(db, previous[1][:2])
-        prev = tuple(k for k, row in records.items() if decisions.available(row))
+        prev = tuple(
+            k
+            for k, row in records.items()
+            if not row["manual"] and decisions.available(row)
+        )
         sources = [
             library.Source(library.Hit(k, linked=True), records[k]) for k in prev
         ] + [s for s in sources if s.hit.key not in prev]

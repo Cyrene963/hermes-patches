@@ -11,7 +11,7 @@ EN_HELP = (
     "/memo deep [off|read|on|auto] [daily limit]\n"
     "/memo save text · /memo archive [page] · /memo cases [page]\n/memo cases help · record a choice and its outcome\n"
     "/memo search [other|unknown] query · /memo grep phrase\n"
-    "/memo source dID [page] · /memo forget dID or aID\n"
+    "/memo source dID [page|manual|restore] · /memo forget dID or aID\n"
     "/memo accept pID or /memo reject pID"
 )
 NAMES = {"deep", "archive", "save", "source", "cases", "grep", "search"}
@@ -19,7 +19,7 @@ HELP = (
     "/memo deep [off|read|on|auto] [每日上限]\n"
     "/memo save 原话 · /memo archive [页码] · /memo cases [页码]\n/memo cases help · 记录选择、结果和反例\n"
     "/memo search [other|unknown] 问题 · /memo grep 原文\n"
-    "/memo source d编号 [页码] · /memo forget d编号 或 a编号\n"
+    "/memo source d编号 [页码|manual|restore] · /memo forget d编号 或 a编号\n"
     "/memo accept p编号 或 /memo reject p编号"
 )
 
@@ -102,13 +102,19 @@ def _role(r):
             else ""
         )
         + (tx(" · Superseded", " · 已失效") if not decisions.available(r) else "")
+        + (tx(" · Manual only", " · 仅手动") if r["manual"] else "")
     )
 
 
 def _references(db, key):
     """Follow owner links by ID. Keep neighbouring quotes out of the requested page."""
     row = library.read(db, [key]).get(key)
-    if not row or (row["kind"] == "source" and not row["ended"] and not row["revises"]):
+    if not row or (
+        row["kind"] == "source"
+        and not row["ended"]
+        and not row["revises"]
+        and not row["manual"]
+    ):
         return ""
     parts = [_role(row)]
     if row["created"] != row["dated"]:
@@ -284,10 +290,14 @@ def handle(store, text, parts, positive):
         with store.connect(write=True) as db:
             return archive.withdraw(db, parts[1][0], positive(parts[1][1:]))
     if name == "source" and len(parts) in (2, 3) and parts[1].startswith("d"):
+        key = positive(parts[1][1:])
+        if len(parts) == 3 and parts[2] in ("manual", "restore"):
+            with store.connect(write=True) as db:
+                return archive.manual_only(db, key, parts[2] == "manual")
         page = positive(parts[2]) if len(parts) == 3 else 1
         with store.connect() as db:
             db.execute("BEGIN")
-            return _source(db, positive(parts[1][1:]), page)
+            return _source(db, key, page)
     if name in ("search", "grep") and len(parts) > 1:
         other = len(parts) > 2 and parts[1] in ("other", "unknown", "owner")
         role = parts[1] if other else "owner"

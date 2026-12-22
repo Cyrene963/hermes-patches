@@ -28,6 +28,12 @@ CREATE TABLE IF NOT EXISTS assessments(
 # Dropping a source revokes all dependent outcomes. An explicitly accepted
 # correction is independent, so removing it never silently reinstates an old rule.
 TRIGGERS = """
+CREATE TRIGGER IF NOT EXISTS manual_observation AFTER INSERT ON decisions
+ WHEN new.parent IN (SELECT id FROM archive_manual)
+ BEGIN INSERT OR IGNORE INTO archive_manual VALUES(new.id); END;
+CREATE TRIGGER IF NOT EXISTS manual_revision AFTER INSERT ON decision_revisions
+ WHEN new.prior IN (SELECT id FROM archive_manual)
+ BEGIN INSERT OR IGNORE INTO archive_manual VALUES(new.revision); END;
 CREATE TRIGGER IF NOT EXISTS expire_revision_link AFTER DELETE ON documents BEGIN
   DELETE FROM decision_revisions WHERE revision=old.id OR prior=old.id;
 END;

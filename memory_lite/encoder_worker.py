@@ -172,6 +172,10 @@ class Matrix:
 
     def nearest(self, model, query, spec):
         np = model.np
+        automatic = spec[3] == "automatic"
+        if automatic:
+            # Visibility can change without rebuilding or copying the owner matrix.
+            spec = (*spec[:3], "owner")
         if self.key != spec:
             extend = follows(self.key, spec)
             if not extend:
@@ -191,7 +195,20 @@ class Matrix:
             raw = base64.b64decode(model.vectors(["query: " + query])[0])
             vec = np.frombuffer(raw, dtype="<f4")
         scores = self.values @ vec
-        best = np.argsort(-scores, kind="stable")[:32]
+        order = np.argsort(-scores, kind="stable")
+        if automatic:
+            # Omit restricted IDs before the top-32 cutoff, even when more
+            # than 32 near-duplicates outrank the first eligible observation.
+            # The parent independently checks the generation and IDs in SQL.
+            with closing(
+                sqlite3.connect(
+                    Path(spec[0]).as_uri() + "?mode=ro", uri=True, timeout=0.25
+                )
+            ) as db:
+                cursor = db.execute("SELECT id FROM archive_manual")
+                excluded = np.fromiter((r[0] for r in cursor), dtype=np.int64)
+            order = order[np.isin(self.ids[order], excluded, invert=True)]
+        best = order[:32]
         return [[int(self.ids[i]), float(scores[i])] for i in best]
 
 

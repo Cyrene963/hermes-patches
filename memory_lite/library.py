@@ -13,7 +13,8 @@ from .policy import DEEP_HITS
 DETAIL = """SELECT d.id, d.excerpt, d.speaker, d.locator, d.dated, d.collection, c.name,
          coalesce(x.learned,c.created) AS created,coalesce(x.kind,'source') AS kind,
          x.parent, x.ended, x.end_known, p.ended AS parent_ended, p.end_known AS parent_end_known,
-         v.prior AS revises
+         v.prior AS revises,
+         EXISTS(SELECT 1 FROM archive_manual m WHERE m.id=d.id) AS manual
          FROM documents d JOIN collections c ON d.collection=c.id
          LEFT JOIN decisions x ON x.id=d.id LEFT JOIN decisions p ON p.id=x.parent
          LEFT JOIN decision_revisions v ON v.revision=d.id"""
@@ -80,14 +81,16 @@ def related(db, row, when="", *, hindsight=False):
     return group
 
 
-def _sparse(db, role, query):
+def _sparse(db, role, query, restricted=False):
     expr = keywords(query)
     if not expr:
         return []
     rows = db.execute(
         """SELECT t.rowid FROM archive_terms t
            CROSS JOIN documents d INDEXED BY document_access ON d.id=t.rowid
-           WHERE archive_terms MATCH ? AND d.speaker=? ORDER BY rank LIMIT 32""",
+           WHERE archive_terms MATCH ? AND d.speaker=?"""
+        + (" AND d.id NOT IN (SELECT id FROM archive_manual)" if restricted else "")
+        + " ORDER BY rank LIMIT 32",
         (expr, role),
     )
     return [row[0] for row in rows]
@@ -110,7 +113,7 @@ def _shortlist(dense, lexical, allowed):
     return [k for k in order if k in selected][:8]
 
 
-def _eligible(db, pool, role, recent):
+def _eligible(db, pool, role, recent, automatic=True):
     """Check all IDs in the covering index. Fetch text only for the shortlist."""
     if not pool or len(pool) > 64:
         return set()
@@ -119,6 +122,8 @@ def _eligible(db, pool, role, recent):
         sql += """ LEFT JOIN decisions x ON x.id=d.id
                    LEFT JOIN decisions p ON p.id=x.parent"""
     sql += " WHERE d.speaker=? AND d.id IN (" + ",".join("?" * len(pool)) + ")"
+    if automatic:
+        sql += " AND d.id NOT IN (SELECT id FROM archive_manual)"
     if recent:
         sql += " AND x.ended IS NULL AND p.ended IS NULL"
     return {r[0] for r in db.execute(sql, (role, *pool))}
@@ -129,7 +134,15 @@ def unchanged(db, generation):
 
 
 def search(
-    store, query, generation, *, role="owner", recent=True, thorough=True, vector=None
+    store,
+    query,
+    generation,
+    *,
+    role="owner",
+    recent=True,
+    thorough=True,
+    vector=None,
+    automatic=True,
 ):
     """One short read per stage. An edit invalidates the entire candidate set."""
     if (
@@ -151,7 +164,12 @@ def search(
         ):
             return []
         stamp = db.execute("SELECT stamp FROM archive_state").fetchone()[0]
-        lexical = _sparse(db, role, query)
+        restricted = (
+            automatic
+            and role == "owner"
+            and bool(db.execute("SELECT 1 FROM archive_manual LIMIT 1").fetchone())
+        )
+        lexical = _sparse(db, role, query, restricted)
         ready = db.execute("SELECT 1 FROM archive_vectors LIMIT 1").fetchone()
     dense = {}
     model = store.encoder
@@ -164,7 +182,10 @@ def search(
                 if vector is not None and isinstance(model, LocalEncoder)
                 else query
             )
-            dense = dict(model.nearest(store.path, stamp, role, prompt))
+            scope = (
+                "automatic" if restricted and isinstance(model, LocalEncoder) else role
+            )
+            dense = dict(model.nearest(store.path, stamp, scope, prompt))
         except (Unavailable, sqlite3.Error, OSError, ValueError):
             model = None
     pool = _fuse(dense, lexical)
@@ -172,7 +193,7 @@ def search(
         db.execute("BEGIN")
         if not unchanged(db, generation):
             return []
-        allowed = _eligible(db, pool, role, recent)
+        allowed = _eligible(db, pool, role, recent, automatic)
         keys = _shortlist(dense, lexical, allowed)
         rows = read(db, keys, role)
     if not keys:
@@ -219,7 +240,11 @@ def search(
                 )
             extra = read(db, linked)
             for k, r in extra.items():
-                if k not in keys and (not recent or decisions.available(r)):
+                if (
+                    k not in keys
+                    and (not automatic or not r["manual"])
+                    and (not recent or decisions.available(r))
+                ):
                     hits.insert(2, Hit(k, linked=True))
                     rows[k] = r
         return [Source(h, rows[h.key]) for h in hits[:8]]
@@ -230,7 +255,7 @@ def preview(store, query, *, why=False, role="owner"):
         return None
     with store.connect() as db:
         generation = db.execute("SELECT generation FROM preferences").fetchone()[0]
-    sources = search(store, query, generation, role=role)
+    sources = search(store, query, generation, role=role, automatic=False)
     return describe(sources, role, why)
 
 
@@ -274,6 +299,8 @@ def describe(sources, role, why):
                 detail = f" · E5 {h.cosine:.3f}"
             if h.rank is not None:
                 detail += f" · BGE {h.rank:.2f}"
+        if r["manual"]:
+            detail += tx(" · Manual only", " · 仅手动")
         lines.append(
             f"d{h.key} {ui_label(role)} · {ui_label(r['kind'])} · {r['dated'] or tx('undated', '日期未知')}{detail} · {r['excerpt']}"
         )

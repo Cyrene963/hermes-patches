@@ -67,6 +67,9 @@ CREATE TABLE IF NOT EXISTS archive_vectors(
 CREATE INDEX IF NOT EXISTS document_access ON documents(speaker,id,fingerprint);
 CREATE INDEX IF NOT EXISTS archive_engines ON archive_vectors(engine,id);
 CREATE TABLE IF NOT EXISTS archive_withdrawals(fingerprint BLOB PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS archive_manual(id INTEGER PRIMARY KEY);
+CREATE TRIGGER IF NOT EXISTS manual_withdraw AFTER DELETE ON documents
+ BEGIN DELETE FROM archive_manual WHERE id=old.id; END;
 CREATE TABLE IF NOT EXISTS archive_excerpts(id INTEGER PRIMARY KEY, fingerprint BLOB NOT NULL);
 CREATE INDEX IF NOT EXISTS excerpt_fingerprint ON archive_excerpts(fingerprint);
 CREATE TRIGGER IF NOT EXISTS withdraw_excerpt AFTER DELETE ON documents
@@ -279,6 +282,52 @@ def spoken(text, day):
 
 def invalidate(db):
     db.execute("UPDATE preferences SET generation=generation+1,epoch=epoch+1")
+
+
+# Include both directions of each relationship. Hiding just a counterexample
+# would make an automatic summary of the decision misleading. UNION terminates
+# even for a malformed cycle. Rows keep their own policy if a link is deleted.
+FAMILY = """WITH RECURSIVE family(id) AS (
+    SELECT id FROM documents WHERE id=? AND speaker='owner'
+    UNION SELECT x.parent FROM decisions x JOIN family f ON f.id=x.id WHERE x.parent IS NOT NULL
+    UNION SELECT x.id FROM decisions x JOIN family f ON f.id=x.parent
+    UNION SELECT v.prior FROM decision_revisions v JOIN family f ON f.id=v.revision
+    UNION SELECT v.revision FROM decision_revisions v JOIN family f ON f.id=v.prior
+)
+"""
+
+
+def manual_only(db, key, enabled):
+    """One explicit owner action, no quote rewriting, indexing or model calls."""
+    if not db.execute(
+        "SELECT 1 FROM documents WHERE id=? AND speaker='owner'", (key,)
+    ).fetchone():
+        return tx("No matching owner record.", "未找到本人的该条原话。")
+    db.execute(
+        FAMILY
+        + (
+            "INSERT OR IGNORE INTO archive_manual SELECT id FROM family"
+            if enabled
+            else "DELETE FROM archive_manual WHERE id IN (SELECT id FROM family)"
+        ),
+        (key,),
+    )
+    count = db.execute("SELECT changes()").fetchone()[0]
+    if count:
+        invalidate(db)
+    if enabled:
+        return (
+            tx(
+                f"d{key} and linked records are manual only. {count} changed. "
+                "Manual search and earlier conversations remain available.",
+                f"d{key} 和关联记录已设为仅手动查找。本次更改 {count} 条。仍可手动查找，不影响旧会话。",
+            )
+            + f" /memo source d{key} restore"
+        )
+    return tx(
+        f"d{key} and linked records follow the existing memory settings again. {count} changed.",
+        f"d{key} 和关联记录已恢复遵循现有记忆设置。本次更改 {count} 条。",
+    )
 
 
 def withdraw(db, ref, key):

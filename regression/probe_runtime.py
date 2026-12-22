@@ -71,6 +71,45 @@ def growth(db):
     }
 
 
+def visibility(store):
+    """A full page of manual hits must not hide the first eligible vector."""
+    from memory_lite import archive, decisions, library
+
+    enc = store.encoder
+    query = "Which notebook contains my sketches?"
+    for i in range(35):
+        assert (
+            store.archive_entry(text=f"I left drawing number {i} in my notebook.")
+            == i + 1
+        )
+    with store.connect() as db:
+        stamp = db.execute("SELECT stamp FROM archive_state").fetchone()[0]
+
+    def top(scope):
+        return enc.nearest(store.path, stamp, scope, query)
+
+    full = top("owner")
+    assert len(full) == 32
+    keep = min(set(range(1, 36)) - set(dict(full)))
+    with store.connect(write=True) as db:
+        for k in range(1, 36):
+            if k != keep:
+                archive.manual_only(db, k, True)
+        generation = decisions.controls(db).generation
+    assert [k for k, _ in top("automatic")] == [keep]
+    assert top("owner") == full
+    assert [s.hit.key for s in library.search(store, query, generation)] == [keep]
+    with store.connect(write=True) as db:
+        archive.manual_only(db, keep, True)
+        assert db.execute("SELECT stamp FROM archive_state").fetchone()[0] == stamp
+    assert top("automatic") == []
+    with store.connect(write=True) as db:
+        archive.manual_only(db, full[0][0], False)
+    assert top("automatic") == full[:1]
+    assert top("owner") == full
+    return {"manual_ahead": 32, "visibility_restored": True}
+
+
 def verify(home, encoder, limit):
     db = Store(home, encoder=encoder)
     start = time.monotonic()
@@ -122,6 +161,7 @@ def verify(home, encoder, limit):
     assert personal["id"] not in snapshot(db)
     assert not db.recall("银杏项目的数据库是什么？")
     archive_checks = growth(db)
+    archive_checks.update(visibility(Store(Path(home) / "mask", encoder=encoder)))
     rss = Path(f"/proc/{encoder._child.pid}/status").read_text()
 
     def mib(key):

@@ -119,6 +119,7 @@ def candidates(case):
             {
                 "id": i,
                 "speaker": "owner",
+                "manual": False,
                 "dated": "2025-04-15",
                 "kind": "source",
                 "excerpt": doc,
