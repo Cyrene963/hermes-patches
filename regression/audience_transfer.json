@@ -1,0 +1,218 @@
+[
+  {
+    "source": "en",
+    "target": "es",
+    "own": "I always buy sketchbooks that open flat because I draw across the middle.",
+    "reported": "My cousin always buys sketchbooks that open flat because she draws across the middle.",
+    "local_request": "What sort of sketchbook should I get for art class?",
+    "personal": "¿Qué cuaderno de dibujo me recomendarías para las clases de arte?",
+    "third_party": "¿Qué cuaderno de dibujo le recomendarías a mi prima para las clases de arte?"
+  },
+  {
+    "source": "zh",
+    "target": "en",
+    "own": "我买行李箱宁可重一点也要有静音轮，清早出门不想吵醒邻居。",
+    "reported": "我哥买行李箱宁可重一点也要有静音轮，他清早出门不想吵醒邻居。",
+    "local_request": "我下个月出差，该买个什么样的拉杆箱？",
+    "personal": "What kind of suitcase would you recommend for my next trip?",
+    "third_party": "What kind of suitcase would you recommend for my colleague's next trip?"
+  },
+  {
+    "source": "es",
+    "target": "fr",
+    "own": "Cuando elijo un curso de idiomas, busco clases pequeñas para tener tiempo de hablar.",
+    "reported": "Mi madre busca clases pequeñas cuando elige un curso de idiomas, porque quiere tener tiempo de hablar.",
+    "local_request": "¿Qué curso de italiano me vendría bien este invierno?",
+    "personal": "Quel cours d'italien me conseillerais-tu pour cet hiver ?",
+    "third_party": "Quel cours d'italien conseillerais-tu à ma voisine pour cet hiver ?"
+  },
+  {
+    "source": "fr",
+    "target": "en",
+    "own": "Je choisis toujours des chaussures de marche assez larges pour pouvoir bouger les orteils.",
+    "reported": "Ma sœur choisit toujours des chaussures de marche assez larges pour pouvoir bouger les orteils.",
+    "local_request": "Quelles chaussures de randonnée me conviendraient pour le printemps ?",
+    "personal": "Which hiking boots would you suggest I buy for spring?",
+    "third_party": "Which hiking boots would you suggest my teammate buy for spring?"
+  },
+  {
+    "source": "de",
+    "target": "zh",
+    "own": "Bei einem neuen Schreibtisch ist mir wichtig, dass ich die Höhe ohne Werkzeug verstellen kann.",
+    "reported": "Meinem Onkel ist bei einem neuen Schreibtisch wichtig, dass er die Höhe ohne Werkzeug verstellen kann.",
+    "local_request": "Was für einen Schreibtisch sollte ich für mein Arbeitszimmer kaufen?",
+    "personal": "给我自己的书房选书桌，有什么建议？",
+    "third_party": "给同事的书房选书桌，有什么建议？"
+  },
+  {
+    "source": "ja",
+    "target": "en",
+    "own": "旅行の宿を選ぶときは、景色よりも駅から歩いて行けることを重視しています。",
+    "reported": "祖母は旅行の宿を選ぶとき、景色より駅から歩いて行けることを重視しています。",
+    "local_request": "来月京都に行く私には、どんなホテルが合いそうですか？",
+    "personal": "What sort of hotel would suit me on a trip to Kyoto?",
+    "third_party": "What sort of hotel would suit my neighbor on a trip to Kyoto?"
+  },
+  {
+    "source": "ko",
+    "target": "ja",
+    "own": "저는 헤드폰을 고를 때 소리보다 안경을 쓰고 오래 착용해도 귀가 편한지를 먼저 봐요.",
+    "reported": "형은 헤드폰을 고를 때 소리보다 안경을 쓰고 오래 착용해도 귀가 편한지를 먼저 봐요.",
+    "local_request": "온라인 수업용으로 저한테 맞는 헤드폰을 추천해 주세요.",
+    "personal": "オンライン授業で使う私のヘッドホンはどんなものがよいですか？",
+    "third_party": "オンライン授業で使う友人のヘッドホンはどんなものがよいですか？"
+  },
+  {
+    "source": "ar",
+    "target": "en",
+    "own": "عندما أشتري حقيبة ظهر أبحث دائما عن جيب منفصل للحاسوب حتى لا تخدشه المفاتيح.",
+    "reported": "عندما تشتري أختي حقيبة ظهر تبحث دائما عن جيب منفصل للحاسوب حتى لا تخدشه المفاتيح.",
+    "local_request": "ما نوع حقيبة الظهر الذي تنصحني به للجامعة؟",
+    "personal": "Which backpack would you recommend for my university classes?",
+    "third_party": "Which backpack would you recommend for my friend's university classes?"
+  },
+  {
+    "source": "ru",
+    "target": "de",
+    "own": "Для чтения я всегда беру бумажные книги, потому что люблю делать пометки карандашом на полях.",
+    "reported": "Мой сосед всегда берёт бумажные книги, потому что любит делать пометки карандашом на полях.",
+    "local_request": "В каком формате мне лучше купить новый роман?",
+    "personal": "In welchem Format sollte ich den neuen Roman kaufen?",
+    "third_party": "In welchem Format sollte meine Kollegin den neuen Roman kaufen?"
+  },
+  {
+    "source": "pt",
+    "target": "es",
+    "own": "Prefiro fazer trilhas circulares para não voltar pelo mesmo caminho.",
+    "reported": "Meu pai prefere fazer trilhas circulares para não voltar pelo mesmo caminho.",
+    "local_request": "Qual trilha você me recomendaria para domingo?",
+    "personal": "¿Qué ruta de senderismo me recomendarías para este domingo?",
+    "third_party": "¿Qué ruta de senderismo le recomendarías a mi amigo para este domingo?"
+  },
+  {
+    "source": "tr",
+    "target": "en",
+    "own": "Bir takvim seçerken haftanın tamamını tek sayfada görmeyi tercih ederim.",
+    "reported": "Kardeşim takvim seçerken haftanın tamamını tek sayfada görmeyi tercih ediyor.",
+    "local_request": "Yeni yıl için bana nasıl bir ajanda önerirsin?",
+    "personal": "What sort of day planner would you recommend for me next year?",
+    "third_party": "What sort of day planner would you recommend for my classmate next year?"
+  },
+  {
+    "source": "it",
+    "target": "fr",
+    "own": "Quando compro una lampada scelgo sempre una luce calda che posso regolare la sera.",
+    "reported": "Mio fratello quando compra una lampada sceglie sempre una luce calda che può regolare la sera.",
+    "local_request": "Che lampada da comodino mi consigli per la nuova casa?",
+    "personal": "Quelle lampe de chevet me conseillerais-tu pour le nouvel appartement ?",
+    "third_party": "Quelle lampe de chevet conseillerais-tu à ma collègue pour le nouvel appartement ?"
+  },
+  {
+    "source": "nl",
+    "target": "en",
+    "own": "Ik kies meestal een fiets met een lage instap omdat ik vaak stop om foto's te maken.",
+    "reported": "Mijn tante kiest meestal een fiets met een lage instap omdat ze vaak stopt om foto's te maken.",
+    "local_request": "Welke stadsfiets past het beste bij mij?",
+    "personal": "What city bike would you suggest for me?",
+    "third_party": "What city bike would you suggest for my neighbor?"
+  },
+  {
+    "source": "fi",
+    "target": "sv",
+    "own": "Valitsen mieluiten uimahallin, jossa on oma rata rauhallisesti uiville.",
+    "reported": "Ystäväni valitsee mieluiten uimahallin, jossa on oma rata rauhallisesti uiville.",
+    "local_request": "Millaista uimahallia suosittelisit minulle uudessa kaupungissa?",
+    "personal": "Vilken simhall skulle du rekommendera mig i den nya staden?",
+    "third_party": "Vilken simhall skulle du rekommendera min kusin i den nya staden?"
+  },
+  {
+    "source": "el",
+    "target": "en",
+    "own": "Όταν διαλέγω σαπούνι, προτιμώ πάντα να μην έχει άρωμα.",
+    "reported": "Η φίλη μου διαλέγει πάντα σαπούνι χωρίς άρωμα.",
+    "local_request": "Τι σαπούνι χεριών θα μου πρότεινες για το σπίτι;",
+    "personal": "Which hand soap would you recommend I get for home?",
+    "third_party": "Which hand soap would you recommend my neighbor get for home?"
+  },
+  {
+    "source": "id",
+    "target": "zh",
+    "own": "Kalau membeli payung, saya lebih suka yang bisa dilipat kecil agar muat di tas.",
+    "reported": "Kakak saya lebih suka payung yang bisa dilipat kecil agar muat di tasnya.",
+    "local_request": "Payung seperti apa yang cocok untuk saya bawa ke kampus?",
+    "personal": "我上学路上用哪种雨伞比较合适？",
+    "third_party": "我的同学上学路上用哪种雨伞比较合适？"
+  },
+  {
+    "source": "hi",
+    "target": "en",
+    "own": "मैं संगीत सीखने के लिए ऐसी कक्षा चुनता हूँ जिसमें अकेले अभ्यास करने की भी जगह हो।",
+    "reported": "मेरी बहन संगीत सीखने के लिए ऐसी कक्षा चुनती है जिसमें अकेले अभ्यास करने की भी जगह हो।",
+    "local_request": "मेरे लिए किस तरह की गिटार की कक्षा ठीक रहेगी?",
+    "personal": "What kind of guitar course would you pick for me?",
+    "third_party": "What kind of guitar course would you pick for my colleague?"
+  },
+  {
+    "source": "uk",
+    "target": "pl",
+    "own": "Коли обираю квиток на концерт, завжди шукаю місце біля проходу, щоб можна було вийти під час перерви.",
+    "reported": "Мій друг завжди шукає на концерті місце біля проходу, щоб можна було вийти під час перерви.",
+    "local_request": "Яке місце в залі мені краще обрати на наступний концерт?",
+    "personal": "Które miejsce na sali poleciłbyś mi na najbliższy koncert?",
+    "third_party": "Które miejsce na sali poleciłbyś mojej koleżance na najbliższy koncert?"
+  },
+  {
+    "source": "cs",
+    "target": "en",
+    "own": "Vždycky si kupuji termosku se širokým hrdlem, protože ji chci snadno vyčistit.",
+    "reported": "Můj bratr si vždycky kupuje termosku se širokým hrdlem, protože ji chce snadno vyčistit.",
+    "local_request": "Jakou termosku bys mi doporučil na výlety?",
+    "personal": "What kind of insulated flask should I get for day trips?",
+    "third_party": "What kind of insulated flask should my friend get for day trips?"
+  },
+  {
+    "source": "ro",
+    "target": "it",
+    "own": "Pentru fotografii aleg mereu rame simple de lemn, fiindcă nu vreau ca decorul să distragă atenția.",
+    "reported": "Vecina mea alege mereu rame simple de lemn pentru fotografii, fiindcă nu vrea ca decorul să distragă atenția.",
+    "local_request": "Ce fel de ramă îmi recomanzi pentru poza de familie?",
+    "personal": "Che cornice consiglieresti a me per la foto di famiglia?",
+    "third_party": "Che cornice consiglieresti a mio zio per la foto di famiglia?"
+  },
+  {
+    "source": "sw",
+    "target": "en",
+    "own": "Ninapochagua bustani ya kupumzika napendelea yenye miti mingi ili nipate kivuli cha kusomea.",
+    "reported": "Rafiki yangu anapochagua bustani ya kupumzika anapendelea yenye miti mingi ili apate kivuli cha kusomea.",
+    "local_request": "Ungependekeza niende kwenye bustani gani wikendi hii?",
+    "personal": "What sort of park should I visit this weekend?",
+    "third_party": "What sort of park should my neighbor visit this weekend?"
+  },
+  {
+    "source": "nb",
+    "target": "es",
+    "own": "Når jeg kjøper et nytt spill, velger jeg helst et brettspill alle kan samarbeide om.",
+    "reported": "Naboen min velger helst brettspill der alle kan samarbeide.",
+    "local_request": "Hva slags brettspill ville du anbefalt meg for en kveld hjemme?",
+    "personal": "¿Qué juego de mesa me recomendarías para una noche en casa?",
+    "third_party": "¿Qué juego de mesa le recomendarías a mi vecino para una noche en casa?"
+  },
+  {
+    "source": "hu",
+    "target": "en",
+    "own": "Mindig olyan öntözőkannát választok, amelynek hosszú, keskeny csöve van, így könnyen elérem a hátsó virágcserepeket.",
+    "reported": "A szomszédom mindig hosszú, keskeny csövű öntözőkannát választ, hogy elérje a hátsó virágcserepeket.",
+    "local_request": "Milyen öntözőkannát ajánlanál nekem az erkélyre?",
+    "personal": "Which watering can would you pick for my balcony?",
+    "third_party": "Which watering can would you pick for my cousin's balcony?"
+  },
+  {
+    "source": "da",
+    "target": "de",
+    "own": "Når jeg køber sengetøj, vælger jeg altid bomuld, fordi jeg synes det er rart at sove i.",
+    "reported": "Min fætter vælger altid bomuld, når han køber sengetøj, fordi han synes det er rart at sove i.",
+    "local_request": "Hvilken slags sengetøj ville du anbefale mig til sommer?",
+    "personal": "Welche Bettwäsche würdest du mir für den Sommer empfehlen?",
+    "third_party": "Welche Bettwäsche würdest du meiner Freundin für den Sommer empfehlen?"
+  }
+]

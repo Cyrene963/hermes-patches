@@ -38,7 +38,7 @@ TRANSFER = {
 }
 
 
-def dataset(path, *, transfer=False):
+def records(path):
     if (
         path.stat().st_size != 169459
         or hashlib.sha256(path.read_bytes()).hexdigest() != SHA256
@@ -59,6 +59,11 @@ def dataset(path, *, transfer=False):
             "WHERE preference_type='explicit_preference' ORDER BY topic,preference,question",
             [str(path.resolve(strict=True))],
         ).fetchall()
+    return rows
+
+
+def dataset(path, *, transfer=False):
+    rows = records(path)
     topics = TRANSFER if transfer else TOPICS
     groups = {k: [(p, q) for t, p, q in rows if k == t] for k in topics}
     assert {k: len(v) for k, v in groups.items()} == topics
