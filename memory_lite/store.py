@@ -234,7 +234,13 @@ class Store(Usage, Retrieval, sharing.Publisher):
             # SQLite's INSERT OR REPLACE fires delete triggers only in this mode.
             db.execute("PRAGMA recursive_triggers=ON")
             if not self._opened:
-                db.executescript("BEGIN IMMEDIATE;\n" + SCHEMA + "\nCOMMIT;")
+                known = db.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='archive_excerpts'"
+                ).fetchone()
+                db.executescript("BEGIN IMMEDIATE;\n" + SCHEMA)
+                if not known:
+                    archive.backfill_excerpts(db)
+                db.commit()
                 self._opened = True
             with db:
                 if write:

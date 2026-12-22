@@ -426,3 +426,92 @@ def test_read_only_shortlist_fetches_a_bounded_number_of_excerpts(docs, monkeypa
         generation = db.execute("SELECT generation FROM preferences").fetchone()[0]
     hits = library.search(s, "Cada nota describe el parque", generation)
     assert hits and max(requests) <= 8
+
+
+@pytest.mark.parametrize("scope", ["a1", "d1"])
+def test_owner_excerpt_is_one_source_even_with_longer_original(docs, scope):
+    from memory_lite import decisions
+
+    s, p = docs
+    quote = "La llave está en la cesta de mimbre."
+    full = quote + " Hay una cesta más pequeña debajo de la mesa."
+    with s.connect(write=True) as db:
+        assert (
+            decisions.propose(
+                db, decisions.Statement("fact", quote.upper(), decisions.today())
+            )
+            == "p1"
+        )
+    assert load(s, p, data(quote, original=full)) == (1, 1, 0)
+    assert "p1" not in manage_notes(s, "pending")
+    assert s.archive_entry(text=quote.upper()) is None
+    assert full in manage_notes(s, "source d1")
+    assert archive.index(s) == 1
+    plan = s.plan("Where did I put the key?")
+    assert s.context(plan).count(quote) == 1
+    assert "撤回" in manage_notes(s, "forget " + scope)
+    assert not s.context(plan)
+    assert s.archive_entry(text=quote) is None
+    with pytest.raises(ValueError, match="撤回"):
+        load(s, p, data(quote, original=quote + " More detail."), label="copy")
+    with s.connect() as db:
+        assert not db.execute("SELECT 1 FROM archive_excerpts").fetchone()
+        assert db.execute("SELECT count(*) FROM archive_withdrawals").fetchone()[0] == 2
+        assert db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+
+
+def test_withdrawn_quote_cannot_return_in_longer_source(docs):
+    s, p = docs
+    assert s.archive_entry(text=NOTE) == 1
+    manage_notes(s, "forget d1")
+    assert load(
+        s, p, data(NOTE, original=NOTE + " 补了一段原文。"), data(OTHER, 2)
+    ) == (2, 1, 1)
+    assert "未找到" in manage_notes(s, "grep 围裙的备用扣子")
+    assert OTHER in manage_notes(s, "source d2")
+
+
+def test_authorized_excerpt_cannot_change_speaker_via_a_different_tail(docs):
+    s, p = docs
+    assert load(
+        s,
+        p,
+        data(OTHER, 1, "other", OTHER + " First file."),
+        data(OTHER, 2, "owner", OTHER + " Second file."),
+        data(NOTE, 3),
+    ) == (1, 2, 1)
+    assert archive.index(s) == 2
+    assert OTHER not in (s.context(s.plan("打印纸在哪儿？")) or "")
+    assert OTHER in manage_notes(s, "grep other 上课用的打印纸")
+    assert "未找到" in manage_notes(s, "grep 上课用的打印纸")
+
+
+def test_aborted_snapshot_cannot_reserve_a_quotation(docs):
+    s, p = docs
+    dump(p, data(NOTE, original=NOTE + " First."))
+    receipt, _ = loader.read(p, "snapshot")
+    dump(p, data(NOTE, original=NOTE + " Second."))
+    with pytest.raises(ValueError, match="回滚"):
+        loader.apply(s, p, "snapshot", receipt)
+    assert s.archive_entry(text=NOTE) == 1
+    assert "撤回" in manage_notes(s, "forget d1")
+
+
+def test_first_open_backfills_existing_excerpts_without_changing_document_ids(docs):
+    s, p = docs
+    full = NOTE + " 一段与召回无关的原文。"
+    assert load(s, p, data(NOTE, original=full)) == (1, 1, 0)
+    assert archive.index(s) == 1
+    with s.connect(write=True) as db:
+        db.execute("DROP TRIGGER withdraw_excerpt")
+        db.execute("DROP TABLE archive_excerpts")
+        stamp = db.execute("SELECT stamp FROM archive_state").fetchone()[0]
+    reopened = Store(s.path.parents[2], encoder=Encoder())
+    assert reopened.archive_entry(text=NOTE) is None
+    with reopened.connect() as db:
+        assert db.execute("SELECT id FROM archive_excerpts").fetchone()[0] == 1
+        assert db.execute("SELECT stamp FROM archive_state").fetchone()[0] == stamp
+        assert db.execute("SELECT count(*) FROM archive_vectors").fetchone()[0] == 1
+    assert full in manage_notes(reopened, "source d1")
+    manage_notes(reopened, "forget d1")
+    assert reopened.archive_entry(text=NOTE) is None

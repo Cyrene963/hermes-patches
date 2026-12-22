@@ -105,7 +105,7 @@ def read(path, label, *, speaker="unknown", on_item=None):
                 "JSONL 逐条指定作者，普通文本请指定一种来源角色",
             )
         )
-    digest = hashlib.sha256(f"archive-v2\0{label}\0{speaker}\0{is_json}\0".encode())
+    digest = hashlib.sha256(f"archive-v3\0{label}\0{speaker}\0{is_json}\0".encode())
     seen = set()
     counts = dict.fromkeys(archive.ROLES, 0)
     total = n = 0
@@ -231,8 +231,8 @@ def main():
         print(tx("Preview only. Nothing saved.", "只预览，未写入。"), counts)
         print(
             tx(
-                "Check authorship and permissions. Excerpts may be sent to the model. Originals stay local.",
-                "请核对作者与授权。摘录可能发给回答模型，原件保存在本机。",
+                "Check authorship and permissions. Excerpts may be sent to the model. Originals stay local. Repeated or withdrawn originals and excerpts are skipped. Choose a distinct quote for each source.",
+                "请核对作者与授权。摘录可能发给回答模型，原件保存在本机。原文或摘录重复或曾被撤回时会跳过整条。请为不同资料选取可区分的摘录。",
             )
         )
         print(tx("To approve this snapshot use --apply", "确认后使用 --apply"), receipt)

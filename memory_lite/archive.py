@@ -68,6 +68,13 @@ CREATE TABLE IF NOT EXISTS archive_vectors(
 CREATE INDEX IF NOT EXISTS document_access ON documents(speaker,id,fingerprint);
 CREATE INDEX IF NOT EXISTS archive_engines ON archive_vectors(engine,id);
 CREATE TABLE IF NOT EXISTS archive_withdrawals(fingerprint BLOB PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS archive_excerpts(id INTEGER PRIMARY KEY, fingerprint BLOB NOT NULL);
+CREATE INDEX IF NOT EXISTS excerpt_fingerprint ON archive_excerpts(fingerprint);
+CREATE TRIGGER IF NOT EXISTS withdraw_excerpt AFTER DELETE ON documents
+ BEGIN
+    INSERT OR IGNORE INTO archive_withdrawals SELECT fingerprint FROM archive_excerpts WHERE id=old.id;
+    DELETE FROM archive_excerpts WHERE id=old.id;
+ END;
 CREATE TABLE IF NOT EXISTS archive_state(id INTEGER PRIMARY KEY CHECK(id=1), stamp TEXT NOT NULL);
 INSERT OR IGNORE INTO archive_state VALUES(1,hex(randomblob(16)));
 CREATE TRIGGER IF NOT EXISTS remove_collection AFTER DELETE ON collections
@@ -186,12 +193,39 @@ def collection(db, name, receipt):
     ).lastrowid
 
 
+def backfill_excerpts(db):
+    """One-time upgrade for early archive databases. Keep every existing ID."""
+    rows = db.execute(
+        "SELECT id,excerpt,fingerprint FROM documents WHERE original!=excerpt"
+    )
+    for key, quote, original in rows:
+        digest = fingerprint(quote)
+        if digest != original:
+            db.execute(
+                "INSERT OR IGNORE INTO archive_excerpts VALUES(?,?)", (key, digest)
+            )
+    discard_recorded(db)
+
+
+def _seen(db, digest):
+    # One identity across manual quotes, approved excerpts and whole sources.
+    # All branches use an index. Never scan raw documents during a normal save.
+    return (
+        db.execute(
+            """SELECT 1 FROM documents WHERE fingerprint=?1
+           UNION ALL SELECT 1 FROM archive_excerpts WHERE fingerprint=?1
+           UNION ALL SELECT 1 FROM archive_withdrawals WHERE fingerprint=?1 LIMIT 1""",
+            (digest,),
+        ).fetchone()
+        is not None
+    )
+
+
 def append(db, source, doc):
     doc.validate()
     basis = doc.fingerprint()
-    if db.execute(
-        "SELECT 1 FROM archive_withdrawals WHERE fingerprint=?", (basis,)
-    ).fetchone():
+    excerpt = basis if doc.excerpt == doc.original else fingerprint(doc.excerpt)
+    if _seen(db, basis) or (excerpt != basis and _seen(db, excerpt)):
         return None
     row = db.execute(
         """
@@ -202,6 +236,8 @@ def append(db, source, doc):
     if not row.rowcount:
         return None
     key = row.lastrowid
+    if excerpt != basis:
+        db.execute("INSERT INTO archive_excerpts VALUES(?,?)", (key, excerpt))
     db.execute(
         "INSERT INTO archive_terms(rowid,terms) VALUES(?,?)",
         (key, terms(doc.excerpt)),
@@ -227,15 +263,7 @@ def remember(db, doc):
 
 
 def seen(db, original):
-    basis = fingerprint(original)
-    return (
-        db.execute(
-            """SELECT 1 FROM documents WHERE fingerprint=?
-           UNION ALL SELECT 1 FROM archive_withdrawals WHERE fingerprint=? LIMIT 1""",
-            (basis, basis),
-        ).fetchone()
-        is not None
-    )
+    return _seen(db, fingerprint(original))
 
 
 def spoken(text, day):
