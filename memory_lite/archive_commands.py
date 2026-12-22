@@ -9,7 +9,7 @@ from .i18n import text as tx
 
 EN_HELP = (
     "/memo deep [off|read|on|auto] [daily limit]\n"
-    "/memo save text · /memo archive [page] · /memo cases [page]\n"
+    "/memo save text · /memo archive [page] · /memo cases [page]\n/memo cases help · record a choice and its outcome\n"
     "/memo search [other|unknown] query · /memo grep phrase\n"
     "/memo source dID [page] · /memo forget dID or aID\n"
     "/memo accept pID or /memo reject pID"
@@ -17,7 +17,7 @@ EN_HELP = (
 NAMES = {"deep", "archive", "save", "source", "cases", "grep", "search"}
 HELP = (
     "/memo deep [off|read|on|auto] [每日上限]\n"
-    "/memo save 原话 · /memo archive [页码] · /memo cases [页码]\n"
+    "/memo save 原话 · /memo archive [页码] · /memo cases [页码]\n/memo cases help · 记录选择、结果和反例\n"
     "/memo search [other|unknown] 问题 · /memo grep 原文\n"
     "/memo source d编号 [页码] · /memo forget d编号 或 a编号\n"
     "/memo accept p编号 或 /memo reject p编号"
@@ -178,6 +178,60 @@ def _list(db, name, page):
     return "\n".join(lines) or tx("No records on this page.", "本页没有记录。")
 
 
+def _cases_help():
+    return tx(
+        "/memo cases choice|criterion|advice|episode|fact text\n"
+        "/memo cases outcome dID text · link a result to a choice\n"
+        "/memo cases counterexample dID text · link an exception to a choice or criterion\n"
+        "/memo cases correction dID text · review before replacing a record\n"
+        "Use the actual source ID. One quotation, recorded today (UTC).",
+        "/memo cases choice 选择原话 · criterion 判断标准 · advice 给他人的建议\n"
+        "/memo cases episode 经历 · fact 事实\n"
+        "/memo cases outcome d编号 这次选择的结果\n"
+        "/memo cases counterexample d编号 选择或标准的反例\n"
+        "/memo cases correction d编号 更正原话，核对后生效\n"
+        "一次一条，以 UTC 今天为准。编号见 /memo cases 或 /memo source。",
+    )
+
+
+def _case(store, text, parts, positive):
+    # Only an explicit command supplies a role. Do not classify the words
+    # or infer a parent from the last conversation or the nearest record.
+    kind = parts[1]
+    if kind not in decisions.KINDS or len(parts) < 3 or not archive.displayable(text):
+        return _cases_help()
+    linked = kind in decisions.PARENTS or kind == "correction"
+    parent = None
+    if linked:
+        if len(parts) < 4 or not parts[2].startswith("d"):
+            return _cases_help()
+        parent = positive(parts[2][1:])
+    elif re.fullmatch(r"[adp][0-9]+", parts[2]):
+        return _cases_help()
+    quote = text.split(maxsplit=3 if linked else 2)[-1]
+    entry = decisions.Statement(kind, quote, decisions.today(), parent)
+    saved = store.archive_entry(case=entry)
+    if not saved:
+        return tx(
+            "Case not saved. Check for duplicates, withdrawals, an inactive or incompatible parent, or a full review queue.",
+            "未保存。请检查是否重复、曾撤回、关联类型或状态不符，或待核对队列已满。",
+        )
+    if isinstance(saved, str):
+        return (
+            tx(
+                f"Correction for d{parent} pending. Check /memo source d{parent} and /memo pending.\n",
+                f"d{parent} 的更正尚未生效。先用 /memo source d{parent} 和 /memo pending 核对。\n",
+            )
+            + f"/memo accept {saved} · /memo reject {saved}"
+        )
+    label = ui_label(kind)
+    link = f" → d{parent}" if parent else ""
+    return (
+        tx(f"{label} saved as d{saved}{link}.", f"{label}已存为 d{saved}{link}。")
+        + f" /memo source d{saved}"
+    )
+
+
 def handle(store, text, parts, positive):
     name = parts[0]
     reference = len(parts) == 2 and re.fullmatch(r"[adp][0-9]+", parts[1])
@@ -197,6 +251,10 @@ def handle(store, text, parts, positive):
                 "相同内容已存在或曾被撤回。",
             )
         )
+    if name == "cases" and (
+        len(parts) > 2 or len(parts) == 2 and not parts[1].isdigit()
+    ):
+        return _case(store, text, parts, positive)
     if name in ("archive", "cases") and len(parts) <= 2:
         page = positive(parts[1]) if len(parts) == 2 else 1
         with store.connect() as db:

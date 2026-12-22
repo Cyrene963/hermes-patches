@@ -32,7 +32,7 @@ def example():
     ]
 
 
-def probe(root, encoder, *, typed):
+def probe(root, encoder, *, typed, manual=False):
     records = example()
     path = EXAMPLE
     if not typed:
@@ -44,9 +44,22 @@ def probe(root, encoder, *, typed):
     store = Store(
         root / ("typed" if typed else "plain"), encoder=encoder, language="en"
     )
-    receipt, _ = read(path, "sample")
-    assert apply(store, path, "sample", receipt) == (1, len(records), 0)
-    assert archive.index(store) == len(records)
+    if manual:
+        assert typed
+        ids = {}
+        for n, entry in enumerate(records, 1):
+            parent = f" d{ids[entry['link']]}" if "link" in entry else ""
+            command = f"cases {entry['kind']}{parent} {entry['excerpt']}"
+            assert f"saved as d{n}" in manage_notes(store, command)
+            ids[entry["locator"]] = n
+        with store.connect() as db:
+            assert db.execute("SELECT COUNT(*) FROM archive_vectors").fetchone()[
+                0
+            ] == len(records)
+    else:
+        receipt, _ = read(path, "sample")
+        assert apply(store, path, "sample", receipt) == (1, len(records), 0)
+        assert archive.index(store) == len(records)
     routes = TurnRoutes(store)
     replies = {}
     for i, (key, text) in enumerate(QUESTIONS, 1):
@@ -84,7 +97,11 @@ def main():
                 k: probe(Path(temp), model, typed=k == "typed")
                 for k in ("plain", "typed")
             }
-            print(json.dumps(result, indent=2))
+            # Use the official command handler without a dated source file.
+            # Compare the selected IDs and UTF-8 budgets, not the record dates.
+            manual = probe(Path(temp) / "commands", model, typed=True, manual=True)
+            assert manual == result["typed"]
+            print(json.dumps({**result, "commands_match_typed": True}, indent=2))
             assert any(r["documents"] for r in result["typed"].values()), (
                 "No linked records recalled"
             )

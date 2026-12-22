@@ -48,8 +48,9 @@ def archive_flow(drv, server, home, reply, *, encoder):
 
     def command(line, expected):
         before = len(server.requests)
+        previous = len(drv.visible(drv.user_id))
         drv.dm("/memo " + line)
-        reply(expected)
+        reply(expected, after=previous)
         assert len(server.requests) == before, "Management reached the provider"
 
     def ask(index, active):
@@ -85,6 +86,23 @@ def archive_flow(drv, server, home, reply, *, encoder):
     ask(2, True)
     command("forget d1", "Withdrawn from recall")
     ask(3, False)
+    command(
+        "cases choice Elegí la sala amplia a pesar del ruido.", "Choice saved as d2"
+    )
+    command("cases outcome d2 La grabación no se oía bien.", "Outcome saved as d3")
+    command(
+        "cases counterexample d2 小组讨论时，隔音比面积重要。",
+        "Counterexample saved as d4",
+    )
+    command("source d2", "Counterexample d4")
+    command(
+        "cases correction d3 La grabación no tenía sonido.", "Correction for d3 pending"
+    )
+    command("pending", "no tenía sonido")
+    command("accept p1", "Accepted d5")
+    command("source d5", "Revises d3")
+    command("forget d2", "Withdrawn from recall")
+    command("source d5", "No matching record")
     assert not drv.sends(drv.other_user_id) and not drv.sends(drv.group_chat_id)
     assert not server.invalid_requests()
     assert len(server.requests) == start + len(ARCHIVE_REPLIES)
@@ -94,6 +112,7 @@ def archive_flow(drv, server, home, reply, *, encoder):
     return {
         "additional_requests": len(ARCHIVE_REPLIES),
         "command_requests": 0,
+        "linked_decision_and_revision": True,
         "english_commands": True,
         "automatic_attachments": [int(semantic), 0, int(semantic), 0],
         "withdrawn": True,
@@ -185,8 +204,11 @@ def verify(
 
         wait_until(status, what, timeout=95)
 
-    def reply(text):
-        wait(lambda: any(text in item.text for item in drv.visible(drv.user_id)), text)
+    def reply(text, *, after=0):
+        wait(
+            lambda: any(text in item.text for item in drv.visible(drv.user_id)[after:]),
+            text,
+        )
 
     try:
         wait(drv.connected, "Telegram long polling")

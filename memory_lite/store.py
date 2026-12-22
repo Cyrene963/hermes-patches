@@ -343,11 +343,17 @@ class Store(Usage, Retrieval, sharing.Publisher):
             except (RuntimeError, sqlite3.Error, OSError, ValueError):
                 pass  # Keep the primary record and FTS. Maintenance can resume indexing.
 
-    def archive_entry(self, *, text=None, proposal=None, accept=False):
+    def archive_entry(self, *, text=None, proposal=None, accept=False, case=None):
         if self.member is not None:
             raise ValueError("仅限本人私有档案")
+        if sum(x is not None for x in (text, proposal, case)) != 1:
+            raise ValueError("需要本人的一段原话")
         with self.connect(write=True) as db:
-            if text is not None:
+            if case is not None:
+                # A manual entry is the owner's own assertion. Replacing an
+                # existing record still requires the separate review action.
+                key = decisions.record(db, case, approved=case.kind != "correction")
+            elif text is not None:
                 doc = archive.spoken(text, decisions.today())
                 key = (
                     None
