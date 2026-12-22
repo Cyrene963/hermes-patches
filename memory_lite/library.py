@@ -5,7 +5,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 
 from . import archive, decisions
-from .encoder import Unavailable
+from .encoder import LocalEncoder, Unavailable
 from .i18n import label as ui_label
 from .i18n import text as tx
 from .policy import DEEP_HITS
@@ -128,7 +128,9 @@ def unchanged(db, generation):
     return generation == db.execute("SELECT generation FROM preferences").fetchone()[0]
 
 
-def search(store, query, generation, *, role="owner", recent=True, thorough=True):
+def search(
+    store, query, generation, *, role="owner", recent=True, thorough=True, vector=None
+):
     """One short read per stage. An edit invalidates the entire candidate set."""
     if (
         store.member is not None
@@ -155,7 +157,14 @@ def search(store, query, generation, *, role="owner", recent=True, thorough=True
     model = store.encoder
     if model is not None and ready and hasattr(model, "nearest"):
         try:
-            dense = dict(model.nearest(store.path, stamp, role, query))
+            # LocalEncoder accepts the already verified vector of this exact
+            # stripped query. Custom backends keep their existing text API.
+            prompt = (
+                vector
+                if vector is not None and isinstance(model, LocalEncoder)
+                else query
+            )
+            dense = dict(model.nearest(store.path, stamp, role, prompt))
         except (Unavailable, sqlite3.Error, OSError, ValueError):
             model = None
     pool = _fuse(dense, lexical)

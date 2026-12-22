@@ -181,8 +181,16 @@ class Matrix:
             self.key = spec
         if not len(self.ids):
             return []
-        vec = base64.b64decode(model.vectors(["query: " + query])[0])
-        scores = self.values @ np.frombuffer(vec, dtype="<f4")
+        if isinstance(query, list):
+            # The parent has already checked the vector. Check again at the
+            # process boundary and restore the original float32 precision.
+            vec = np.asarray(query, dtype="<f4")
+            if vec.shape != (384,) or not 0.999 < vec @ vec < 1.001:
+                raise ValueError()
+        else:
+            raw = base64.b64decode(model.vectors(["query: " + query])[0])
+            vec = np.frombuffer(raw, dtype="<f4")
+        scores = self.values @ vec
         best = np.argsort(-scores, kind="stable")[:32]
         return [[int(self.ids[i]), float(scores[i])] for i in best]
 

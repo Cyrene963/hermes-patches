@@ -72,7 +72,9 @@ class Retrieval:
     def _rows(self, db):
         return [dict(r) for r in db.execute(ROWS + " LIMIT ?", (MAX_ROWS,))]
 
-    def _lookup(self, query, *, recent=(), training=False, has_history=False):
+    def _lookup(
+        self, query, *, recent=(), training=False, has_history=False, vector=None
+    ):
         text = normalize(query[:8192]) if isinstance(query, str) else ""
         intent = classify(text)
         with self.connect() as db:
@@ -135,6 +137,7 @@ class Retrieval:
                 excluded,
                 within,
                 children,
+                vector=vector,
             )
             if hint:
                 # On a broad trigger the reranker selects the relevant note.
@@ -253,7 +256,7 @@ class Retrieval:
                 self._check(plan), compact=True, draft=plan.draft, hint=plan.hint
             )[1]
 
-    def _preview_archive(self, query, plan):
+    def _preview_archive(self, query, plan, vector):
         """Reproduce the local read path without spending a review or saving data."""
         if self.member is not None or not reflection.safe(query):
             return None
@@ -273,10 +276,12 @@ class Retrieval:
                 "No local encoder. Use /memo search for text search.",
                 "未安装本机语义模型，可用 /memo search 手动检索。",
             )
-        sources = library.search(self, query, plan.generation, thorough=False)
+        sources = library.search(
+            self, query, plan.generation, thorough=False, vector=vector
+        )
         if not sources:
             return None
-        local = reflection.local_view(self, plan, query, sources)
+        local = reflection.local_view(self, plan, query, sources, vector=vector)
         title = tx("Archive read preview", "档案只读预览")
         if local and local.mode == "consider":
             title += tx(" · Possible preference", " · 可能相关的偏好")
@@ -311,23 +316,24 @@ class Retrieval:
         details = library.explain(self, plan.generation, sources, selected)
         return title + "\n" + details if details else None
 
-    def _withhold(self, query):
+    def _screen(self, query):
         """Before any automatic lookup. Manual search and saving remain explicit."""
         if not isinstance(query, str):
-            return False
+            return signals.Screen()
         if PRIVATE_TURN.search(normalize(query[:8192])):
-            return True
+            return signals.Screen(withhold=True)
         if not signals.supported(self.encoder, query) or not reflection.safe(query):
-            return False
+            return signals.Screen()
         # Respect pause without sending the message even to the local worker.
         # Check again inside _lookup after inference, before reading any notes.
         with self.connect() as db:
             if decisions.controls(db).paused:
-                return True
-        return signals.declines(self.encoder, query)
+                return signals.Screen(withhold=True)
+        return signals.screen(self.encoder, query)
 
     def recall(self, query, history=(), *, why=False):
-        if why and self._withhold(query):
+        check = self._screen(query) if why else signals.Screen()
+        if check.withhold:
             return tx(
                 "Automatic memory skipped. Check /memo deep or use /memo search for a manual lookup.",
                 "本轮会跳过自动记忆。状态见 /memo deep，手动检索用 /memo search。",
@@ -338,7 +344,7 @@ class Retrieval:
                 wire = msg.get("api_content") or msg.get("content")
                 if isinstance(wire, str):
                     recent.append(wire)
-        plan = self._lookup(query, recent=recent)
+        plan = self._lookup(query, recent=recent, vector=check.vector)
         rows = self._check(plan)
         if why:
             notes = [
@@ -347,7 +353,7 @@ class Retrieval:
                 for r in rows
             ]
             if not rows or plan.preferences_only or plan.hint:
-                preview = self._preview_archive(query, plan)
+                preview = self._preview_archive(query, plan, check.vector)
                 if preview:
                     notes.append(preview)
             return "\n".join(notes) or None
@@ -356,12 +362,15 @@ class Retrieval:
         return render(rows)[1]
 
     def plan(self, query, *, has_history=False, previous=()):
-        if self._withhold(query):
+        check = self._screen(query)
+        if check.withhold:
             intent = classify(normalize(query[:8192]))
             return Plan(
                 -1, -1, draft=intent.compose or intent.outbound, language=self.language
             )
-        plan = self._lookup(query, training=True, has_history=has_history)
+        plan = self._lookup(
+            query, training=True, has_history=has_history, vector=check.vector
+        )
         if (
             self.member is not None
             or plan.generation < 0
@@ -369,7 +378,7 @@ class Retrieval:
             or plan.clarify
         ):
             return plan
-        insight = reflection.select(self, plan, query, previous)
+        insight = reflection.select(self, plan, query, previous, vector=check.vector)
         if isinstance(insight, decisions.Statement):
             return replace(plan, statement=insight, ids=(), evidence=(), hint=False)
         if insight and (insight.mode == "skip" or plan.draft and insight.passive):

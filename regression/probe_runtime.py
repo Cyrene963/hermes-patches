@@ -36,6 +36,14 @@ def growth(db):
         # All 22 records fit inside the 32-neighbor response.
         assert set(dict(hits())) == set(range(1, index + 1))
     reference, before = hits(), stamp()
+    # Reusing the first vector of a multi-utterance screen must not alter
+    # one score, even when the matrix is rebuilt between calls.
+    vector, another = enc.queries([q, "On which shelf did I leave the spare jars?"])
+    assert (
+        vector != another and enc.nearest(db.path, before, "owner", vector) == reference
+    )
+    assert not hits("other")
+    assert enc.nearest(db.path, before, "owner", vector) == reference
     assert hits("other") == [] and hits() == reference
 
     # Corrupt one checksum and one norm, keeping the second checksum valid.

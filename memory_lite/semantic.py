@@ -161,7 +161,9 @@ def _legacy_winners(pool, logits, text, scoped):
     return winners
 
 
-def search(store, rows, links, labels, query, excluded, within=(), children=()):
+def search(
+    store, rows, links, labels, query, excluded, within=(), children=(), *, vector=None
+):
     """Choose at most one semantic-only hint. Relatedness alone is insufficient."""
     if not store.encoder or not rows or not isinstance(query, str):
         return None
@@ -181,7 +183,7 @@ def search(store, rows, links, labels, query, excluded, within=(), children=()):
     try:
         vectors = index(store, candidates)
         prompt = query.strip()
-        q = store.encoder.query(prompt)
+        q = store.encoder.query(prompt) if vector is None else vector
         pool = []
         for r in candidates:
             if r["id"] not in vectors:

@@ -83,7 +83,7 @@ def _best(q, docs, considered, role):
     return key
 
 
-def match(store, generation, text, sources):
+def match(store, generation, text, sources, *, vector=None):
     """One owner item at most. The caller still checks links, dates and bytes."""
     enc = store.encoder
     if (
@@ -102,7 +102,7 @@ def match(store, generation, text, sources):
     if not considered or len(considered) > 8:
         return None
     try:
-        query = enc.query(text.strip())
+        query = enc.query(text.strip()) if vector is None else vector
         request, record = _roles()
         if not request.strength(query) >= MIN_REQUEST:
             return None

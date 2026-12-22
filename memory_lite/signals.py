@@ -9,6 +9,7 @@ import json
 import logging
 import math
 import unicodedata
+from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path
 
@@ -73,7 +74,15 @@ def supported(encoder, text):
     )
 
 
-def declines(encoder, text):
+@dataclass(frozen=True)
+class Screen:
+    """A single call frame owns the vector. Never put it in a Plan or history."""
+
+    withhold: bool = False
+    vector: tuple | None = field(default=None, repr=False)
+
+
+def screen(encoder, text):
     """Run only for eligible automatic turns. Refuse uncertain worker failures."""
     try:
         model = parameters()["decline"]
@@ -83,11 +92,11 @@ def declines(encoder, text):
             raise ValueError()
         for vector in vectors:
             score = dot(vector, model["weights"]) + model["intercept"]
-            if not math.isfinite(score):
+            if not math.isfinite(score) or not 0.999 < dot(vector, vector) < 1.001:
                 raise ValueError()
             if score >= MIN_DECLINE:
-                return True
-        return False
+                return Screen(withhold=True)
+        return Screen(vector=vectors[0])
     except (OSError, Unavailable, TypeError, ValueError, KeyError):
         LOG.warning("memory_lite: local check unavailable, skipped automatic memory")
-        return True
+        return Screen(withhold=True)

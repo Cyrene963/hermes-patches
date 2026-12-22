@@ -122,7 +122,9 @@ def test_check_precedes_legacy_learning_and_keeps_draft_guard(profile, monkeypat
     assert NOTE not in profile.context(plan)
 
 
-@pytest.mark.parametrize("bad", [[], [(float("nan"), *YES[1:])], [(0.0,)], [None]])
+@pytest.mark.parametrize(
+    "bad", [[], [(float("nan"), *YES[1:])], [(0.0,)], [(0.0,) * 384], [None]]
+)
 def test_invalid_signals_cannot_release_a_turn(profile, monkeypatch, bad):
     monkeypatch.setattr(profile.encoder, "queries", lambda lines: bad)
     assert profile.plan(ORDINARY).generation < 0
@@ -161,3 +163,45 @@ def test_query_batch_reuses_the_existing_worker_protocol(monkeypatch):
 
     monkeypatch.setattr(client, "_call", run)
     assert client.queries(["uno", "dos"]) == [NO, YES]
+
+
+def test_first_query_vector_is_ephemeral_and_does_not_cross_turns(profile, monkeypatch):
+    from memory_lite import reflection
+
+    seen = []
+
+    def select(store, plan, query, previous, *, vector):
+        seen.append((query, vector))
+
+    monkeypatch.setattr(reflection, "select", select)
+    for text in (ORDINARY, PRIVATE, "Hello. Which places do I like?"):
+        plan = profile.plan(text)
+        assert not hasattr(plan, "vector")
+    assert seen == [(ORDINARY, NO), ("Hello. Which places do I like?", NO)]
+    assert len(profile.encoder.calls) == 3
+    assert repr(NO) not in repr(signals.Screen(vector=NO))
+    assert signals.screen(profile.encoder, PRIVATE).vector is None
+
+
+def test_project_and_archive_receive_the_original_query_vector(profile, monkeypatch):
+    from memory_lite import library, semantic
+
+    calls = []
+
+    def notes(*args, vector=None, **kw):
+        calls.append(("notes", vector))
+
+    def sources(*args, vector=None, **kw):
+        calls.append(("sources", vector))
+        return []
+
+    monkeypatch.setattr(semantic, "search", notes)
+    monkeypatch.setattr(library, "search", sources)
+    for action in (
+        lambda: profile.plan(ORDINARY),
+        lambda: manage_notes(profile, "why " + ORDINARY),
+    ):
+        calls.clear()
+        action()
+        assert calls == [("notes", NO), ("sources", NO)]
+    assert profile.encoder.calls == [[ORDINARY], [ORDINARY]]

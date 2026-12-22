@@ -276,6 +276,7 @@ class LocalEncoder:
         return self._call("rank", docs, text)
 
     def nearest(self, path, stamp, speaker, text):
+        """Score with text or the verified query vector from this turn."""
         return self._call(
             "nearest", [str(path.resolve()), stamp, ENGINE, speaker], text
         )

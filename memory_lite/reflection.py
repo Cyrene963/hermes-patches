@@ -355,14 +355,14 @@ def direct_matches(sources, multilingual):
     )[:MAX_HITS]
 
 
-def local_view(store, plan, text, sources):
+def local_view(store, plan, text, sources, *, vector=None):
     """The automatic read path and the owner's preview make the same decision."""
     ids = direct_matches(sources, getattr(store.encoder, "multilingual", False))
     if ids:
         return View("candidate", ids)
     if plan.draft:
         return None
-    key = recommend.match(store, plan.generation, text, sources)
+    key = recommend.match(store, plan.generation, text, sources, vector=vector)
     return View("consider", (key,)) if key else None
 
 
@@ -388,7 +388,7 @@ def _assessment_sources(sources, multilingual, provisional=()):
     return primary[:2] + family + [s for s in primary[2:] if s not in family]
 
 
-def select(store, plan, text, previous):
+def select(store, plan, text, previous, *, vector=None):
     if not safe(text) or store.encoder is None:
         return None
     with store.connect() as db:
@@ -407,9 +407,14 @@ def select(store, plan, text, previous):
         ):
             return None
     sources = library.search(
-        store, text, plan.generation, recent=mode == "read", thorough=mode != "read"
+        store,
+        text,
+        plan.generation,
+        recent=mode == "read",
+        thorough=mode != "read",
+        vector=vector,
     )
-    local = local_view(store, plan, text, sources)
+    local = local_view(store, plan, text, sources, vector=vector)
     if mode == "read":
         return local
     provisional = local.ids if local and local.mode == "consider" else ()
