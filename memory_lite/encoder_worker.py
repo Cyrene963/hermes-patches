@@ -86,7 +86,27 @@ class Matrix:
     """Read one owner's numeric index. Never fetch original text or query history."""
 
     def __init__(self):
-        self.key = self.ids = self.values = None
+        self._reset()
+
+    def _reset(self):
+        self.key = self.ids = self.values = self._space = None
+
+    def _reserve(self, np, prior, count):
+        """Only the verified prefix is visible. Keep at most 1.51 MiB spare."""
+        needed = prior + count
+        if needed > 100_000:
+            raise ValueError()
+        if self._space is not None and len(self._space[0]) >= needed:
+            return self._space
+        # Copy the old prefix only on a growth boundary. The worker serializes
+        # reads. A speaker change or a non-append revision drops the whole buffer.
+        capacity = min(100_000, needed + min(1024, max(16, needed // 8)))
+        ids = np.empty(capacity, dtype=np.int64)
+        values = np.empty((capacity, 384), dtype="<f4")
+        if prior:
+            ids[:prior] = self.ids
+            values[:prior] = self.values
+        return ids, values
 
     def _read(self, np, path, stamp, engine, speaker, *, extend=False):
         if (
@@ -112,10 +132,9 @@ class Matrix:
                 "SELECT count(*) FROM documents WHERE speaker=? AND id>?",
                 (speaker, last),
             ).fetchone()[0]
-            if n + (len(self.ids) if extend else 0) > 100_000:
-                raise ValueError()
-            ids = np.empty(n, dtype=np.int64)
-            values = np.empty((n, 384), dtype="<f4")
+            prior = len(self.ids) if extend else 0
+            space = self._reserve(np, prior, n)
+            ids, values = (a[prior : prior + n] for a in space)
             rows = db.execute(
                 """SELECT d.id,v.vector,v.checksum,d.fingerprint
                    FROM documents d INDEXED BY document_access
@@ -145,13 +164,10 @@ class Matrix:
         keep = (norm > 0.999) & (norm < 1.001)
         ids = ids[:used]
         if not keep.all():
-            ids, values = ids[keep], values[keep]
-        if extend:
-            if not len(ids):
-                return True
-            ids = np.concatenate((self.ids, ids))
-            values = np.concatenate((self.values, values))
-        self.ids, self.values = ids, values
+            used = int(keep.sum())
+            ids[:used], values[:used] = ids[keep], values[keep]
+        self._space = space
+        self.ids, self.values = (a[: prior + used] for a in space)
         return True
 
     def nearest(self, model, query, spec):
@@ -159,7 +175,7 @@ class Matrix:
         if self.key != spec:
             extend = follows(self.key, spec)
             if not extend:
-                self.key = self.ids = self.values = None
+                self._reset()
             if not self._read(np, Path(spec[0]), *spec[1:], extend=extend):
                 return []
             self.key = spec

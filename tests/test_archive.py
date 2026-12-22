@@ -555,3 +555,31 @@ def test_quote_probe_uses_exact_request_order_and_detects_changed_evidence(monke
     with pytest.raises(AssertionError):
         probe.verify_quotes([("Q", None, "[Note]", "Q\n\n[Changed]")], None)
     assert captured == sent
+
+
+def test_matrix_storage_grows_only_when_its_verified_tail_is_full():
+    from memory_lite.encoder_worker import Matrix
+
+    # Stand in for the two allocations only. The offline runtime test
+    # additionally verifies the arrays using NumPy, E5 and the real worker.
+    class Allocator:
+        int64 = int
+
+        @staticmethod
+        def empty(shape, dtype):
+            return [None] * (shape[0] if isinstance(shape, tuple) else shape)
+
+    store = Matrix()
+    space = store._reserve(Allocator, 0, 71000)
+    assert len(space[0]) == len(space[1]) == 72024
+    store._space = space
+    store.ids, store.values = (x[:71000] for x in space)
+    store.ids[-1], store.values[-1] = 71000, "kept"
+    assert store._reserve(Allocator, 71000, 1024) is space
+    grown = store._reserve(Allocator, 71000, 1025)
+    assert grown is not space and grown[0][70999] == 71000 and grown[1][70999] == "kept"
+    store._reset()
+    assert store._space is store.ids is store.values is store.key is None
+    assert len(store._reserve(Allocator, 0, 99988)[0]) == 100000
+    with pytest.raises(ValueError):
+        store._reserve(Allocator, 0, 100001)

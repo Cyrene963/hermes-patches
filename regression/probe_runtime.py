@@ -15,6 +15,54 @@ def snapshot(store):
         return {r[0]: r[1] for r in db.execute("SELECT revision,vector FROM vectors")}
 
 
+def growth(db):
+    """Exercise spare capacity, a growth boundary, damaged rows and a cold refresh."""
+    from memory_lite import archive
+
+    enc = db.encoder
+    q = "Which workshop shelf has my tool box?"
+
+    def stamp():
+        with db.connect() as conn:
+            return conn.execute("SELECT stamp FROM archive_state").fetchone()[0]
+
+    def hits(role="owner", version=None):
+        return enc.nearest(db.path, version or stamp(), role, q)
+
+    for index in range(1, 23):
+        name = f"My tool box {index} is on workshop shelf {index}."
+        key = db.archive_entry(text=name)
+        assert key == index
+        # All 22 records fit inside the 32-neighbor response.
+        assert set(dict(hits())) == set(range(1, index + 1))
+    reference, before = hits(), stamp()
+    assert hits("other") == [] and hits() == reference
+
+    # Corrupt one checksum and one norm, keeping the second checksum valid.
+    with db.connect(write=True) as conn:
+        conn.execute("UPDATE archive_vectors SET checksum=X'FF' WHERE id=2")
+        fp = conn.execute("SELECT fingerprint FROM documents WHERE id=4").fetchone()[0]
+        blob = bytes(VECTOR.size)
+        conn.execute(
+            "UPDATE archive_vectors SET vector=?,checksum=? WHERE id=4",
+            (blob, archive.vector_checksum(4, fp, blob)),
+        )
+        archive.withdraw(conn, "d", 8)
+    filtered = hits()
+    assert set(dict(filtered)) == set(range(1, 23)) - {2, 4, 8}
+    assert hits(version=before) == []
+    assert hits() == filtered
+    assert db.archive_entry(text="My extra tool box is on the garden shelf.") == 23
+    extended = hits()
+    assert set(dict(extended)) == set(dict(filtered)) | {23}
+    assert hits("unknown") == [] and hits() == extended
+    return {
+        "writes": 23,
+        "corruption_and_withdrawal": True,
+        "reloaded_scores_equal": True,
+    }
+
+
 def verify(home, encoder, limit):
     db = Store(home, encoder=encoder)
     start = time.monotonic()
@@ -65,6 +113,7 @@ def verify(home, encoder, limit):
     assert "蓝色门" not in (db.recall(q) or "")
     assert personal["id"] not in snapshot(db)
     assert not db.recall("银杏项目的数据库是什么？")
+    archive_checks = growth(db)
     rss = Path(f"/proc/{encoder._child.pid}/status").read_text()
 
     def mib(key):
@@ -78,6 +127,7 @@ def verify(home, encoder, limit):
         )
 
     return {
+        "archive_growth": archive_checks,
         "rows": limit,
         "document_bytes": VECTOR.size,
         "vectors_equal": True,

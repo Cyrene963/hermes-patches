@@ -195,7 +195,62 @@ def check_append(store):
     }
 
 
-def build(folder, model, *, count=False, prompts=None):
+def growth_series(store):
+    """32 real E5 saves and immediate vector queries, on the synthetic archive only."""
+    import hashlib
+
+    from memory_lite.encoder_worker import follows
+
+    def spec(role="owner"):
+        with store.connect() as db:
+            version = db.execute("SELECT stamp FROM archive_state").fetchone()[0]
+        return (store.path, version, role)
+
+    def nearest(arg, text):
+        return store.encoder.nearest(*arg, text)
+
+    with store.connect() as db:
+        assert db.execute("SELECT count(*) FROM documents").fetchone()[0] == N
+    previous = spec()
+    assert nearest(previous, "Where did I store my tools?")
+    writes, searches, totals = [], [], []
+    ids = set()
+    trace = hashlib.sha256()
+    for i in range(32):
+        sentence = f"I put the drawing for model {i + 1} in folder {i + 31} on the workshop shelf."
+        started = time.perf_counter()
+        key = store.archive_entry(text=sentence)
+        saved = time.perf_counter()
+        now = spec()
+        hits = nearest(now, sentence)
+        end = time.perf_counter()
+        assert isinstance(key, int) and key > N and key not in ids
+        assert len(hits) == 32 and key in dict(hits)
+        assert follows(previous, now)
+        trace.update(json.dumps(hits, separators=(",", ":")).encode())
+        ids.add(key)
+        previous = now
+        writes.append((saved - started) * 1000)
+        searches.append((end - saved) * 1000)
+        totals.append((end - started) * 1000)
+    assert not ids.intersection(dict(nearest(spec("other"), sentence)))
+    assert nearest(spec(), sentence) == hits
+    with store.connect(write=True) as db:
+        for key in sorted(ids):
+            archive.withdraw(db, "d", key)
+    assert not ids.intersection(dict(nearest(spec(), sentence)))
+    return {
+        "queries": len(writes),
+        "save_ms": distribution(writes),
+        "nearest_ms": distribution(searches),
+        "combined_ms": distribution(totals),
+        "neighbor_trace": trace.hexdigest(),
+        "last_query_equal_after_reload": True,
+        "withdrawn": True,
+    }
+
+
+def build(folder, model, *, count=False, prompts=None, growth=False):
     data = folder / "source.jsonl"
     generate(data)
     store = Store(folder / "trial", encoder=model)
@@ -207,13 +262,16 @@ def build(folder, model, *, count=False, prompts=None):
     assert archive.index(store) == N
     end = time.perf_counter()
     model.close()
-    return {
+    result = {
         "preview_s": round(validated - start, 3),
         "ingest_s": round(indexed - validated, 3),
         "vector_s": round(end - indexed, 3),
         **measure(store, count=count, prompts=prompts),
         "append": check_append(store),
     }
+    if growth:
+        result["growth"] = growth_series(store)
+    return result
 
 
 if __name__ == "__main__":
@@ -224,6 +282,11 @@ if __name__ == "__main__":
     p.add_argument(
         "--count", action="store_true", help="Estimate context tokens with tiktoken"
     )
+    p.add_argument(
+        "--growth",
+        action="store_true",
+        help="Time 32 extra saves and immediate E5 searches",
+    )
     a = p.parse_args()
     if bool(a.server) != bool(a.model):
         p.error("Use --server and --model together for the offline answer check")
@@ -233,7 +296,9 @@ if __name__ == "__main__":
     model = LocalEncoder(a.encoder.resolve())
     try:
         with tempfile.TemporaryDirectory() as work:
-            output = build(Path(work), model, count=a.count, prompts=prompts)
+            output = build(
+                Path(work), model, count=a.count, prompts=prompts, growth=a.growth
+            )
     finally:
         model.close()
     output["worker_peak_kib"] = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
