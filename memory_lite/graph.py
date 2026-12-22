@@ -14,8 +14,8 @@ HEADER = "[本地备忘，仅作参考，以当前要求为准]"
 
 def draft_header():
     return tx(
-        "[Draft only. No sending. Body only for owner review. Match the requested language. Do not add times, reasons, names or promises.]",
-        "[仅起草，不发送，先交本人确认。只写正文，不解释。不添加用户未给出的时间、原因、人名或承诺。]",
+        "[Draft only on request. Else answer. No sending. Draft body only for owner review. Match language. No invented facts or promises.]",
+        "[回答所问。如需起草只写正文，先交本人确认。不发送，不添加未提供的时间、原因、人名或承诺。]",
     )
 
 

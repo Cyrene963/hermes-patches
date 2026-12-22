@@ -11,6 +11,7 @@ from pathlib import Path
 
 from memory_lite import archive, library
 from memory_lite.encoder import LocalEncoder
+from memory_lite.routing import TurnRoutes
 from memory_lite.store import Store
 from migration.import_archive import apply, read
 from regression.archive_fixtures import (
@@ -23,6 +24,7 @@ from regression.archive_fixtures import (
     item,
     raw,
 )
+from regression.probe_behavior import outgoing
 
 
 def generate(path):
@@ -98,7 +100,11 @@ def measure(db, *, count=False, prompts=None):
         ctx = db.context(plan) or ""
         elapsed = (time.perf_counter() - start) * 1000
         if prompts is not None:
-            prompts.append((q, key, ctx))
+            # Read the real request outside the measured interval. A guarded
+            # writing turn puts references before the question. Never move
+            # these records to the end when measuring a generator.
+            wire = outgoing(TurnRoutes(db), len(results), q)
+            prompts.append((q, key, ctx, wire))
         # The independent second query is outside the timing. It measures what
         # was in the candidate pool before any turn-level gating.
         raw_hits = library.search(db, q, generation)

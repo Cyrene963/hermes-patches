@@ -12,7 +12,7 @@ from memory_lite.commands import manage_notes
 from memory_lite.encoder import LocalEncoder
 from memory_lite.routing import SOL
 from memory_lite.store import Store
-from regression.loopback import checkout, fake_login, idle, sandbox
+from regression.loopback import checkout, fake_login, gateway_instance, idle, sandbox
 
 FACT = "我家工具都放在门后面的工具车里。"
 ASK = "我家那套工具放在哪儿了？"
@@ -61,7 +61,7 @@ def verify(binary, encoder, count=False):
             config.read_text().replace(
                 "model:\n", f"model:\n  base_url: {server.base_url}\n", 1
             )
-            + "\ngateway:\n  unmanaged_idle_exit_seconds: 5\n"
+            + "\ngateway:\n  unmanaged_idle_exit_seconds: 30\n"
         )
         (home / "plugin-data/memory_lite/encoder").symlink_to(
             encoder, target_is_directory=True
@@ -94,7 +94,13 @@ def verify(binary, encoder, count=False):
 
             tokenizer = tiktoken.get_encoding("o200k_base")
 
+        # Leave room for CLI startup and synchronous indexing on a slow CPU.
+        # Check that the *same* gateway sees a later approval and withdrawal.
+        # Replaying an accepted prompt after a disconnect would hide a failure.
+        gateway = None
+
         def ask(text, n):
+            nonlocal gateway
             start = len(server.requests)
 
             def isolated(path, directory):
@@ -105,6 +111,10 @@ def verify(binary, encoder, count=False):
 
             with patch.object(benchmark, "sandbox", isolated):
                 benchmark.invoke(binary, home, server.base_url, text)
+            instance = gateway_instance(home)
+            if gateway is None:
+                gateway = instance
+            assert gateway == instance, "Test gateway changed during decision checks"
             current = server.requests[start:]
             assert len(current) == n, (
                 len(current),
@@ -155,6 +165,7 @@ def verify(binary, encoder, count=False):
                 json.dumps(
                     {
                         "requests": calls,
+                        "same_gateway": True,
                         "whole_request_tokens_est": sizes or None,
                         "direct": True,
                         "proposal": True,

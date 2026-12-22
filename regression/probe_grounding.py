@@ -78,14 +78,18 @@ def verify_quotes(prompts, sock):
     from collections import Counter
 
     rows = []
-    for question, key, context in prompts:
-        text = question + ("\n\n" + context if context else "")
+    for question, key, context, text in prompts:
+        if context:
+            assert text in (question + "\n\n" + context, context + "\n\n" + question)
+        else:
+            assert text == question
         result = answer(sock, text, PROMPT, limit=96)
         rows.append(
             {
                 "question": question,
                 "gold": key,
                 "context": bool(context),
+                "context_first": bool(context and text.startswith(context + "\n\n")),
                 "status": grade(question, key, context, result),
             }
         )
