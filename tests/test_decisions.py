@@ -756,3 +756,45 @@ def test_source_lists_only_recent_link_identifiers(s):
     assert "Outcome d21" in brief and "Outcome d2 " not in brief
     assert brief.count("Outcome d") == 4 and "/memo cases" in brief
     assert "rehearsal" not in brief and len(brief) < 400
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "Which would I pick?",
+        "前回はどちらにしましたか？",
+        "ماذا اخترت؟",
+        "Ո՞րն ընտրեցի",
+        "ምን መረጥኩ፧",
+    ],
+)
+def test_review_omits_impossible_writes_without_a_language_list(s, message):
+    manage_notes(s, "deep auto")
+    assert not record(s, message, "choice")
+    (req,) = s.assessor.calls
+    assert req["instructions"] == reflection.READ
+    assert req["json_schema"] == reflection.schema(False)
+    assert json.loads(req["input"][0]["text"])["current"] == message
+    with pytest.raises(ValueError):
+        reflection.parse(s.assessor.data, [], message, learning=True)
+    assert not s.report()
+
+
+def test_review_does_not_turn_punctuation_into_an_intent_classifier(s):
+    manage_notes(s, "deep on")
+    query = "¿Podrías recordar mi última elección"
+    s.assessor.data = {"action": "unknown"}
+    s.plan(query)
+    assert s.assessor.calls[-1]["json_schema"] == reflection.schema(False)
+    request = "Tell me what I chose last time"
+    plan = s.plan(request)
+    assert plan.decision.mode == "unknown" and not plan.statement
+    assert s.assessor.calls[-1]["json_schema"] == reflection.schema(True)
+    assert (
+        record(
+            s, "Anche con lo spazio limitato, scelgo materiali resistenti.", "criterion"
+        )
+        == "p1"
+    )
+    assert s.assessor.calls[-1]["json_schema"] == reflection.schema(True)
+    assert len(s.assessor.calls) == 3

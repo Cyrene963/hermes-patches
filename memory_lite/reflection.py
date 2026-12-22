@@ -97,11 +97,16 @@ def packet(text, sources, *, previous=()):
     return json.dumps(payload, ensure_ascii=False, separators=(",", ":")), rows
 
 
+def _has_question_mark(text):
+    """A write restriction, never evidence of what the speaker wants."""
+    return any("QUESTION MARK" in unicodedata.name(c, "") for c in text)
+
+
 def _statement(obj, rows, text):
     kind, quote = obj.get("kind"), obj.get("quote")
     if kind not in decisions.KINDS or not isinstance(quote, str):
         raise ValueError()
-    if any("QUESTION MARK" in unicodedata.name(c, "") for c in text):
+    if _has_question_mark(text):
         raise ValueError()
     if quote not in text or quote.strip() != quote or len(quote) < 4:
         raise ValueError()
@@ -200,6 +205,8 @@ def schema(learning):
 
 
 def assess(client, text, sources, *, learning, previous=()):
+    # Do not pay to advertise a write operation the validator must reject.
+    learning = learning and not _has_question_mark(text)
     wire, rows = packet(text, sources, previous=previous)
     try:
         response = client.complete_structured(
