@@ -4,6 +4,7 @@ import logging
 import sqlite3
 from pathlib import Path
 
+from . import i18n
 from .access import Roster, bound
 from .commands import manage_notes
 from .compat import register_replay_fix
@@ -18,16 +19,31 @@ LOG = logging.getLogger(__name__)
 
 
 class Directory:
-    def __init__(self, home, roster, encoder=None, reviewer=None):
+    def __init__(
+        self, home, roster, encoder=None, reviewer=None, assessor=None, language="zh"
+    ):
         self.roster = roster
+        self.language = i18n.default_language(language)
         readers = {
             k: principal(v) for k, v in roster.members.items() if v != roster.owner
         }
-        owner = Store(home, readers=readers, encoder=encoder)
+        owner = Store(
+            home,
+            readers=readers,
+            encoder=encoder,
+            assessor=assessor,
+            language=self.language,
+        )
         self.local = TurnRoutes(owner, reviewer)
         self.members = {
             uid: TurnRoutes(
-                Store(home, member=principal(uid), publisher=owner, encoder=encoder)
+                Store(
+                    home,
+                    member=principal(uid),
+                    publisher=owner,
+                    encoder=encoder,
+                    language=self.language,
+                )
             )
             for uid in roster.members.values()
             if uid != roster.owner
@@ -67,7 +83,12 @@ class Directory:
             if routes:
                 routes.finish(platform=platform, session_id=session_id, turn_id=turn_id)
             if platform == "telegram" and (not routes or self.roster.team):
-                return {"action": "block", "message": "此会话未通过个人身份核对。"}
+                return {
+                    "action": "block",
+                    "message": "此会话未通过个人身份核对。"
+                    if self.language == "zh"
+                    else "Could not verify this private session.",
+                }
             return None
         routes.start(
             platform, session_id, turn_id, model, user_message, conversation_history
@@ -103,13 +124,21 @@ class Directory:
         return result
 
     def tool(self, tool_name, args, session_id="", turn_id="", **_):
+        # This hook may lack the sender. Never guess a notebook to read its locale.
+        with i18n.use(self.language):
+            return self._tool(tool_name, args, session_id, turn_id)
+
+    def _tool(self, tool_name, args, session_id, turn_id):
         if (self.roster.team and bound("PLATFORM") == "telegram") or any(
             r.restricted(session_id, turn_id, team=self.roster.team)
             for r in self.routes
         ):
             return {
                 "action": "block",
-                "message": "本轮只允许文字答复或草稿，未执行工具。",
+                "message": i18n.text(
+                    "Text or drafts only for this turn. Tool blocked.",
+                    "本轮只允许文字答复或草稿，未执行工具。",
+                ),
             }
         if tool_name in {"send_message", "send_email", "send_mail", "send_telegram"}:
             try:
@@ -119,10 +148,19 @@ class Directory:
                     ).fetchone():
                         return {
                             "action": "block",
-                            "message": "已设置发前确认，请交本人预览并手动发送。",
+                            "message": i18n.text(
+                                "Owner confirmation required. Show the draft for manual sending.",
+                                "已设置发前确认，请交本人预览并手动发送。",
+                            ),
                         }
             except DB_ERRORS:
-                return {"action": "block", "message": "无法核验发送偏好，已暂停。"}
+                return {
+                    "action": "block",
+                    "message": i18n.text(
+                        "Could not verify sending preferences. Sending blocked.",
+                        "无法核验发送偏好，已暂停。",
+                    ),
+                }
         return preflight(tool_name, args)
 
     def finish(self, platform="", session_id="", turn_id="", **kwargs):
@@ -162,13 +200,21 @@ class Directory:
     def memo(self, raw_args, platform="", source=None, session_id="", **_):
         routes = self.get(platform, source=source, session_id=session_id)
         if not routes:
-            return "仅限本地会话和已授权的本人私聊。"
+            return (
+                "仅限本地会话和已授权的本人私聊。"
+                if self.language == "zh"
+                else "Local sessions or verified direct messages only."
+            )
         try:
             return manage_notes(routes.store, raw_args)
         except ValueError as exc:
             return str(exc)
         except (OSError, sqlite3.Error, RuntimeError):
-            return "备忘库或检索暂不可用，操作未确认。"
+            return (
+                "备忘库或检索暂不可用，操作未确认。"
+                if self.language == "zh"
+                else "Memory unavailable. Operation unconfirmed."
+            )
 
 
 def register(ctx):
@@ -188,11 +234,16 @@ def register(ctx):
     if roster.team and not roster.owner:
         LOG.warning("memory_lite: invalid team roster, Telegram access disabled")
     reviewer = ctx.llm if ctx.get_config("semantic_review", False) is True else None
-    directory = Directory(home, roster, encoder, reviewer)
+    language = i18n.default_language(ctx.get_config("language", "auto"))
+    directory = Directory(
+        home, roster, encoder, reviewer, getattr(ctx, "llm", None), language
+    )
     ctx.register_command(
         "memo",
         handler=directory.memo,
-        description="管理个人记忆和共享图谱",
+        description="管理个人记忆和共享图谱"
+        if language == "zh"
+        else "Personal notes, archives, and sharing",
         args_hint="help | profile | work | find | why | pending | usage",
     )
     ctx.register_hook("pre_gateway_dispatch", roster.guard)

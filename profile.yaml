@@ -9,6 +9,13 @@ agent:
   max_turns: 24
 plugins:
   enabled: [memory_lite]
+  entries:
+    memory_lite:
+      llm:
+        allow_provider_override: true
+        allowed_providers: [openai-codex]
+        allow_model_override: true
+        allowed_models: [gpt-6.2-sol]
 security:
   allow_lazy_installs: false
 memory:

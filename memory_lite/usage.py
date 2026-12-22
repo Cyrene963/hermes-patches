@@ -1,10 +1,12 @@
 """Counters share a database with notes but never store prompts or identities."""
 
+from .policy import ASTRA, SOL
+
 
 class Usage:
     def meter(self, kind, model, usage):
         # Keep fixed dimensions only. Never persist prompts, session IDs or arbitrary labels.
-        model = model if model in ("gpt-6.2-sol", "gpt-6.3-astra") else "other"
+        model = model if model in (SOL, ASTRA) else "other"
         u = usage if isinstance(usage, dict) else {}
 
         def count(k):

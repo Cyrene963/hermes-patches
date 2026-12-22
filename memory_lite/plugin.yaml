@@ -1,6 +1,6 @@
 name: memory_lite
-version: 3.0.0
-description: "Private profiles, scoped graph sharing, offline semantic recall and per-turn routing."
+version: 3.1.0
+description: "Private archives, evidence review, scoped memory and per-turn routing."
 provides_hooks:
   - pre_gateway_dispatch
   - pre_llm_call

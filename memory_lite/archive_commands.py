@@ -1,0 +1,172 @@
+"""Owner-only management through the official /memo command. No auxiliary calls."""
+
+import json
+import re
+
+from . import archive, decisions, library
+from .i18n import label as ui_label
+from .i18n import text as tx
+
+EN_HELP = (
+    "/memo deep [off|read|on|auto] [daily limit]\n"
+    "/memo save text · /memo archive [page] · /memo cases [page]\n"
+    "/memo search [other|unknown] query · /memo grep phrase\n"
+    "/memo source dID [page] · /memo forget dID or aID\n"
+    "/memo accept pID or /memo reject pID"
+)
+NAMES = {"deep", "archive", "save", "source", "cases", "grep", "search"}
+HELP = (
+    "/memo deep [off|read|on|auto] [每日上限]\n"
+    "/memo save 原话 · /memo archive [页码] · /memo cases [页码]\n"
+    "/memo search [other|unknown] 问题 · /memo grep 原文\n"
+    "/memo source d编号 [页码] · /memo forget d编号 或 a编号\n"
+    "/memo accept p编号 或 /memo reject p编号"
+)
+
+
+def configuration(store, args, positive):
+    if len(args) > 2 or (args and args[0] not in {"off", "read", "on", "auto"}):
+        return tx(EN_HELP, HELP)
+    if args and args[0] not in {"read", "off"} and store.assessor is None:
+        return tx(
+            "No Hermes model interface. Manual saving and search remain available.",
+            "此环境没有接入 Hermes 的模型接口，档案仍可手动保存和检索。",
+        )
+    if args and args[0] != "off" and store.encoder is None:
+        return tx(
+            "Install the local encoder for deep memory. Manual saving and search remain available.",
+            "深度记忆需要本地语义模型。仍可手动保存和查档。",
+        )
+    with store.connect(write=bool(args)) as db:
+        mode, cap = decisions.settings(db)
+        if args:
+            mode = args[0]
+            if len(args) > 1:
+                cap = positive(args[1])
+                if cap > 100:
+                    raise ValueError("每日上限为 1 至 100 次")
+            db.execute("UPDATE depth SET mode=?,daily=? WHERE id=1", (mode, cap))
+            archive.invalidate(db)
+        used = decisions.usage(db)
+    return tx(
+        f"Deep memory {mode} · {used}/{cap} attempts today (UTC)\n"
+        "off runs manual search only. read sends strong matches to the main model. "
+        "on asks Sol to select quotes and suggest new records. auto also stores complete quotes. Corrections need approval.\n"
+        "on and auto replace automatic field extraction and may send this message and short excerpts to Sol for an additional request. "
+        "/memo auto off stops new learning.",
+        f"深度记忆 {mode} · 今日尝试 {used}/{cap} UTC\n"
+        "off 只手工查档。read 强匹配时只由主模型核对。on 查证并提出候选。auto 还可直接记入本人原话，更正须确认。\n"
+        "on 和 auto 取代本人库的自动字段提取，可能将本轮和少量摘录发给 Sol，产生额外用量。/memo auto off 可停止学习。",
+    )
+
+
+def proposals(store, page):
+    with store.connect() as db:
+        records = db.execute(
+            "SELECT id,candidate FROM proposals ORDER BY id DESC LIMIT 7 OFFSET ?",
+            ((page - 1) * 6,),
+        ).fetchall()
+    lines = []
+    for key, payload in records[:6]:
+        s = decisions.Statement(*json.loads(payload))
+        parent = f" → d{s.parent}" if s.parent else ""
+        lines.append(f"p{key} · {s.effective} · {ui_label(s.kind)}{parent} · {s.quote}")
+    if lines:
+        if len(records) > 6:
+            lines.append(f"/memo pending {page + 1}")
+        lines.append(
+            tx(
+                "/memo accept pID or /memo reject pID",
+                "/memo accept p编号 或 /memo reject p编号",
+            )
+        )
+    return lines
+
+
+def _list(db, name, page):
+    if name == "archive":
+        rows = db.execute(
+            """SELECT c.id,c.name,c.created,count(d.id) AS n
+               FROM collections c LEFT JOIN documents d ON d.collection=c.id
+               GROUP BY c.id ORDER BY c.id DESC LIMIT 7 OFFSET ?""",
+            ((page - 1) * 6,),
+        ).fetchall()
+        lines = [
+            f"a{r['id']} · {r['name']} · {r['created']} · {r['n']} "
+            + tx("records", "条")
+            for r in rows[:6]
+        ]
+    else:
+        rows = db.execute(
+            library.DETAIL
+            + " WHERE x.kind IS NOT NULL ORDER BY d.id DESC LIMIT 7 OFFSET ?",
+            ((page - 1) * 6,),
+        ).fetchall()
+        lines = [
+            f"d{r['id']} · {r['dated']} · {ui_label(r['kind'])}"
+            + (f" → d{r['parent']}" if r["parent"] else "")
+            + (tx(" · Superseded", " · 已失效") if not decisions.available(r) else "")
+            + " · "
+            + r["excerpt"]
+            for r in rows[:6]
+        ]
+    if len(rows) > 6:
+        lines.append(f"/memo {name} {page + 1}")
+    return "\n".join(lines) or tx("No records on this page.", "本页没有记录。")
+
+
+def handle(store, text, parts, positive):
+    name = parts[0]
+    reference = len(parts) == 2 and re.fullmatch(r"[adp][0-9]+", parts[1])
+    if name not in NAMES and not (name in ("forget", "accept", "reject") and reference):
+        return None
+    if store.member is not None:
+        return tx("This archive is private to the owner.", "仅限本人私有档案。")
+    if name == "deep":
+        return configuration(store, parts[1:], positive)
+    if name == "save" and len(parts) > 1:
+        key = store.archive_entry(text=text.split(maxsplit=1)[1])
+        return (
+            tx(f"Quote saved as d{key}.", f"原话已存为 d{key}。")
+            if key
+            else tx(
+                "Duplicate or previously withdrawn source.",
+                "相同内容已存在或曾被撤回。",
+            )
+        )
+    if name in ("archive", "cases") and len(parts) <= 2:
+        page = positive(parts[1]) if len(parts) == 2 else 1
+        with store.connect() as db:
+            return _list(db, name, page)
+    if name in ("accept", "reject") and parts[1].startswith("p"):
+        key = store.archive_entry(
+            proposal=positive(parts[1][1:]), accept=name == "accept"
+        )
+        if name == "reject":
+            return tx("Proposal rejected.", "已丢弃候选。")
+        return (
+            tx(f"Accepted d{key}.", f"已确认并保存 d{key}。")
+            if key
+            else tx(
+                "Skipped a changed, duplicated or withdrawn source.",
+                "来源已变更、重复或已撤回，未写入。",
+            )
+        )
+    if name == "forget" and parts[1][0] in ("d", "a"):
+        with store.connect(write=True) as db:
+            return archive.withdraw(db, parts[1][0], positive(parts[1][1:]))
+    if name == "source" and len(parts) in (2, 3) and parts[1].startswith("d"):
+        page = positive(parts[2]) if len(parts) == 3 else 1
+        with store.connect() as db:
+            return archive.describe(db, positive(parts[1][1:]), page)
+    if name in ("search", "grep") and len(parts) > 1:
+        other = len(parts) > 2 and parts[1] in ("other", "unknown", "owner")
+        role = parts[1] if other else "owner"
+        query = text.split(maxsplit=2 if other else 1)[-1]
+        if name == "grep":
+            with store.connect() as db:
+                result = library.grep(db, query, role)
+        else:
+            result = library.preview(store, query, why=True, role=role)
+        return result or tx("No matching record.", "未找到记录。")
+    return tx(EN_HELP, HELP)

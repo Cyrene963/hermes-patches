@@ -10,6 +10,7 @@ from itertools import islice
 from .encoder import ENGINE, Unavailable, unpack
 from .facts import GLOBAL, SECRET, TOPICS, normalize
 from .graph import _direct, _topic_hit, scoped_text
+from .i18n import text as tx
 
 LOG = logging.getLogger(__name__)
 SCHEMA = """
@@ -130,21 +131,34 @@ def _eligible(rows, links, labels, direct, excluded, within, children):
         yield row
 
 
-def _conflict(query, passage):
-    # Neighboring but incompatible anchors. Scope and version checks live above this heuristic.
-    for a, b in (
-        (r"\b(?:dog|dogs|puppy)\b|狗|犬|汪星", r"\b(?:cat|cats|kitten)\b|猫|喵星"),
-        (r"\bwindows\b", r"\bmacos\b"),
-        (r"\biphone\b", r"\bandroid\b|安卓"),
-    ):
-        left, right = bool(re.search(a, query)), bool(re.search(b, query))
-        if (
-            left != right
-            and re.search(b if left else a, passage)
-            and not re.search(a if left else b, passage)
+def _multilingual_winner(pool, logits):
+    """Use the pair model to decide. Dense similarity only supplies candidates."""
+    winners = sorted(((score, i) for i, score in enumerate(logits)), reverse=True)
+    score, idx = winners[0]
+    if score < -2.25:
+        return []
+    if len(winners) > 1 and score - winners[1][0] < (3 if score < 0 else 0.5):
+        return []
+    cosine, row = pool[idx]
+    return [(score, row, cosine, score)]
+
+
+def _legacy_winners(pool, logits, text, scoped):
+    """Compatibility calibration for BGE-base. Both models return logits."""
+    winners = []
+    for i, ((cosine, row), logit) in enumerate(zip(pool, logits, strict=True)):
+        gap = cosine - pool[1][0] if i == 0 and len(pool) > 1 else 0
+        if logit >= -2.25 or (
+            not scoped
+            and PERSONAL_QUERY.search(text)
+            and gap >= 0.015
+            and len(text) >= 7
+            and logit >= -5.3
+            and cosine >= 0.80
         ):
-            return True
-    return False
+            winners.append((logit + 35 * (cosine - pool[0][0]), row, cosine, logit))
+    winners.sort(key=lambda p: -p[0])
+    return winners
 
 
 def search(store, rows, links, labels, query, excluded, within=(), children=()):
@@ -173,7 +187,7 @@ def search(store, rows, links, labels, query, excluded, within=(), children=()):
             if r["id"] not in vectors:
                 continue
             cosine = sum(a * b for a, b in zip(q, vectors[r["id"]], strict=True))
-            if cosine >= 0.73 and not _conflict(text, normalize(r["body"])):
+            if cosine >= 0.73:
                 pool.append((cosine, r))
         pool.sort(key=lambda p: -p[0])
         pool = pool[:TOP_K]
@@ -191,24 +205,21 @@ def search(store, rows, links, labels, query, excluded, within=(), children=()):
             )
         else:
             logits = store.encoder.rank(prompt, [r["body"] for _, r in pool])
-        winners = []
-        for i, ((cosine, row), logit) in enumerate(zip(pool, logits, strict=True)):
-            gap = cosine - pool[1][0] if i == 0 and len(pool) > 1 else 0
-            # Calibrated for the two pinned models only. BGE returns logits, not probabilities.
-            if logit >= -2.25 or (
-                not scoped
-                and PERSONAL_QUERY.search(text)
-                and gap >= 0.015
-                and len(text) >= 7
-                and logit >= -5.3
-                and cosine >= 0.80
-            ):
-                winners.append((logit + 35 * (cosine - pool[0][0]), row, cosine, logit))
-        winners.sort(key=lambda p: -p[0])
+        winners = (
+            _multilingual_winner(pool, logits)
+            if getattr(store.encoder, "multilingual", False)
+            else _legacy_winners(pool, logits, text, scoped)
+        )
         if not winners or (len(winners) > 1 and winners[0][0] - winners[1][0] < 0.35):
             return None
         _, row, cosine, logit = winners[0]
-        return {**row, "evidence": f"语义候选 E5 {cosine:.3f}，BGE {logit:.2f}"}
+        return {
+            **row,
+            "evidence": tx(
+                f"Semantic candidate E5 {cosine:.3f}, BGE {logit:.2f}",
+                f"语义候选 E5 {cosine:.3f}，BGE {logit:.2f}",
+            ),
+        }
     except (Unavailable, sqlite3.Error, OSError, ValueError):
         LOG.warning("memory_lite: dense recall unavailable, using graph and triggers")
         return None

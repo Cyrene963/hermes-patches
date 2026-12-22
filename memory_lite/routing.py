@@ -9,6 +9,7 @@ from threading import Lock
 
 from .facts import normalize
 from .intent import classify
+from .policy import ASTRA, SOL
 from .review import suggest, unresolved_rule
 from .store import Plan
 from .tool_text import compact
@@ -17,8 +18,6 @@ from .wire import attach, legacy_spans
 LOG = logging.getLogger(__name__)
 DB_ERRORS = (sqlite3.Error, OSError, RuntimeError, ValueError)
 
-ASTRA = "gpt-6.3-astra"
-SOL = "gpt-6.2-sol"
 PIN_ASTRA = re.compile(
     r"(?:让|需要|请|用|交给|切换到|换成|上|\buse\s+|\bwith\s+)\s*(?:gpt[- ]?6\.3[- ]*)?astra(?![a-z0-9_])|astra\s*出马"
 )
@@ -128,6 +127,8 @@ class TurnRoutes:
         self.store = store
         self._lock = Lock()
         self._active = OrderedDict()
+        self._reminded = OrderedDict()
+        self._recent = OrderedDict()
 
     def start(self, platform, session_id, turn_id, model, message, history=()):
         key = _key(platform, session_id, turn_id)
@@ -135,6 +136,7 @@ class TurnRoutes:
             return
         with self._lock:
             self._active.pop(key, None)
+            previous = self._recent.pop(key[:2], ())
         text = normalize(message[:8192]) if isinstance(message, str) else ""
         restricted = False
         if not isinstance(model, str) or model not in (SOL, ASTRA):
@@ -154,7 +156,13 @@ class TurnRoutes:
                     isinstance(m, dict) and m.get("role") == "assistant"
                     for m in history or ()
                 )
-                plan = self.store.plan(message, has_history=active)
+                plan = self.store.plan(
+                    message, has_history=active, previous=previous if active else ()
+                )
+                if plan.decision and plan.decision.passive:
+                    with self._lock:
+                        if (*key[:2], plan.decision.ids) in self._reminded:
+                            plan = None
             except DB_ERRORS:
                 LOG.warning("memory_lite: local lookup unavailable")
                 fallback = classify(text)
@@ -165,7 +173,9 @@ class TurnRoutes:
             restricted = classify(text).compose
         review = (
             unresolved_rule(message)
-            if self.reviewer and plan and not plan.candidate
+            if self.reviewer
+            and plan
+            and not (plan.candidate or plan.statement or plan.decision)
             else None
         )
         with self._lock:
@@ -176,7 +186,16 @@ class TurnRoutes:
                     plan,
                     legacy_spans(history),
                     review,
-                    text_only=restricted or bool(plan and (plan.draft or plan.clarify)),
+                    text_only=restricted
+                    or bool(
+                        plan
+                        and (
+                            plan.draft
+                            or plan.clarify
+                            or plan.decision
+                            or plan.statement
+                        )
+                    ),
                 ),
             )
 
@@ -220,6 +239,22 @@ class TurnRoutes:
             return
         try:
             self.store.commit(turn.plan)
+            if turn.plan and turn.plan.decision and not turn.plan.draft:
+                view = turn.plan.decision
+                if view.ids and not view.cutoff:
+                    with self._lock:
+                        scope = (platform, session_id)
+                        self._recent[scope] = (turn.plan.generation, view.ids[:2])
+                        self._recent.move_to_end(scope)
+                        if len(self._recent) > 128:
+                            self._recent.popitem(last=False)
+            if turn.plan and turn.plan.decision and turn.plan.decision.passive:
+                with self._lock:
+                    key = (platform, session_id, turn.plan.decision.ids)
+                    self._reminded[key] = True
+                    self._reminded.move_to_end(key)
+                    if len(self._reminded) > 128:
+                        self._reminded.popitem(last=False)
             if turn.review and self.store.reserve_review(turn.plan):
                 fact = suggest(self.reviewer, turn.review, model=SOL)
                 if fact:

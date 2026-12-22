@@ -9,12 +9,15 @@ import tempfile
 from pathlib import Path
 
 from memory_lite.encoder import LocalEncoder
+from memory_lite.i18n import default_language, use
+from memory_lite.i18n import text as tx
 from memory_lite.store import Store
 
 ROOT = Path(__file__).resolve().parent
 MARKER = ".memory-lite-v2"
 PLUGIN_FILES = (
     "plugin.yaml",
+    "policy.py",
     "__init__.py",
     "store.py",
     "routing.py",
@@ -35,6 +38,12 @@ PLUGIN_FILES = (
     "sharing.py",
     "encoder.py",
     "encoder_worker.py",
+    "decisions.py",
+    "reflection.py",
+    "archive.py",
+    "archive_commands.py",
+    "library.py",
+    "i18n.py",
 )
 # Managed installs validate these paths before they read the plugin allow-list.
 REQUIRED_DIRS = ("cron", "sessions", "logs", "memories")
@@ -42,7 +51,12 @@ REQUIRED_DIRS = ("cron", "sessions", "logs", "memories")
 
 def init(home):
     if home.is_symlink() or home.exists():
-        raise ValueError("只初始化全新目录，现有目录未改动")
+        raise ValueError(
+            tx(
+                "Initialize a new profile only. The existing folder was left untouched.",
+                "只初始化全新目录，现有目录未改动",
+            )
+        )
     home.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=home.parent) as tmp:
         src = Path(tmp) / "profile"
@@ -63,17 +77,32 @@ def init(home):
 
 def check(home):
     if not (home / MARKER).is_file():
-        raise ValueError("请指定由 install.py 创建的独立目录")
+        raise ValueError(
+            tx(
+                "Select a dedicated profile created by install.py.",
+                "请指定由 install.py 创建的独立目录",
+            )
+        )
     for name in REQUIRED_DIRS:
         if not (home / name).is_dir() and os.environ.get("HERMES_MANAGED"):
-            raise ValueError(f"托管目录缺失，无法加载配置：{name}")
+            raise ValueError(
+                tx(
+                    f"Missing managed directory {name}. Cannot load the configuration.",
+                    f"托管目录缺失，无法加载配置：{name}",
+                )
+            )
     if not (home / "config.yaml").is_file():
-        raise ValueError("缺少配置文件")
+        raise ValueError(tx("Configuration file missing.", "缺少配置文件"))
     for file in PLUGIN_FILES:
         if (home / "plugins" / "memory_lite" / file).read_bytes() != (
             ROOT / "memory_lite" / file
         ).read_bytes():
-            raise ValueError("插件版本不匹配，请在新目录测试或恢复完整版本")
+            raise ValueError(
+                tx(
+                    "Plugin versions differ. Test in a new directory or restore the complete release.",
+                    "插件版本不匹配，请在新目录测试或恢复完整版本",
+                )
+            )
 
 
 def attach(home, runtime):
@@ -86,14 +115,24 @@ def attach(home, runtime):
     if (link.exists() or link.is_symlink()) and (
         not link.is_symlink() or link.resolve() != runtime
     ):
-        raise ValueError("检索环境已配置，不覆盖现有路径")
+        raise ValueError(
+            tx(
+                "An encoder is already configured. The existing path was left untouched.",
+                "检索环境已配置，不覆盖现有路径",
+            )
+        )
     test_runtime(runtime)
     encoder = LocalEncoder(runtime)
     try:
         count = Store(home, encoder=encoder).reindex()
         if not link.is_symlink():
             link.symlink_to(runtime, target_is_directory=True)
-        print(f"本地检索环境已验证，本人库已有 {count} 条向量。")
+        print(
+            tx(
+                f"Local retrieval verified. The owner has {count} indexed notes.",
+                f"本地检索环境已验证，本人库已有 {count} 条向量。",
+            )
+        )
     finally:
         encoder.close()
 
@@ -106,14 +145,28 @@ def main():
         default=os.environ.get("HERMES_HOME") or Path.home() / ".hermes",
     )
     actions = parser.add_mutually_exclusive_group()
-    actions.add_argument("--check", action="store_true", help="核对专用目录和插件副本")
+    actions.add_argument(
+        "--check",
+        action="store_true",
+        help=tx(
+            "Check the dedicated profile and installed plugin", "核对专用目录和插件副本"
+        ),
+    )
     actions.add_argument(
         "--upgrade",
         action="store_true",
-        help="离线升级未改动的 2.1.0 或 2.2.0 插件并备份",
+        help=tx(
+            "Back up and upgrade an unchanged 2.1.0, 2.2.0 or 3.0.0 plugin offline",
+            "离线升级未改动的 2.1.0、2.2.0 或 3.0.0 插件并备份",
+        ),
     )
     actions.add_argument(
-        "--attach-encoder", type=Path, help="接入已准备的本机向量模型并索引本人库"
+        "--attach-encoder",
+        type=Path,
+        help=tx(
+            "Attach a prepared local encoder and index the owner's notes",
+            "接入已准备的本机向量模型并索引本人库",
+        ),
     )
     args = parser.parse_args()
     home = args.home.expanduser().absolute()
@@ -123,17 +176,33 @@ def main():
         from migration.upgrade import upgrade
 
         backup = upgrade(home)
-        print(f"升级成功。旧插件、配置和备忘备份在 {backup}")
+        print(
+            tx(
+                f"Upgraded. Old plugin, configuration and memory backup in {backup}",
+                f"升级成功。旧插件、配置和备忘备份在 {backup}",
+            )
+        )
     elif not args.check:
         init(home)
     check(home)
     if (home / "config.yaml").read_bytes() != (ROOT / "profile.yaml").read_bytes():
-        print("配置已定制，请核对模型、工具和 Telegram 授权设置。")
-    print("插件文件一致。请用 hermes plugins info memory_lite 核实启用状态。")
+        print(
+            tx(
+                "Custom configuration detected. Check models, tools and Telegram access.",
+                "配置已定制，请核对模型、工具和 Telegram 授权设置。",
+            )
+        )
+    print(
+        tx(
+            "Plugin files match. Run hermes plugins info memory_lite to confirm activation.",
+            "插件文件一致。请用 hermes plugins info memory_lite 核实启用状态。",
+        )
+    )
 
 
 if __name__ == "__main__":
-    try:
-        main()
-    except (OSError, ValueError, RuntimeError, sqlite3.Error) as exc:
-        sys.exit(str(exc))
+    with use(default_language()):
+        try:
+            main()
+        except (OSError, ValueError, RuntimeError, sqlite3.Error) as exc:
+            sys.exit(str(exc))

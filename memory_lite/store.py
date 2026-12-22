@@ -6,7 +6,7 @@ import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
 
-from . import persona, semantic, sharing
+from . import archive, decisions, i18n, persona, semantic, sharing
 from .facts import SECRET, Fact, normalize
 from .graph import MAX_BYTES
 from .retrieval import MAX_ROWS, Plan, Retrieval
@@ -18,6 +18,9 @@ MAX_PENDING = 32
 KEY = re.compile(r"[a-z0-9][a-z0-9_.-]{0,39}")
 SCHEMA = (
     """
+CREATE TABLE IF NOT EXISTS automatic_pause(
+ id INTEGER PRIMARY KEY CHECK(id=1)
+);
 CREATE TABLE IF NOT EXISTS notes (
  id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE,
  terms TEXT NOT NULL, body TEXT NOT NULL, priority INTEGER NOT NULL
@@ -56,6 +59,10 @@ INSERT OR IGNORE INTO preferences VALUES(1,1,0,0);
     + persona.SCHEMA
     + semantic.SCHEMA
     + sharing.SCHEMA
+    + decisions.SCHEMA
+    + archive.SCHEMA
+    + decisions.TRIGGERS
+    + i18n.SCHEMA
 )
 SELECT = """SELECT n.*, f.subject, f.field, f.value
             FROM notes n LEFT JOIN facts f ON n.name=f.name"""
@@ -189,7 +196,15 @@ def _patterns(db, fact):
 
 class Store(Usage, Retrieval, sharing.Publisher):
     def __init__(
-        self, home, *, member=None, publisher=None, readers=None, encoder=None
+        self,
+        home,
+        *,
+        member=None,
+        publisher=None,
+        readers=None,
+        encoder=None,
+        assessor=None,
+        language="zh",
     ):
         base = Path(home) / "plugin-data" / "memory_lite"
         if member is not None:
@@ -198,17 +213,24 @@ class Store(Usage, Retrieval, sharing.Publisher):
             base = base / "members" / member
         self.path = base / "private.sqlite3"
         self.member = member
+        self.language = i18n.default_language(language)
         self.publisher = publisher
         self.readers = readers or {}
         self.encoder = encoder
-        self._opened = False
+        self.assessor = assessor if member is None else None
+        self._opened = self._maintenance = False
 
     @contextmanager
-    def connect(self, *, write=False):
+    def connect(self, *, write=False, maintenance=False):
         self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        db = sqlite3.connect(self.path, timeout=0.25)
+        db = sqlite3.connect(self.path, timeout=15 if maintenance else 0.25)
         try:
             db.row_factory = sqlite3.Row
+            if maintenance and not self._maintenance:
+                # A read of a large archive may take seconds. Enable concurrent
+                # readers for offline builds on the dedicated local profile.
+                db.execute("PRAGMA journal_mode=WAL").fetchone()
+                self._maintenance = True
             # SQLite's INSERT OR REPLACE fires delete triggers only in this mode.
             db.execute("PRAGMA recursive_triggers=ON")
             if not self._opened:
@@ -269,17 +291,68 @@ class Store(Usage, Retrieval, sharing.Publisher):
                 db.execute("UPDATE preferences SET learning=?", (int(enabled),))
                 if not enabled:
                     db.execute("DELETE FROM pending")
+                    db.execute("DELETE FROM proposals")
                 _advance(db, revoke=True)
             return bool(db.execute("SELECT learning FROM preferences").fetchone()[0])
+
+    def pause(self, enabled):
+        """Disable automatic reads and learning for this principal without losing settings."""
+        with self.connect(write=True) as db:
+            if enabled:
+                db.execute("INSERT OR IGNORE INTO automatic_pause VALUES(1)")
+            else:
+                db.execute("DELETE FROM automatic_pause")
+            _advance(db, revoke=True)
 
     def learn(self, text):
         """Offline equivalent of a successful, authorized turn."""
         return self.commit(self.plan(text))
 
-    @semantic.indexed
     def commit(self, plan):
-        if not plan or not plan.changes:
+        if not plan:
             return None
+        if plan.statement is not None:
+            if self.member is not None:
+                return None
+            with self.connect(write=True) as db:
+                valid = db.execute(
+                    "SELECT 1 FROM preferences WHERE learning=1 AND epoch=? AND generation=?",
+                    (plan.epoch, plan.generation),
+                ).fetchone()
+                if not valid:
+                    return None
+                key = decisions.record(db, plan.statement)
+                if key:
+                    _advance(db)
+            self._index_document(key)
+            return key
+        if not plan.changes:
+            return None
+        return self._commit_notes(plan)
+
+    def _index_document(self, key):
+        if isinstance(key, int) and self.encoder:
+            try:
+                archive.index(self, only=key)
+            except (RuntimeError, sqlite3.Error, OSError, ValueError):
+                pass  # Keep the primary record and FTS. Maintenance can resume indexing.
+
+    def archive_entry(self, *, text=None, proposal=None, accept=False):
+        if self.member is not None:
+            raise ValueError("仅限本人私有档案")
+        with self.connect(write=True) as db:
+            if text is not None:
+                doc = archive.spoken(text, decisions.today())
+                key = None if archive.seen(db, doc) else archive.remember(db, doc)
+            else:
+                key = decisions.resolve(db, proposal, accept)
+            if key or proposal is not None:
+                _advance(db, revoke=True)
+        self._index_document(key)
+        return key
+
+    @semantic.indexed
+    def _commit_notes(self, plan):
         with self.connect(write=True) as db:
             enabled, epoch = db.execute(
                 "SELECT learning,epoch FROM preferences"
@@ -338,8 +411,13 @@ class Store(Usage, Retrieval, sharing.Publisher):
     def reserve_review(self, plan):
         """One slot per host submission, including errors. Shared across processes."""
         with self.connect(write=True) as db:
+            # One provider budget per turn. When the owner selects deep memory
+            # it replaces the legacy classifier, even on skips and timeouts.
+            if self.member is not None or decisions.settings(db)[0] in ("on", "auto"):
+                return False
             if not db.execute(
-                "SELECT 1 FROM preferences WHERE learning=1 AND epoch=?", (plan.epoch,)
+                "SELECT 1 FROM preferences WHERE learning=1 AND epoch=? AND generation=?",
+                (plan.epoch, plan.generation),
             ).fetchone():
                 return False
             if db.execute("SELECT count(*) FROM pending").fetchone()[0] >= MAX_PENDING:

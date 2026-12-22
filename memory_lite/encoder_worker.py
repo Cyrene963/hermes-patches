@@ -1,10 +1,15 @@
 """Private CPU worker. This file runs under a separate, locked Python environment."""
 
 import base64
+import hashlib
 import json
+import os
 import select
+import sqlite3
 import sys
 import unicodedata
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from pathlib import Path
 
 
@@ -65,9 +70,110 @@ class Model:
             base64.b64encode(v.astype("<f4").tobytes()).decode("ascii") for v in unit
         ]
 
+    def score(self, pair):
+        return float(self.run([pair])[0][0, 0])
 
-def serve(assets):
+
+def follows(previous, spec):
+    """A single append under the identical path, model and speaker."""
+    if not previous or spec[0] != previous[0] or spec[2:] != previous[2:]:
+        return False
+    parent, _, current = spec[1].partition(":")
+    return len(current) == len(parent) == 32 and previous[1][-32:] == parent
+
+
+class Matrix:
+    """Read one owner's numeric index. Never fetch original text or query history."""
+
+    def __init__(self):
+        self.key = self.ids = self.values = None
+
+    def _read(self, np, path, stamp, engine, speaker, *, extend=False):
+        if (
+            path.parts[-3:] != ("plugin-data", "memory_lite", "private.sqlite3")
+            or not path.is_absolute()
+            or path.resolve() != path
+            or speaker not in ("owner", "other", "unknown")
+        ):
+            raise ValueError()
+        with closing(
+            sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=0.25)
+        ) as db:
+            db.execute("PRAGMA query_only=ON")
+            db.execute("BEGIN")
+            if db.execute("SELECT stamp FROM archive_state WHERE id=1").fetchone() != (
+                stamp,
+            ):
+                return False
+            # Allocate an upper bound from the covering role index. Read numeric
+            # rows in key order without paging through the original text.
+            last = int(self.ids[-1]) if extend and len(self.ids) else 0
+            n = db.execute(
+                "SELECT count(*) FROM documents WHERE speaker=? AND id>?",
+                (speaker, last),
+            ).fetchone()[0]
+            if n + (len(self.ids) if extend else 0) > 100_000:
+                raise ValueError()
+            ids = np.empty(n, dtype=np.int64)
+            values = np.empty((n, 384), dtype="<f4")
+            rows = db.execute(
+                """SELECT d.id,v.vector,v.checksum,d.fingerprint
+                   FROM documents d INDEXED BY document_access
+                   CROSS JOIN archive_vectors v ON v.id=d.id
+                   WHERE d.speaker=? AND d.id>? AND v.engine=? ORDER BY d.id""",
+                (speaker, last, engine),
+            )
+            used = 0
+            for key, blob, checksum, fingerprint in rows:
+                if (
+                    type(key) is not int
+                    or key < 1
+                    or not isinstance(blob, bytes)
+                    or len(blob) != 1536
+                    or not isinstance(fingerprint, bytes)
+                    or hashlib.sha256(
+                        key.to_bytes(8, "little") + fingerprint + blob
+                    ).digest()
+                    != checksum
+                ):
+                    continue
+                values[used] = np.frombuffer(blob, dtype="<f4")
+                ids[used] = key
+                used += 1
+        values = values[:used]
+        norm = np.einsum("ij,ij->i", values, values)
+        keep = (norm > 0.999) & (norm < 1.001)
+        ids = ids[:used]
+        if not keep.all():
+            ids, values = ids[keep], values[keep]
+        if extend:
+            if not len(ids):
+                return True
+            ids = np.concatenate((self.ids, ids))
+            values = np.concatenate((self.values, values))
+        self.ids, self.values = ids, values
+        return True
+
+    def nearest(self, model, query, spec):
+        np = model.np
+        if self.key != spec:
+            extend = follows(self.key, spec)
+            if not extend:
+                self.key = self.ids = self.values = None
+            if not self._read(np, Path(spec[0]), *spec[1:], extend=extend):
+                return []
+            self.key = spec
+        if not len(self.ids):
+            return []
+        vec = base64.b64decode(model.vectors(["query: " + query])[0])
+        scores = self.values @ np.frombuffer(vec, dtype="<f4")
+        best = np.argsort(-scores, kind="stable")[:32]
+        return [[int(self.ids[i]), float(scores[i])] for i in best]
+
+
+def _serve(assets, multilingual, workers):
     embed, ranker = None, None
+    matrix = Matrix()
     while select.select([sys.stdin], [], [], 120)[0]:
         line = sys.stdin.buffer.readline(65536)
         if not line:
@@ -77,8 +183,23 @@ def serve(assets):
             raise ValueError()
         if op == "rank":
             if ranker is None:
-                ranker = Model(assets, "rank-", embed.tk if embed else None)
-            out = [float(ranker.run([(query, d)])[0][0, 0]) for d in docs]
+                ranker = (
+                    Model(assets, "multi-")
+                    if multilingual
+                    else Model(assets, "rank-", embed.tk if embed else None)
+                )
+            # Preserve the one-pair quantization scale. The multilingual
+            # tokenizer is read-only. The legacy shared tokenizer is not.
+            pairs = zip([query] * len(docs), docs)
+            if multilingual and len(docs) > 1:
+                out = list(workers.map(ranker.score, pairs))
+            else:
+                out = list(map(ranker.score, pairs))
+            del pairs
+        elif op == "nearest":
+            if embed is None:
+                embed = Model(assets, "")
+            out = matrix.nearest(embed, query, tuple(docs))
         elif op in ("query", "passage"):
             if embed is None:
                 embed = Model(assets, "")
@@ -93,9 +214,16 @@ def serve(assets):
         del docs, query, line, out
 
 
+def serve(assets, multilingual=False):
+    with ThreadPoolExecutor(
+        max_workers=min(2, len(os.sched_getaffinity(0)))
+    ) as workers:
+        _serve(assets, multilingual, workers)
+
+
 if __name__ == "__main__":
     try:
-        serve(Path(sys.argv[1]))
+        serve(Path(sys.argv[1]), sys.argv[2] == "multilingual")
     except Exception:  # noqa: BLE001 - Third-party tokenizer errors can echo private text.
         # Exceptions from the tokenizer can include user content.
         sys.exit(1)

@@ -2,6 +2,7 @@
 
 import base64
 import hashlib
+import itertools
 import json
 import math
 import os
@@ -15,7 +16,7 @@ from pathlib import Path
 ENGINE = "e5-small-int8-761b726d-unit-v2"
 VECTOR = struct.Struct("<384f")
 # Exact upstream snapshots. The installer and the reader use the same manifest.
-ASSETS = {
+EMBEDDING = {
     "model_quantized.onnx": (
         "Xenova/multilingual-e5-small",
         "761b726dd34fb83930e26aab4e9ac3899aa1fa78",
@@ -28,6 +29,8 @@ ASSETS = {
         "tokenizer.json",
         "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39",
     ),
+}
+BASE = {
     "rank-model_quantized.onnx": (
         "Xenova/bge-reranker-base",
         "280bcc27a84e0b898c251e06fddb25171bd9b101",
@@ -41,17 +44,50 @@ ASSETS = {
         "48564c5c7d3fa64d85d95e65414a542385f88b0f128fd8d4163fd7a57f2be05c",
     ),
 }
+ASSETS = EMBEDDING | BASE
+MULTILINGUAL = {
+    "multi-model_quantized.onnx": (
+        "onnx-community/bge-reranker-v2-m3-ONNX",
+        "6f5ff65298512715a1e669753bc754d2bc8f367b",
+        "onnx/model_quantized.onnx",
+        "912fc1215c2dbff6499700534bd8d31253af01573861abbfc43afd1fab6cce5d",
+    ),
+    "multi-tokenizer.json": (
+        "onnx-community/bge-reranker-v2-m3-ONNX",
+        "6f5ff65298512715a1e669753bc754d2bc8f367b",
+        "tokenizer.json",
+        "8bf8afbfd11306bd872018c53bfdf2e160a56f8edbcf49933324404791c148d3",
+    ),
+}
 
 
 class Unavailable(RuntimeError):
     """Only this fixed type crosses the worker boundary."""
 
 
-def verify_assets(assets):
-    for name, (*_, sha) in ASSETS.items():
+def manifest_for(multilingual):
+    return EMBEDDING | MULTILINGUAL if multilingual else ASSETS
+
+
+def verify_assets(assets, manifest=ASSETS):
+    for name, (*_, sha) in manifest.items():
         with (assets / name).open("rb") as stream:
             if hashlib.file_digest(stream, "sha256").hexdigest() != sha:
                 raise Unavailable(f"模型文件校验失败 {name}")
+
+
+def _snapshot(assets, manifest):
+    def identity(path):
+        info = path.stat()
+        return (
+            info.st_dev,
+            info.st_ino,
+            info.st_size,
+            info.st_mtime_ns,
+            info.st_ctime_ns,
+        )
+
+    return tuple((name, identity(assets / name)) for name in manifest)
 
 
 def unpack(blob):
@@ -88,7 +124,7 @@ def _exchange(proc, data, seconds):
 
 
 class LocalEncoder:
-    """One stateless worker per Hermes process. No history or user vector cache."""
+    """One worker, no dialogue history, at most one versioned archive matrix."""
 
     def __init__(self, root):
         self.root = Path(root).resolve()
@@ -96,6 +132,10 @@ class LocalEncoder:
         self._child = None
         self._retry = 0
         self._last = 0
+        self._verified = {}
+        self.multilingual = any(
+            (self.root / "assets" / name).exists() for name in MULTILINGUAL
+        )
         self.state = "待首次检索"
 
     def _stop(self):
@@ -111,10 +151,25 @@ class LocalEncoder:
         with self._lock:
             self._stop()
 
+    def _verify(self, op):
+        """Check each model before first use. Never trust a persisted cache."""
+        rank = op == "rank"
+        manifest = (MULTILINGUAL if self.multilingual else BASE) if rank else EMBEDDING
+        assets = self.root / "assets"
+        identity = _snapshot(assets, manifest)
+        if self._verified.get(rank) == identity:
+            return
+        if rank in self._verified:
+            self._stop()
+            del self._verified[rank]
+        verify_assets(assets, manifest)
+        if identity != _snapshot(assets, manifest):
+            raise Unavailable("模型文件校验时已变更")
+        self._verified[rank] = identity
+
     def _start(self):
         self._stop()
         assets = self.root / "assets"
-        verify_assets(assets)
         self._child = subprocess.Popen(
             [
                 str(self.root / "venv/bin/python"),
@@ -122,6 +177,7 @@ class LocalEncoder:
                 "-B",
                 str(Path(__file__).with_name("encoder_worker.py").resolve()),
                 str(assets),
+                "multilingual" if self.multilingual else "base",
             ],
             env={
                 "LANG": "C.UTF-8",
@@ -152,6 +208,7 @@ class LocalEncoder:
             if self._retry > time.monotonic():
                 raise Unavailable("暂用关键词和图谱")
             try:
+                self._verify(op)
                 p = self._child
                 if (
                     p is None
@@ -160,9 +217,27 @@ class LocalEncoder:
                 ):
                     self._start()
                 out = _exchange(self._child, data, 12)
-                if not isinstance(out, list) or len(out) != len(docs):
+                if not isinstance(out, list):
+                    raise TypeError()
+                if op == "nearest":
+                    if (
+                        len(out) > 32
+                        or not all(
+                            isinstance(pair, list)
+                            and len(pair) == 2
+                            and type(pair[0]) is int
+                            and 0 < pair[0] < 2**63
+                            and type(pair[1]) is float
+                            and -1.001 < pair[1] < 1.001
+                            for pair in out
+                        )
+                        or len({i for i, _ in out}) != len(out)
+                        or any(a[1] < b[1] for a, b in itertools.pairwise(out))
+                    ):
+                        raise ValueError()
+                elif len(out) != len(docs):
                     raise ValueError()
-                if op == "rank":
+                elif op == "rank":
                     if not all(type(x) is float and math.isfinite(x) for x in out):
                         raise ValueError()
                 else:
@@ -195,3 +270,8 @@ class LocalEncoder:
 
     def rank(self, text, docs):
         return self._call("rank", docs, text)
+
+    def nearest(self, path, stamp, speaker, text):
+        return self._call(
+            "nearest", [str(path.resolve()), stamp, ENGINE, speaker], text
+        )

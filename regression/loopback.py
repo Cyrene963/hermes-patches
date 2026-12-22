@@ -57,6 +57,7 @@ def sandbox(binary, home):
         "HOME": str(home.parent),
         "HERMES_HOME": str(home),
         "LANG": "C.UTF-8",
+        "LANGUAGE": "zh",
         "PATH": str(binary.parent) + os.pathsep + os.defpath,
         "HERMES_DISABLE_LAZY_INSTALLS": "1",
         "PYTHONDONTWRITEBYTECODE": "1",

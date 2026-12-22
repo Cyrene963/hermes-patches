@@ -11,12 +11,15 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from memory_lite.encoder import ASSETS, LocalEncoder, verify_assets
+from memory_lite.encoder import LocalEncoder, manifest_for, verify_assets
+from memory_lite.i18n import default_language, use
+from memory_lite.i18n import text as tx
 
 
-def fetch(assets, source):
+def fetch(assets, source, *, multilingual=False):
     assets.mkdir()
-    for name, (repo, sha, upstream, _) in ASSETS.items():
+    manifest = manifest_for(multilingual)
+    for name, (repo, sha, upstream, _) in manifest.items():
         if source:
             shutil.copyfile(source / name, assets / name)
             continue
@@ -28,16 +31,21 @@ def fetch(assets, source):
                     (assets / name).open("wb") as out,
                 ):
                     if not fp.geturl().startswith("https://"):
-                        raise ValueError("需要 HTTPS 下载")
+                        raise ValueError(
+                            tx("Downloads require HTTPS.", "需要 HTTPS 下载")
+                        )
                     shutil.copyfileobj(fp, out, length=1 << 20)
                 break
             except (OSError, urllib.error.URLError):
                 if attempt == 2:
                     raise RuntimeError(
-                        f"下载失败 {name}，可通过 --from-assets 指定已下载的目录"
+                        tx(
+                            f"Failed to download {name}. Supply verified model files with --from-assets.",
+                            f"下载失败 {name}，可通过 --from-assets 指定已下载的目录",
+                        )
                     ) from None
                 time.sleep(attempt + 1)
-    verify_assets(assets)
+    verify_assets(assets, manifest)
 
 
 def test_runtime(root):
@@ -48,29 +56,43 @@ def test_runtime(root):
             len(local.query("Where is my bike?")) != 384
             or len(local.passages(docs)) != 2
         ):
-            raise RuntimeError("向量自检失败")
+            raise RuntimeError(tx("Embedding self-test failed.", "向量自检失败"))
         a, b = local.rank("自行车停在哪里？", docs)
         if a <= b:
-            raise RuntimeError("相关性复核自检失败")
+            raise RuntimeError(tx("Reranking self-test failed.", "相关性复核自检失败"))
+        if local.multilingual:
+            a, b = local.rank("¿Dónde aparco la bicicleta?", docs)
+            if a <= b:
+                raise RuntimeError("Multilingual reranker self-test failed.")
     finally:
         local.close()
 
 
-def prepare(dest, source=None):
+def prepare(dest, source=None, *, multilingual=False):
     if sys.platform != "linux" or sys.version_info[:2] != (3, 11):
-        raise ValueError("请使用 Linux 上的 Python 3.11 创建独立推理环境")
+        raise ValueError(
+            tx(
+                "Use Python 3.11 on Linux to prepare the isolated runtime.",
+                "请使用 Linux 上的 Python 3.11 创建独立推理环境",
+            )
+        )
     uv = shutil.which("uv")
     if not uv:
-        raise ValueError("未找到 uv")
+        raise ValueError(tx("Install uv first.", "未找到 uv"))
     if dest.exists() or dest.is_symlink():
-        raise ValueError("目标已存在，请另选新目录")
+        raise ValueError(
+            tx(
+                "Choose a new directory. The destination already exists.",
+                "目标已存在，请另选新目录",
+            )
+        )
     dest.parent.mkdir(parents=True, exist_ok=True)
     lock = Path(__file__).with_name("requirements-encoder.txt")
     with tempfile.TemporaryDirectory(dir=dest.parent, prefix=".encoder-") as temp:
         tmp = Path(temp)
         root = tmp / "runtime"
         root.mkdir()
-        fetch(root / "assets", source)
+        fetch(root / "assets", source, multilingual=multilingual)
         venv = root / "venv"
         env = {
             "PATH": os.defpath,
@@ -111,12 +133,34 @@ def prepare(dest, source=None):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--dest", type=Path, required=True)
-    parser.add_argument("--from-assets", type=Path, help="四个本地模型文件所在目录")
-    args = parser.parse_args()
-    try:
-        prepare(args.dest.expanduser().absolute(), args.from_assets)
-    except (RuntimeError, ValueError, OSError, subprocess.CalledProcessError) as exc:
-        sys.exit(str(exc))
-    print("本地向量模型和相关性复核均通过自检。")
+    with use(default_language()):
+        parser = argparse.ArgumentParser(description=__doc__)
+        parser.add_argument("--dest", type=Path, required=True)
+        parser.add_argument(
+            "--from-assets", type=Path, help="Directory of pinned local model files"
+        )
+        parser.add_argument(
+            "--multilingual",
+            action="store_true",
+            help="Use BGE v2-m3 for multilingual reranking",
+        )
+        args = parser.parse_args()
+        try:
+            prepare(
+                args.dest.expanduser().absolute(),
+                args.from_assets,
+                multilingual=args.multilingual,
+            )
+        except (
+            RuntimeError,
+            ValueError,
+            OSError,
+            subprocess.CalledProcessError,
+        ) as exc:
+            sys.exit(str(exc))
+        print(
+            tx(
+                "Embedding and reranking self-tests passed.",
+                "本地向量模型和相关性复核均通过自检。",
+            )
+        )

@@ -1,4 +1,4 @@
-"""Offline maintenance for a verified 2.1 or 2.2 install. The chat entry point stays Hermes."""
+"""Offline maintenance for a verified 2.1, 2.2 or 3.0 install. The chat entry point stays Hermes."""
 
 import hashlib
 import os
@@ -9,6 +9,7 @@ from contextlib import closing
 from pathlib import Path
 
 from install import MARKER, check, init
+from memory_lite.i18n import text as tx
 from memory_lite.store import SCHEMA, Store
 
 # Checksums of the exact files shipped by 981339c. Never import old plugin code.
@@ -41,13 +42,44 @@ V22_PLUGIN = {
 }
 
 
+# 3.0.0 at ce1d27c. Its stock configuration matches 2.2.0.
+V30_PLUGIN = {
+    "__init__.py": "726e9604aa7cc3b7b123f387cd911c1ba2665e8f5a07b7f8bd12bae5e2638e08",
+    "access.py": "588fc3c4ef834a86b2a6333511ddad22f4e49c84109aafca73f15d74d5f72a65",
+    "commands.py": "3c7eb205c1c58d4406e7773b55272f6372f4f1c2f395b1611d82c1599bdf4918",
+    "compat.py": "58396806670a541951919ab0055e2362eb71b38fbc7a1fdfc7fa9abfb6739b70",
+    "encoder.py": "0bf5d33c766c6f454cc0945af252214d736730646491ce4554dc87aa55cffeba",
+    "encoder_worker.py": "601a777f62bc40218707fa0f8ca7976f7c853679372906f1a9f5ffff7045036b",
+    "facts.py": "cc82e0d0390d66275c0992417bb36c2b3c412e3afa3b6ea130a23f5f867dea30",
+    "graph.py": "c9166d98f8d3856099d1c224e144fedb2daa6de0bc0df5483e508c0748550ebb",
+    "intent.py": "081e3f069ec377898c989173ccefe94beb119df5894d23adc77be5faaded8fca",
+    "persona.py": "483a44d3457dfd830d4f005eebae8258e880592b2f20bb18dd5bcfe3c6bdb74f",
+    "plugin.yaml": "1d19cfec775885e39fcb436fcea008068277f99422da6b27012e8b3088fb61e8",
+    "preflight.py": "d182d44dc31cb7be4f17652aed81f11ad73eeaaae8405dcfd5226ccb3a770b10",
+    "retrieval.py": "62f8885c5af9d091e4879dfddfcde1607300aef54b5991adabb9d38536eae67e",
+    "review.py": "776e0c478deaacb750aea10d20adeb9008f03347cdd6369b6cd8eed9cfe73f00",
+    "routing.py": "b8e9813d6339dfab12cb62e81a18a413b75b14633cdcb57e10ba8600d14d88d1",
+    "semantic.py": "d693e54796553397d04af42f11089648a490651a17bf070b48bba93b92c52032",
+    "sharing.py": "df660961154080d63fe07f23e68da5ebca62d63f83299d3ffd18a7f06d0b301f",
+    "store.py": "b17a9abf4691784669c37291d528421f8f8303edb94ea54829c3d49e91188440",
+    "tool_text.py": "64af8ee0e89c9740a859ef729154a02f8f35eb59290d2312b52fbd14354e3dc7",
+    "usage.py": "5e3e48ed821b14d83e0cbadcdf15fba1627249ca82973955a21e300f1b918318",
+    "wire.py": "9875e06d820c8799ef9bf036cca7581cb92bb2fd5490395ced1ba737be76e581",
+}
+
+
 def _digest(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
 def _validate(home, package, config, db):
     if (home / "gateway.pid").exists():
-        raise ValueError("请先退出专用会话并等待网关停止")
+        raise ValueError(
+            tx(
+                "Exit the dedicated sessions and wait for the gateway to stop.",
+                "请先退出专用会话并等待网关停止",
+            )
+        )
     paths = (
         home,
         home / MARKER,
@@ -59,27 +91,39 @@ def _validate(home, package, config, db):
         db,
     )
     if any(path.is_symlink() or path.stat().st_uid != os.geteuid() for path in paths):
-        raise ValueError("仅支持同一账户拥有的专用目录和普通文件")
+        raise ValueError(
+            tx(
+                "Use a dedicated directory with regular files owned by the same account.",
+                "仅支持同一账户拥有的专用目录和普通文件",
+            )
+        )
     if (
         (home / MARKER).read_bytes() != b"2\n"
         or not config.is_file()
         or not db.is_file()
     ):
-        raise ValueError("未识别的安装目录")
+        raise ValueError(tx("Unrecognized installation directory.", "未识别的安装目录"))
     files = {p.name for p in package.iterdir() if p.name != "__pycache__"}
-    expected = V22_PLUGIN if files == set(V22_PLUGIN) else OLD_PLUGIN
-    if files != set(expected) or any(
+    expected = next(
+        (m for m in (V30_PLUGIN, V22_PLUGIN, OLD_PLUGIN) if set(m) == files), {}
+    )
+    if not expected or any(
         (package / name).is_symlink()
         or not (package / name).is_file()
         or _digest(package / name) != digest
         for name, digest in expected.items()
     ):
-        raise ValueError("只支持 2.1.0 或 2.2.0 原版插件，检测到其他版本或本地改动")
+        raise ValueError(
+            tx(
+                "Unsupported version or local edits. Only unmodified 2.1.0, 2.2.0 and 3.0.0 plugins can be upgraded.",
+                "只支持 2.1.0、2.2.0 或 3.0.0 原版插件，检测到其他版本或本地改动",
+            )
+        )
 
 
 def _verify(db):
     if db.execute("PRAGMA quick_check").fetchall() != [("ok",)]:
-        raise ValueError("数据库校验失败")
+        raise ValueError(tx("Database verification failed.", "数据库校验失败"))
     existing = {
         r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")
     }
@@ -91,6 +135,11 @@ def _verify(db):
         "reviews",
         "pending",
         "preferences",
+        "observations",
+        "suggestion_sources",
+        "vectors",
+        "grants",
+        "binding",
     )
     return (
         {
@@ -115,7 +164,9 @@ def _backup(source, destination):
         with closing(sqlite3.connect(destination)) as backup:
             live.backup(backup)
             if _verify(backup) != old:
-                raise ValueError("备份与源数据不一致")
+                raise ValueError(
+                    tx("The backup differs from the source.", "备份与源数据不一致")
+                )
     return old
 
 
@@ -126,7 +177,12 @@ def _migrate(db, old):
         if after[1:] != old[1:] or any(
             after[0].get(k) != rows for k, rows in old[0].items()
         ):
-            raise ValueError("旧记录已改变，迁移已取消")
+            raise ValueError(
+                tx(
+                    "Existing records changed. Migration cancelled.",
+                    "旧记录已改变，迁移已取消",
+                )
+            )
 
 
 def upgrade(home):
@@ -143,13 +199,15 @@ def upgrade(home):
         replacement.chmod(0o700)
         for file in replacement.iterdir():
             file.chmod(0o600)
-        backup = Path(tempfile.mkdtemp(dir=home.parent, prefix=".memory-lite-pre-3.0-"))
+        backup = Path(tempfile.mkdtemp(dir=home.parent, prefix=".memory-lite-pre-3.1-"))
         shutil.copy2(config, backup / "config.yaml")
         old = _backup(db, backup / "private.sqlite3")
         (backup / "private.sqlite3").chmod(0o600)
         _validate(home, package, config, db)
         if config.read_bytes() != (backup / "config.yaml").read_bytes():
-            raise ValueError("配置有并发变更")
+            raise ValueError(
+                tx("The configuration changed during migration.", "配置有并发变更")
+            )
         stock = _digest(config) in {OLD_CONFIG, V22_CONFIG}
         target = backup / "memory_lite"
         edited = False

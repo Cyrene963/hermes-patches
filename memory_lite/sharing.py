@@ -4,6 +4,8 @@ import hashlib
 import re
 
 from .facts import LABEL, normalize
+from .i18n import label as ui_label
+from .i18n import text as tx
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS grants (
@@ -77,22 +79,26 @@ class Publisher:
                     ).rowcount
                     for r in rows
                 )
-                return f"已撤回 {count} 条共享，已发出的内容无法收回。"
+                return tx(
+                    f"Revoked {count} grants. Previously shared text cannot be recalled.",
+                    f"已撤回 {count} 条共享，已发出的内容无法收回。",
+                )
             db.executemany(
                 "INSERT OR IGNORE INTO grants VALUES(?,?)",
                 [(reader, r["id"]) for r in visible],
             )
-            return "已共享当前版本，修改后需重新共享。" + "、".join(
-                sorted(r["field"] for r in visible)
-            )
+            return tx(
+                "Current version shared. Edits revoke sharing. ",
+                "已共享当前版本，修改后需重新共享。",
+            ) + "、".join(sorted(ui_label(r["field"]) for r in visible))
 
     def publications(self):
         if self.publisher:
-            return ["只读 " + r["body"] for r in self.published()]
+            return [tx("Read only ", "只读 ") + r["body"] for r in self.published()]
         aliases = {v: k for k, v in self.readers.items()}
         with self.connect() as db:
             return [
-                f"{aliases.get(r['reader'], '已移除的成员')} · {r['subject']}的{r['field']}@{r['id']}"
+                f"{aliases.get(r['reader'], tx('removed member', '已移除的成员'))} · {r['subject']}{tx(' / ', '的')}{ui_label(r['field'])}@{r['id']}"
                 for r in db.execute(
                     "SELECT g.reader,n.id,f.* FROM grants g JOIN notes n ON n.id=g.revision "
                     "JOIN facts f ON f.name=n.name ORDER BY n.id DESC,g.reader"

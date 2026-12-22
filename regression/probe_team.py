@@ -26,12 +26,14 @@ def verify(driver, server, home, binary, encoder=None):
         )
     team = {"owner": "lin", "members": {"lin": owner, "mei": guest, "an": third}}
     config = home / "config.yaml"
-    settings = {"memory_lite": {"settings": {"team": team}}}
+    settings = {"team": team}
     text = config.read_text().replace(
         "model:\n", f"model:\n  base_url: {server.base_url}\n", 1
     )
     text = text.replace(
-        "plugins:\n", "plugins:\n  entries: " + json.dumps(settings) + "\n", 1
+        "    memory_lite:\n",
+        "    memory_lite:\n      settings: " + json.dumps(settings) + "\n",
+        1,
     )
     text = text.replace("telegram: [file, terminal, todo]", "telegram: []")
     config.write_text(
@@ -100,6 +102,7 @@ def verify(driver, server, home, binary, encoder=None):
         )
         if uid != owner:
             assert "OWNER_ONLY" not in conversation and "接口私测" not in conversation
+            assert "cuaderno violeta" not in conversation
             assert "星舟项目的数据库是 PostgreSQL" not in conversation
         if uid != guest:
             assert "星舟项目的数据库是 SQLite" not in conversation
@@ -110,6 +113,18 @@ def verify(driver, server, home, binary, encoder=None):
 
     try:
         wait(driver.connected, "Telegram long polling")
+        submit(owner, "/memo lang en", "English")
+        submit(owner, "/memo save Guardo un cuaderno violeta.", "d1")
+        submit(owner, "/memo source d1", "cuaderno violeta")
+        submit(guest, "/memo source d1", "仅限本人")
+        submit(third, "/memo lang en", "English")
+        submit(third, "/memo search cuaderno", "private to the owner")
+        submit(owner, "/memo pause", "paused")
+        submit(owner, "/memo resume", "restored")
+        submit(owner, "/memo lang zh", "简体中文")
+        submit(third, "/memo lang zh", "简体中文")
+        submit(owner, "/memo forget d1", "已撤回")
+        submit(owner, "/memo source d1", "未找到")
         submit(owner, "/memo personal 个人安排 OWNER_ONLY", "已回读确认")
         submit(owner, "星舟项目的数据库是 PostgreSQL。")
         submit(guest, "星舟项目的数据库是 SQLite。")

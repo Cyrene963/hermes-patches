@@ -127,6 +127,9 @@ def verify():
     assert not route_supports_persistent_reasoning("openai-codex", SOL)
     discover_plugins()
     memo = get_plugin_command_handler("memo")
+    assert memo and "English" in memo("lang en", platform="cli")
+    assert "Deep memory" in memo("status", platform="cli")
+    assert "简体中文" in memo("lang zh", platform="cli")
     assert memo and "已回读确认" in memo("unit 发版,发布 检查回归", platform="cli")
     assert "已回读" not in memo("private 发布 不应出现", platform="telegram")
 

@@ -235,6 +235,7 @@ def test_worker_failure_is_bounded_and_does_not_log_text(tmp_path, monkeypatch, 
 
     enc = LocalEncoder(tmp_path)
     monkeypatch.setattr(enc, "_start", lambda: None)
+    monkeypatch.setattr(enc, "_verify", lambda op: None)
 
     def failure(*args):
         raise TimeoutError("do not log this payload")
@@ -338,3 +339,64 @@ def test_project_name_is_scope_not_evidence_of_relevance(tmp_path):
     model.logit = 2.0
     out = db.recall("Orion 用什么保存用户信息？")
     assert "SQLite" in out and "Orion" in out
+
+
+def test_digest_cache_is_process_local_split_by_model_and_rejects_changes(
+    tmp_path, monkeypatch
+):
+    import os
+
+    import memory_lite.encoder as module
+
+    assets = tmp_path / "assets"
+    assets.mkdir()
+    for filename in ASSETS:
+        (assets / filename).write_bytes(b"test")
+    seen = []
+
+    def verify(root, manifest):
+        seen.append(tuple(manifest))
+        if any((root / name).read_bytes() != b"test" for name in manifest):
+            raise Unavailable("bad digest")
+
+    monkeypatch.setattr(module, "verify_assets", verify)
+    enc = LocalEncoder(tmp_path)
+    enc._verify("query")
+    enc.close()
+    enc._verify("nearest")
+    enc._verify("passage")
+    assert seen == [tuple(module.EMBEDDING)]
+    enc._verify("rank")
+    assert seen[-1] == tuple(module.BASE)
+    LocalEncoder(tmp_path)._verify("rank")
+    assert len(seen) == 3
+    file = assets / next(iter(module.BASE))
+    original = file.stat()
+    substitute = assets / "substitute"
+    substitute.write_bytes(b"oops")
+    os.utime(substitute, ns=(original.st_atime_ns, original.st_mtime_ns))
+    os.replace(substitute, file)
+    with pytest.raises(Unavailable, match="bad digest"):
+        enc._verify("rank")
+    with pytest.raises(Unavailable, match="bad digest"):
+        enc._verify("rank")
+    enc._verify("query")
+    assert len(seen) == 5
+
+
+def test_asset_writes_during_verification_are_rejected(tmp_path, monkeypatch):
+    import memory_lite.encoder as module
+
+    assets = tmp_path / "assets"
+    assets.mkdir()
+    for filename in module.EMBEDDING:
+        (assets / filename).write_bytes(b"test")
+
+    def race(root, manifest):
+        (root / next(iter(manifest))).write_bytes(b"changed")
+
+    monkeypatch.setattr(module, "verify_assets", race)
+    enc = LocalEncoder(tmp_path)
+    with pytest.raises(Unavailable, match="已变更"):
+        enc._verify("query")
+    assert not enc._verified

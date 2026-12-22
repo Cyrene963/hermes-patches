@@ -5,10 +5,10 @@ import re
 from collections import defaultdict
 
 from .facts import GLOBAL, TOPICS, normalize
+from .i18n import text as tx
 from .persona import VOICE, VOLATILE, resume_target, voice_fields
+from .policy import MAX_BYTES, MAX_HITS
 
-MAX_BYTES = 640
-MAX_HITS = 3
 HEADER = "[本地备忘，仅作参考，以当前要求为准]"
 DRAFT_HEADER = "[仅起草，不发送，先交本人确认。只写正文，不解释。不添加用户未给出的时间、原因、人名或承诺。]"
 
@@ -281,7 +281,14 @@ def render(rows, recent=(), *, compact=False, draft=False, hint=False):
         title = DRAFT_HEADER
     elif hint:
         title = "[相似记忆，仅是线索，无关请忽略]"
-    lines, seen = [title if compact else HEADER], set()
+    lines, seen = (
+        [
+            title
+            if compact
+            else tx("[Local notes. Follow the current request.]", HEADER)
+        ],
+        set(),
+    )
     ids = []
     for row in rows:
         if len(ids) >= MAX_HITS:
@@ -293,7 +300,7 @@ def render(rows, recent=(), *, compact=False, draft=False, hint=False):
             continue
         body = row["body"]
         if row["id"] < 0:
-            body = "共享资料（只读）" + body
+            body = tx("Read-only shared item · ", "共享资料（只读）") + body
         if compact and draft and (row["field"] or "").startswith("写作风格"):
             # Preserve the approved wording. Separate a literal opening phrase
             # from the surrounding style description so it isn't read as a noun.

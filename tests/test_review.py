@@ -137,3 +137,17 @@ def test_opt_out_during_review_discards_result(tmp_path):
 
     run(db, Stop({"topic": "发布流程"}))
     assert not db.pending() and not db.notes()
+
+
+@pytest.mark.parametrize("reply", [{"action": "skip"}, None, TimeoutError()])
+def test_deep_mode_replaces_legacy_review_even_when_limit_exhausted(tmp_path, reply):
+    client = Reviewer(reply)
+    db = Store(tmp_path, encoder=object(), assessor=client)
+    manage_notes(db, "deep on 1")
+    for _ in range(2):
+        run(db, client)
+    assert [call["purpose"] for call in client.calls] == ["personal_evidence"]
+    assert not db.pending() and not db.notes()
+    manage_notes(db, "deep read")
+    run(db, client)
+    assert client.calls[-1]["purpose"] == "project_rule_topic"

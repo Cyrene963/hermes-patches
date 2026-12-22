@@ -13,16 +13,6 @@ from memory_lite.routing import SOL
 from regression.loopback import checkout, fake_login, sandbox
 
 ASK = "请记住，星舟项目每次交付都要附上版本对照表。"
-SETTINGS = """  entries:
-    memory_lite:
-      settings:
-        semantic_review: true
-      llm:
-        allow_provider_override: true
-        allowed_providers: [openai-codex]
-        allow_model_override: true
-        allowed_models: [gpt-6.2-sol]
-"""
 
 
 def worker():
@@ -70,7 +60,11 @@ def verify(binary):
         init(home)
         fake_login(home)
         config = home / "config.yaml"
-        text = config.read_text().replace("plugins:\n", "plugins:\n" + SETTINGS)
+        text = config.read_text().replace(
+            "    memory_lite:\n",
+            "    memory_lite:\n      settings:\n        semantic_review: true\n",
+            1,
+        )
         config.write_text(
             text.replace("model:\n", f"model:\n  base_url: {server.base_url}\n", 1)
         )

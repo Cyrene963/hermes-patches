@@ -21,7 +21,7 @@ jobs:
       - run: python -m pytest -q
   offline-models:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -34,6 +34,11 @@ jobs:
       - run: python -m regression.probe_semantic --encoder "$RUNNER_TEMP/runtime" --verbose
       - run: python -m regression.probe_context --encoder "$RUNNER_TEMP/runtime" --verbose
       - run: python -m regression.probe_runtime --encoder "$RUNNER_TEMP/runtime"
+      - run: python prepare_encoder.py --multilingual --dest "$RUNNER_TEMP/multilingual"
+      - run: python -m regression.probe_semantic --encoder "$RUNNER_TEMP/multilingual"
+      - run: python -m regression.probe_context --encoder "$RUNNER_TEMP/multilingual"
+      - run: python -m regression.probe_languages --encoder "$RUNNER_TEMP/multilingual" --check
+      - run: python -m regression.probe_languages --encoder "$RUNNER_TEMP/multilingual" --check --additional
   hermes:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -76,6 +81,17 @@ jobs:
             /profile.yaml
             /memory_lite/
           sparse-checkout-cone-mode: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          repository: Cyrene963/hermes-patches
+          ref: ce1d27ccef818acbdba3711dd2e0c19c576d10f2
+          path: comparison30
+          sparse-checkout: |
+            /install.py
+            /profile.yaml
+            /memory_lite/
+          sparse-checkout-cone-mode: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.14"
@@ -99,6 +115,7 @@ jobs:
       - run: upstream/.venv/bin/python -m regression.probe_review --hermes upstream/.venv/bin/hermes
       - run: upstream/.venv/bin/python -m regression.probe_upgrade --control-v21 comparison --hermes upstream/.venv/bin/hermes
       - run: upstream/.venv/bin/python -m regression.probe_v22 --control-v22 comparison22
+      - run: upstream/.venv/bin/python -m regression.probe_v30 --control-v30 comparison30
       - run: upstream/.venv/bin/python -m regression.probe_team --hermes upstream/.venv/bin/hermes
       - run: upstream/.venv/bin/python -m regression.probe_twin --hermes upstream/.venv/bin/hermes
       - run: |

@@ -186,6 +186,8 @@ def generator(binary, model):
                 "2",
                 "-np",
                 "1",
+                "--cache-ram",
+                "0",
                 "--no-webui",
                 "--no-warmup",
                 "--reasoning",
