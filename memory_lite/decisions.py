@@ -4,11 +4,16 @@ import json
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 
+from .facts import normalize
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS decisions(
  id INTEGER PRIMARY KEY, kind TEXT NOT NULL, parent INTEGER, learned TEXT, ended TEXT, end_known TEXT
 );
 CREATE INDEX IF NOT EXISTS decision_parent ON decisions(parent);
+CREATE TABLE IF NOT EXISTS decision_revisions(
+ revision INTEGER PRIMARY KEY, prior INTEGER NOT NULL UNIQUE
+);
 CREATE TABLE IF NOT EXISTS proposals(
  id INTEGER PRIMARY KEY AUTOINCREMENT, candidate TEXT NOT NULL UNIQUE, parent INTEGER
 );
@@ -23,6 +28,9 @@ CREATE TABLE IF NOT EXISTS assessments(
 # Dropping a source revokes all dependent outcomes. An explicitly accepted
 # correction is independent, so removing it never silently reinstates an old rule.
 TRIGGERS = """
+CREATE TRIGGER IF NOT EXISTS expire_revision_link AFTER DELETE ON documents BEGIN
+  DELETE FROM decision_revisions WHERE revision=old.id OR prior=old.id;
+END;
 CREATE TRIGGER IF NOT EXISTS expire_decisions AFTER DELETE ON documents BEGIN
   DELETE FROM proposals WHERE parent=old.id;
   DELETE FROM documents WHERE id IN (SELECT id FROM decisions WHERE parent=old.id);
@@ -98,8 +106,30 @@ def reserve(store, generation):
         return True
 
 
+def _waiting(db):
+    rows = db.execute("SELECT id,candidate FROM proposals").fetchall()
+    for key, raw in rows:
+        try:
+            entry = Statement(*json.loads(raw))
+        except (TypeError, ValueError, RecursionError):
+            continue  # Malformed pending data must not block withdrawal.
+        if isinstance(entry.quote, str):
+            yield key, entry.quote
+
+
+def discard_recorded(db):
+    """Run once per write transaction, including a large batch import."""
+    from . import archive
+
+    for key, quote in _waiting(db):
+        if archive.seen(db, quote):
+            db.execute("DELETE FROM proposals WHERE id=?", (key,))
+
+
 def propose(db, s):
-    if db.execute("SELECT count(*) FROM proposals").fetchone()[0] >= 32:
+    if db.execute("SELECT count(*) FROM proposals").fetchone()[0] >= 32 or any(
+        normalize(quote) == normalize(s.quote) for _, quote in _waiting(db)
+    ):
         return None
     row = db.execute(
         "INSERT OR IGNORE INTO proposals(candidate,parent) VALUES(?,?)",
@@ -109,7 +139,7 @@ def propose(db, s):
 
 
 def record(db, s, *, approved=False):
-    from . import archive
+    from . import archive, library
 
     if s.kind not in KINDS or not valid_day(s.effective):
         raise ValueError("资料种类或日期无效")
@@ -119,16 +149,12 @@ def record(db, s, *, approved=False):
     ):
         return None
     if s.parent is not None:
-        row = db.execute(
-            """SELECT d.dated,x.kind FROM documents d LEFT JOIN decisions x ON x.id=d.id
-               WHERE d.id=? AND d.speaker='owner' AND x.ended IS NULL""",
-            (s.parent,),
-        ).fetchone()
-        if not row or (row["dated"] and row["dated"] > s.effective):
+        row = library.read(db, [s.parent]).get(s.parent)
+        if not row or not available(row) or row["dated"] > s.effective:
             return None
         if s.kind in PARENTS and row["kind"] not in PARENTS[s.kind]:
             return None
-    if archive.seen(db, doc):
+    if archive.seen(db, doc.original):
         return None
     mode, _ = settings(db)
     if not approved and (
@@ -141,18 +167,28 @@ def record(db, s, *, approved=False):
         return propose(db, s)
     key = archive.remember(db, doc)
     if key:
-        parent = s.parent
-        if s.kind == "correction":
+        kind, parent = s.kind, s.parent
+        if kind == "correction":
+            # A revision changes the words, not the speaker's role. Keep
+            # lineage separate from the link between a choice and its result.
             db.execute(
-                """INSERT INTO decisions(id,kind,ended,end_known) VALUES(?,'fact',?,?)
+                """INSERT INTO decisions(id,kind,ended,end_known) VALUES(?,?,?,?)
                    ON CONFLICT(id) DO UPDATE SET ended=excluded.ended,end_known=excluded.end_known""",
-                (parent, s.effective, today()),
+                (parent, row["kind"], s.effective, today()),
             )
-            db.execute("DELETE FROM proposals WHERE parent=?", (parent,))
-            parent = None
+            db.execute(
+                """DELETE FROM proposals WHERE parent=? OR
+                   parent IN (SELECT id FROM decisions WHERE parent=?)""",
+                (parent, parent),
+            )
+            db.execute(
+                "INSERT INTO decision_revisions(revision,prior) VALUES(?,?)",
+                (key, parent),
+            )
+            kind, parent = row["kind"], row["parent"]
         db.execute(
             "INSERT INTO decisions(id,kind,parent,learned) VALUES(?,?,?,?)",
-            (key, s.kind, parent, today()),
+            (key, kind, parent, today()),
         )
     return key
 

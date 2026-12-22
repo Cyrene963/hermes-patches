@@ -408,3 +408,148 @@ def test_outcome_does_not_time_travel_with_its_parent(s, monkeypatch):
     )
     assert happened in s.context(retrospective)
     assert CHOICE in s.context(earlier)
+
+
+def test_correcting_advice_keeps_it_out_of_personal_predictions(s):
+    manage_notes(s, "deep auto")
+    assert record(s, ADVICE, "advice") == 1
+    revision = "I actually advised first-time exhibitors to book a van."
+    assert record(s, revision, "correction", link=1) == "p1"
+    assert "d2" in manage_notes(s, "accept p1")
+    assert not s.context(select(s, "predict", revision))
+    assert revision in s.context(select(s, "advice", revision))
+    manage_notes(s, "deep read")
+    assert not s.context(s.plan(QUERY))
+    manage_notes(s, "lang en")
+    assert "Revises d1" in manage_notes(s, "cases")
+    manage_notes(s, "forget d1")
+    assert "Revises d1" not in manage_notes(s, "cases")
+    assert revision in manage_notes(s, "source d2")
+    assert not s.context(s.plan(QUERY))
+
+
+def _linked(s, text, kind, parent, *, approved=False):
+    with s.connect(write=True) as db:
+        return decisions.record(
+            db,
+            decisions.Statement(kind, text, decisions.today(), parent, True),
+            approved=approved,
+        )
+
+
+def test_corrected_choice_can_receive_new_results_but_not_the_old_ones(s):
+    manage_notes(s, "deep auto")
+    assert record(s, CHOICE, "choice") == 1
+    assert _linked(s, RESULT, "outcome", 1) == 2
+    assert _linked(s, "An updated account of the old result.", "correction", 2) == "p1"
+    revision = "This time I decided to rent a van to travel independently."
+    assert _linked(s, revision, "correction", 1) == "p2"
+    assert "d3" in manage_notes(s, "accept p2")
+    assert _linked(s, "Another correction to the old result.", "correction", 2) is None
+    with pytest.raises(ValueError):
+        manage_notes(s, "accept p1")
+    response = "La camionnette est arrivée deux jours plus tôt."
+    assert _linked(s, response, "outcome", 3) == 4
+    plan = select(s, "predict", revision)
+    assert plan.decision.ids == (3, 4)
+    ctx = s.context(plan)
+    assert response in ctx and CHOICE not in ctx and RESULT not in ctx
+    manage_notes(s, "forget d1")
+    assert response in manage_notes(s, "source d4")
+    manage_notes(s, "forget d3")
+    assert response not in manage_notes(s, "source d4")
+
+
+@pytest.mark.parametrize("kind", ["outcome", "counterexample"])
+def test_corrected_observation_remains_dependent_on_the_decision(s, kind):
+    manage_notes(s, "deep auto")
+    assert record(s, CHOICE, "choice") == 1
+    assert _linked(s, RESULT, kind, 1, approved=True) == 2
+    revision = "En realidad faltaban dos paneles en la última caja."
+    assert _linked(s, revision, "correction", 2) == "p1"
+    assert "d3" in manage_notes(s, "accept p1")
+    plan = select(s, "predict", CHOICE)
+    assert plan.decision.ids == (1, 3)
+    assert revision in s.context(plan) and RESULT not in s.context(plan)
+    with s.connect() as db:
+        row = library.read(db, [3])[3]
+        assert row["kind"] == kind and row["parent"] == 1
+    manage_notes(s, "forget d1")
+    assert revision not in manage_notes(s, "source d3")
+    with s.connect() as db:
+        assert db.execute("SELECT count(*) FROM decision_revisions").fetchone()[0] == 0
+        assert db.execute("SELECT count(*) FROM archive_vectors").fetchone()[0] == 0
+
+
+def test_manual_save_clears_equivalent_pending_quotes_even_after_withdrawal(s):
+    manage_notes(s, "deep on")
+    text = "En el café del museo prefiero la mesa al fondo."
+    assert record(s, text, "criterion") == "p1"
+    assert not record(s, text.upper(), "fact")
+    assert record(s, ADVICE, "advice") == "p2"
+    assert "d1" in manage_notes(s, "save " + text.upper())
+    assert text not in manage_notes(s, "pending")
+    manage_notes(s, "forget d1")
+    assert text not in manage_notes(s, "pending")
+    assert ADVICE in manage_notes(s, "pending")
+    with pytest.raises(ValueError):
+        manage_notes(s, "accept p1")
+    assert not record(s, text, "criterion")
+
+
+def test_confirmed_import_clears_matching_proposals_only_after_verification(
+    s, tmp_path
+):
+    from migration import import_archive as loader
+
+    manage_notes(s, "deep on")
+    assert record(s, CHOICE, "choice") == "p1"
+    source = tmp_path / "new.txt"
+    source.write_text(CHOICE, encoding="utf-8")
+    receipt, _ = loader.read(source, "new", speaker="owner")
+    source.write_text(CHOICE + "\n" + RESULT, encoding="utf-8")
+    with pytest.raises(ValueError):
+        loader.apply(s, source, "new", receipt, speaker="owner")
+    assert CHOICE in manage_notes(s, "pending")
+    source.write_text(CHOICE, encoding="utf-8")
+    assert loader.apply(s, source, "new", receipt, speaker="owner")[1] == 1
+    assert CHOICE not in manage_notes(s, "pending")
+    manage_notes(s, "forget a1")
+    assert CHOICE not in manage_notes(s, "pending")
+
+
+def test_unrelated_damaged_pending_record_does_not_prevent_withdrawal(s):
+    assert s.archive_entry(text=CHOICE) == 1
+    with s.connect(write=True) as db:
+        db.execute("INSERT INTO proposals(candidate) VALUES('incomplete')")
+    manage_notes(s, "forget d1")
+    assert CHOICE not in manage_notes(s, "source d1")
+    with s.connect() as db:
+        assert not db.execute("SELECT 1 FROM archive_vectors").fetchone()
+        assert db.execute("SELECT count(*) FROM proposals").fetchone()[0] == 1
+
+
+def test_two_amendments_preserve_role_and_do_not_revive_ancestors(s):
+    manage_notes(s, "deep auto")
+    assert record(s, HABIT, "criterion") == 1
+    second = "Now the condition of the exhibits matters more than anything."
+    final = "I choose the shipping method with the least risk of damage."
+    assert _linked(s, second, "correction", 1) == "p1"
+    manage_notes(s, "accept p1")
+    assert _linked(s, final, "correction", 2) == "p2"
+    manage_notes(s, "accept p2")
+    assert _linked(s, COST, "counterexample", 3) == "p3"
+    manage_notes(s, "accept p3")
+    with s.connect() as db:
+        r = library.read(db, [1, 2, 3, 4])
+        assert [r[n]["kind"] for n in (1, 2, 3)] == ["criterion"] * 3
+        assert [r[n]["revises"] for n in (1, 2, 3)] == [None, 1, 2]
+        assert [decisions.available(r[n]) for n in r] == [False, False, True, True]
+    manage_notes(s, "forget d2")
+    plan = select(s, "predict", final)
+    assert plan.decision.ids == (3, 4)
+    manage_notes(s, "forget d3")
+    assert not s.context(plan)
+    assert not s.context(select(s, "predict", HABIT))
+    with s.connect() as db:
+        assert db.execute("SELECT count(*) FROM decision_revisions").fetchone()[0] == 0

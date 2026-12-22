@@ -194,6 +194,7 @@ def apply(store, path, label, approval, *, speaker="unknown"):
                     "全部已存在或已撤回，未写入",
                 )
             )
+        archive.discard_recorded(db)
         archive.invalidate(db)
         return source, added, sum(counts.values()) - added
 

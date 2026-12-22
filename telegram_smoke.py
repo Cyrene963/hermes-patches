@@ -8,8 +8,73 @@ from pathlib import Path
 
 from benchmark import invoke
 from install import Store, init
+from memory_lite.encoder import LocalEncoder
 from regression.dialogue import MESSAGES, NEW, OLD, inspect
 from regression.loopback import checkout, fake_login, init_v21, sandbox
+
+ARCHIVE_SOURCE = "Dejé el afinador de guitarra en el bolsillo exterior de la funda."
+ARCHIVE_QUESTION = "Where did I put the guitar tuner?"
+ARCHIVE_REPLIES = ("WITHNOTES", "WHILEPAUSED", "AFTERRESUME", "AFTERREMOVAL")
+
+
+def archive_flow(drv, server, home, reply, *, encoder):
+    """Check real DM command handling, including history after an explicit withdrawal."""
+    semantic = bool(encoder)
+    source, question, detail = ARCHIVE_SOURCE, ARCHIVE_QUESTION, "bolsillo exterior"
+    if encoder and not LocalEncoder(encoder).multilingual:
+        source = "我的自行车停在地下车库的蓝色门旁。"
+        question, detail = "Where did I park my bike?", "蓝色门旁"
+    start = len(server.requests)
+
+    def command(line, expected):
+        before = len(server.requests)
+        drv.dm("/memo " + line)
+        reply(expected)
+        assert len(server.requests) == before, "Management reached the provider"
+
+    def ask(index, active):
+        before = len(server.requests)
+        drv.dm(question)
+        reply(ARCHIVE_REPLIES[index])
+        assert len(server.requests) == before + 1
+        body = server.main_requests()[-1]
+        wire = json.dumps(body["input"], ensure_ascii=False)
+        last = json.dumps(body["input"][-1], ensure_ascii=False)
+        assert question in last
+        attached = active and semantic
+        assert wire.count(source) == int(attached)
+        assert (source in last) == attached
+        assert bool(body.get("tools")) != attached
+
+    command("lang en", "Command language")
+    command("save " + source, "Quote saved as d1")
+    drv.dm("/memo source d1", user_id=drv.other_user_id)
+    drv.group("/memo source d1", mention=True)
+    command("source d1", detail)
+    command(
+        "why " + question,
+        "Archive read preview" if semantic else "No local encoder",
+    )
+    ask(0, True)
+    command("pause", "learning paused")
+    ask(1, False)
+    command("resume", "settings restored")
+    ask(2, True)
+    command("forget d1", "Withdrawn from recall")
+    ask(3, False)
+    assert not drv.sends(drv.other_user_id) and not drv.sends(drv.group_chat_id)
+    assert not server.invalid_requests()
+    assert len(server.requests) == start + len(ARCHIVE_REPLIES)
+    with Store(home).connect() as db:
+        assert not db.execute("SELECT 1 FROM documents").fetchone()
+        assert not db.execute("SELECT 1 FROM archive_vectors").fetchone()
+    return {
+        "additional_requests": len(ARCHIVE_REPLIES),
+        "command_requests": 0,
+        "english_commands": True,
+        "automatic_attachments": [int(semantic), 0, int(semantic), 0],
+        "withdrawn": True,
+    }
 
 
 def handoff(drv, server, home, binary, reply):
@@ -39,7 +104,16 @@ def handoff(drv, server, home, binary, reply):
 
 
 def verify(
-    drv, server, home, binary, *, control=None, count=False, cross=False, encoder=None
+    drv,
+    server,
+    home,
+    binary,
+    *,
+    control=None,
+    count=False,
+    cross=False,
+    encoder=None,
+    archive_only=False,
 ):
     from tests.fakes.platforms._standin import wait_until
 
@@ -93,6 +167,8 @@ def verify(
 
     try:
         wait(drv.connected, "Telegram long polling")
+        if archive_only:
+            return {"archive": archive_flow(drv, server, home, reply, encoder=encoder)}
         drv.dm(f"/memo release 发布,发版 {OLD}")
         reply("已回读确认")
         assert not server.main_requests(), "Command unexpectedly contacted the model"
@@ -130,6 +206,8 @@ def verify(
             result["vectors"] = 4
         if cross:
             result["handoff"] = handoff(drv, server, home, binary, reply)
+        if not control:
+            result["archive"] = archive_flow(drv, server, home, reply, encoder=encoder)
         return result
     finally:
         if proc.poll() is None:
@@ -145,6 +223,11 @@ def verify(
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--hermes", required=True, type=Path)
+    parser.add_argument(
+        "--archive-only",
+        action="store_true",
+        help="Only check the personal archive in a live simulated DM",
+    )
     parser.add_argument("--encoder", type=Path, help="Preverified Linux model runtime")
     parser.add_argument(
         "--handoff",
@@ -162,6 +245,8 @@ def main():
         help="Trusted archive of 981339c for comparison only",
     )
     args = parser.parse_args()
+    if args.archive_only and (args.handoff or args.estimate or args.control_v21):
+        parser.error("Archive only runs separately from the legacy dialogue")
     if args.control_v21 and (args.handoff or args.encoder):
         parser.error("The 2.1 comparison covers only the shared 12-turn sequence")
     binary = checkout(args.hermes)
@@ -176,10 +261,14 @@ def main():
     driver.start()
     try:
         steps = [Turn([Message(f"TESTFINAL{i:02d}")]) for i in range(len(MESSAGES))]
+        if args.archive_only:
+            steps = []
         if args.handoff:
             steps.extend(
                 Turn([Message(s)]) for s in ("MOCK_OK", "MOCK_OK", "HANDOFFDONE")
             )
+        if not args.control_v21:
+            steps.extend(Turn([Message(s)]) for s in ARCHIVE_REPLIES)
         with (
             tempfile.TemporaryDirectory() as tmp,
             FakeResponsesServer(steps, api_key="test-local") as server,
@@ -193,6 +282,7 @@ def main():
                 control=args.control_v21,
                 count=args.estimate,
                 cross=args.handoff,
+                archive_only=args.archive_only,
                 encoder=args.encoder.resolve() if args.encoder else None,
             )
     finally:

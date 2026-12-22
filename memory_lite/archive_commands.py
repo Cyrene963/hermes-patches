@@ -105,6 +105,11 @@ def _list(db, name, page):
         lines = [
             f"d{r['id']} · {r['dated']} · {ui_label(r['kind'])}"
             + (f" → d{r['parent']}" if r["parent"] else "")
+            + (
+                tx(f" · Revises d{r['revises']}", f" · 更正 d{r['revises']}")
+                if r["revises"]
+                else ""
+            )
             + (tx(" · Superseded", " · 已失效") if not decisions.available(r) else "")
             + " · "
             + r["excerpt"]

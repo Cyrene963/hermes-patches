@@ -12,9 +12,11 @@ from .policy import DEEP_HITS
 
 DETAIL = """SELECT d.id, d.excerpt, d.speaker, d.locator, d.dated, d.collection, c.name,
          coalesce(x.learned,c.created) AS created,coalesce(x.kind,'source') AS kind,
-         x.parent, x.ended, x.end_known, p.ended AS parent_ended, p.end_known AS parent_end_known
+         x.parent, x.ended, x.end_known, p.ended AS parent_ended, p.end_known AS parent_end_known,
+         v.prior AS revises
          FROM documents d JOIN collections c ON d.collection=c.id
-         LEFT JOIN decisions x ON x.id=d.id LEFT JOIN decisions p ON p.id=x.parent"""
+         LEFT JOIN decisions x ON x.id=d.id LEFT JOIN decisions p ON p.id=x.parent
+         LEFT JOIN decision_revisions v ON v.revision=d.id"""
 
 
 @dataclass(frozen=True)

@@ -6,7 +6,7 @@ import unicodedata
 from dataclasses import dataclass, field
 from datetime import date
 
-from .decisions import today
+from .decisions import discard_recorded, today
 from .encoder import ENGINE, Unavailable, unpack
 from .facts import SECRET, normalize
 from .i18n import label as ui_label
@@ -139,7 +139,11 @@ class Document:
 
     def fingerprint(self):
         # Duplicated files, labels or timestamps are not independent corroboration.
-        return hashlib.sha256(normalize(self.original).encode()).digest()
+        return fingerprint(self.original)
+
+
+def fingerprint(original):
+    return hashlib.sha256(normalize(original).encode()).digest()
 
 
 def public_text(text):
@@ -216,15 +220,19 @@ def remember(db, doc):
     source = db.execute("SELECT id FROM collections WHERE receipt='native'").fetchone()[
         0
     ]
-    return append(db, source, doc)
+    key = append(db, source, doc)
+    if key:
+        discard_recorded(db)
+    return key
 
 
-def seen(db, doc):
+def seen(db, original):
+    basis = fingerprint(original)
     return (
         db.execute(
             """SELECT 1 FROM documents WHERE fingerprint=?
            UNION ALL SELECT 1 FROM archive_withdrawals WHERE fingerprint=? LIMIT 1""",
-            (doc.fingerprint(), doc.fingerprint()),
+            (basis, basis),
         ).fetchone()
         is not None
     )
@@ -249,6 +257,7 @@ def invalidate(db):
 def withdraw(db, ref, key):
     table = {"a": "collections", "d": "documents"}[ref]
     if db.execute(f"DELETE FROM {table} WHERE id=?", (key,)).rowcount:
+        discard_recorded(db)
         invalidate(db)
         return tx(
             "Withdrawn from recall and indexes. Existing conversations and older backups are separate.",

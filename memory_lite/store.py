@@ -343,7 +343,11 @@ class Store(Usage, Retrieval, sharing.Publisher):
         with self.connect(write=True) as db:
             if text is not None:
                 doc = archive.spoken(text, decisions.today())
-                key = None if archive.seen(db, doc) else archive.remember(db, doc)
+                key = (
+                    None
+                    if archive.seen(db, doc.original)
+                    else archive.remember(db, doc)
+                )
             else:
                 key = decisions.resolve(db, proposal, accept)
             if key or proposal is not None:
