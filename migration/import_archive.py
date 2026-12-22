@@ -6,10 +6,12 @@ import json
 import sqlite3
 import sys
 import unicodedata
+from collections import Counter
+from dataclasses import dataclass
 from pathlib import Path
 
 from install import check
-from memory_lite import archive
+from memory_lite import archive, decisions
 from memory_lite.encoder import LocalEncoder
 from memory_lite.i18n import default_language, use
 from memory_lite.i18n import text as tx
@@ -26,12 +28,63 @@ def _object(pairs):
     return data
 
 
+@dataclass(frozen=True)
+class Annotation:
+    kind: str
+    link: str | None = None
+
+
+class AnnotationError(ValueError):
+    """Safe to display. Never include file content, locators or existing IDs."""
+
+
 def _jsonl(line):
     obj = json.loads(line, object_pairs_hook=_object)
     expected = {"locator", "speaker", "dated", "excerpt", "original"}
-    if not isinstance(obj, dict) or set(obj) != expected:
+    if (
+        not isinstance(obj, dict)
+        or not expected <= obj.keys()
+        or obj.keys() - expected - {"kind", "link"}
+    ):
         raise ValueError(tx("Check the JSONL fields.", "请核对 JSONL 字段"))
-    return archive.Document(**obj)
+    info = None
+    if "kind" in obj or "link" in obj:
+        kind = obj.pop("kind", None)
+        if (
+            obj["speaker"] != "owner"
+            or not decisions.valid_day(obj["dated"])
+            or kind not in decisions.KINDS
+            or kind == "correction"
+            or "link" in obj
+            and not isinstance(obj["link"], str)
+        ):
+            raise AnnotationError(
+                tx(
+                    "A decision record needs owner authorship, a date and a supported kind.",
+                    "带有类别的记录需要本人身份、日期和受支持的类别。",
+                )
+            )
+        info = Annotation(kind, obj.pop("link", None))
+    return archive.Document(**obj), info
+
+
+def _check_link(doc, info, anchors):
+    """Only an earlier choice or criterion in this same stream can be a parent."""
+    if info.link is not None:
+        role, dated = anchors.get(info.link, (None, None))
+        if role not in decisions.PARENTS.get(info.kind, ()) or dated > doc.dated:
+            raise AnnotationError(
+                tx(
+                    "Check the parent locator, kind and dates within this file.",
+                    "请核对本文件中较早记录的编号、类别和日期。",
+                )
+            )
+    elif info.kind == "outcome":
+        raise AnnotationError(
+            tx("An outcome must link to a choice.", "结果必须指向一次选择。")
+        )
+    if info.kind in ("choice", "criterion"):
+        anchors[doc.locator] = (info.kind, doc.dated)
 
 
 def _text(line, n, speaker):
@@ -77,7 +130,7 @@ def _spans(text):
         start = stop
 
 
-def read(path, label, *, speaker="unknown", on_item=None):
+def read(path, label, *, speaker="unknown", on_item=None, annotations=None):
     """Validate every record in the same stream that contributes to the preview ID."""
     if (
         path.is_symlink()
@@ -107,6 +160,8 @@ def read(path, label, *, speaker="unknown", on_item=None):
         )
     digest = hashlib.sha256(f"archive-v3\0{label}\0{speaker}\0{is_json}\0".encode())
     seen = set()
+    anchors = {}
+    roles = Counter()
     counts = dict.fromkeys(archive.ROLES, 0)
     total = n = 0
     with path.open("rb") as f:
@@ -122,7 +177,11 @@ def read(path, label, *, speaker="unknown", on_item=None):
                 line = data.decode("utf-8-sig" if n == 1 else "utf-8").strip()
                 if not line:
                     continue
-                docs = (_jsonl(line),) if is_json else _text(line, n, speaker)
+                if is_json:
+                    record, info = _jsonl(line)
+                    docs = (record,)
+                else:
+                    docs, info = _text(line, n, speaker), None
                 for doc in docs:
                     if doc.locator in seen:
                         raise ValueError(
@@ -131,11 +190,20 @@ def read(path, label, *, speaker="unknown", on_item=None):
                     seen.add(doc.locator)
                     if len(seen) > archive.CAPACITY:
                         raise ValueError(tx("Too many records.", "资料过多"))
+                    if info is not None:
+                        _check_link(doc, info, anchors)
+                        roles[info.kind] += 1
+                        if info.link is not None:
+                            roles["links"] += 1
                     if on_item:
-                        on_item(doc)
+                        on_item(doc, info)
                     else:
                         doc.validate()
                     counts[doc.speaker] += 1
+            except AnnotationError as exc:
+                raise ValueError(
+                    tx(f"Line {n} · ", f"第 {n} 行 · ") + str(exc)
+                ) from None
             except (ValueError, TypeError, RecursionError) as exc:
                 raise ValueError(
                     tx(
@@ -145,6 +213,8 @@ def read(path, label, *, speaker="unknown", on_item=None):
                 ) from exc
     if not seen:
         raise ValueError(tx("No usable records.", "没有有效资料"))
+    if annotations is not None:
+        annotations.update(roles)
     return digest.hexdigest(), counts
 
 
@@ -164,11 +234,31 @@ def apply(store, path, label, approval, *, speaker="unknown"):
         archive.prepare(db)
         source = archive.collection(db, label, approval)
         before = db.execute("SELECT count(*) FROM documents").fetchone()[0]
+        parents = {}
+
+        def save(doc, info):
+            key = archive.append(db, source, doc)
+            if info is None:
+                return
+            if not key:
+                # Never drop the negative half of a linked case or bind to an
+                # unrelated record already present in a different collection.
+                raise AnnotationError(
+                    tx(
+                        "An annotated entry is duplicated or withdrawn. Nothing imported.",
+                        "带有类别的资料重复或已撤回，整批未写入。",
+                    )
+                )
+            parent = parents[info.link] if info.link is not None else None
+            decisions.annotate(db, key, info.kind, parent)
+            if info.kind in ("choice", "criterion"):
+                parents[doc.locator] = key
+
         receipt, counts = read(
             path,
             label,
             speaker=speaker,
-            on_item=lambda doc: archive.append(db, source, doc),
+            on_item=save,
         )
         if receipt != approval:
             raise ValueError(
@@ -227,12 +317,26 @@ def main():
     if not args.file or not args.source:
         p.error(tx("Specify --file and --source.", "请指定 --file 和 --source"))
     if args.apply is None:
-        receipt, counts = read(args.file, args.source, speaker=args.speaker)
+        annotations = Counter()
+        receipt, counts = read(
+            args.file, args.source, speaker=args.speaker, annotations=annotations
+        )
         print(tx("Preview only. Nothing saved.", "只预览，未写入。"), counts)
+        if annotations:
+            print(
+                tx("Review these classifications and links.", "请同时核对分类和关联。"),
+                dict(annotations),
+            )
+            print(
+                tx(
+                    "A repeated or withdrawn annotated entry cancels the entire import.",
+                    "已分类记录重复或曾被撤回时，整批取消导入。",
+                )
+            )
         print(
             tx(
-                "Check authorship and permissions. Excerpts may be sent to the model. Originals stay local. Repeated or withdrawn originals and excerpts are skipped. Choose a distinct quote for each source.",
-                "请核对作者与授权。摘录可能发给回答模型，原件保存在本机。原文或摘录重复或曾被撤回时会跳过整条。请为不同资料选取可区分的摘录。",
+                "Check authorship and permissions. Excerpts may be sent to the model. Originals stay local. Plain duplicates or withdrawals are skipped. Choose a distinct quote for each source.",
+                "请核对作者与授权。摘录可能发给回答模型，原件保存在本机。普通记录的原文或摘录重复或曾被撤回时会跳过整条。请为不同资料选取可区分的摘录。",
             )
         )
         print(tx("To approve this snapshot use --apply", "确认后使用 --apply"), receipt)

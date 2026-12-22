@@ -213,11 +213,16 @@ def record(db, s, *, approved=False):
                 (key, parent),
             )
             kind, parent = row["kind"], row["parent"]
-        db.execute(
-            "INSERT INTO decisions(id,kind,parent,learned) VALUES(?,?,?,?)",
-            (key, kind, parent, today()),
-        )
+        annotate(db, key, kind, parent)
     return key
+
+
+def annotate(db, key, kind, parent):
+    """Record when the notebook learned a validated role, separately from the event date."""
+    db.execute(
+        "INSERT INTO decisions(id,kind,parent,learned) VALUES(?,?,?,?)",
+        (key, kind, parent, today()),
+    )
 
 
 def resolve(db, key, accept):

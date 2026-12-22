@@ -39,6 +39,7 @@ jobs:
       - run: python -m regression.probe_context --encoder "$RUNNER_TEMP/multilingual"
       - run: python -m regression.probe_languages --encoder "$RUNNER_TEMP/multilingual" --check
       - run: python -m regression.probe_languages --encoder "$RUNNER_TEMP/multilingual" --check --additional
+      - run: python -m regression.probe_journal --encoder "$RUNNER_TEMP/multilingual"
   hermes:
     runs-on: ubuntu-latest
     timeout-minutes: 30
