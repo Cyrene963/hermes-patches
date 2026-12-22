@@ -355,6 +355,12 @@ class Retrieval:
         insight = reflection.select(self, plan, query, previous)
         if isinstance(insight, decisions.Statement):
             return replace(plan, statement=insight, ids=(), evidence=(), hint=False)
+        if insight and (insight.mode == "skip" or plan.draft and insight.passive):
+            # Opt-outs cover the legacy notebook too. An unsolicited nudge
+            # must never appear in a draft or erase its tool restrictions.
+            return replace(
+                plan, ids=(), evidence=(), hint=False, preferences_only=False
+            )
         if not insight or (
             insight.mode == "unknown" and plan.ids and not plan.preferences_only
         ):

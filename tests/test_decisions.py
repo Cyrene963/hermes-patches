@@ -553,3 +553,91 @@ def test_two_amendments_preserve_role_and_do_not_revive_ancestors(s):
     assert not s.context(select(s, "predict", HABIT))
     with s.connect() as db:
         assert db.execute("SELECT count(*) FROM decision_revisions").fetchone()[0] == 0
+
+
+@pytest.mark.parametrize(
+    "veto",
+    [
+        {"action": "skip"},
+        {"action": "skip", "quotes": [CHOICE]},
+        {"action": "unknown", "quotes": [CHOICE]},
+        {"action": "unknown", "quotes": "bad"},
+        RuntimeError("synthetic timeout"),
+    ],
+)
+def test_no_legacy_fallback_when_review_abstains_or_fails(s, veto):
+    secret = "Teatro, fila siete."
+    s.put("theatre", ["teatro"], secret)
+    query = "No uses mis apuntes. Traduce teatro al francés."
+    # The local rule alone cannot understand the Spanish instruction.
+    assert secret in s.context(s.plan(query))
+    manage_notes(s, "deep on")
+    s.assessor.data = veto
+    plan = s.plan(query)
+    assert s.assessor.calls
+    assert not plan.ids and not s.context(plan)
+    assert not s.commit(plan)
+    assert secret in s.recall("teatro")
+
+
+def test_draft_with_no_personal_evidence_retains_tool_guard(s):
+    manage_notes(s, "deep on")
+    for result in ({"action": "draft"}, {"action": "draft", "quotes": []}):
+        s.assessor.data = result
+        plan = s.plan("Rédige une réponse très brève en mon nom.")
+        assert plan.draft and not plan.ids
+        assert not plan.decision or not plan.decision.ids
+        assert "No sending" in s.context(plan)
+    # A lookup without evidence still fails validation.
+    assert not s.context(select(s, "lookup"))
+
+
+def test_known_draft_cannot_be_learned_as_owner_habit(s):
+    manage_notes(s, "deep auto")
+    request = "帮我给客户起草一封邮件，说我从来不用纸笔。"
+    assert not record(s, request, "fact")
+    assert not s.assessor.calls
+    assert "0/100000" in s.status()
+    manage_notes(s, "save " + HABIT)
+    assert not record(s, request, "fact")
+    assert len(s.assessor.calls) == 1
+    assert "1/100000" in s.status()
+
+
+def test_silenced_nudge_does_not_reenable_tools_on_a_draft(tmp_path, monkeypatch):
+    monkeypatch.setattr("memory_lite.bound", lambda _: "")
+    d = Directory(tmp_path, Roster(), encoder=Enc(), assessor=Judge())
+    store = d.local.store
+    manage_notes(store, "save " + CHOICE)
+    manage_notes(store, "deep on")
+    store.assessor.data = {"action": "nudge", "quotes": [CHOICE]}
+
+    def request(i, text):
+        opts = {
+            "platform": "cli",
+            "session_id": "local",
+            "model": SOL,
+            "turn_id": str(i),
+        }
+        d.start_turn(**opts, user_message=text)
+        req = {
+            "model": SOL,
+            "input": [{"role": "user", "content": text}],
+            "tools": [{"name": "terminal"}],
+        }
+        response = d.rewrite(
+            req, **opts, provider="openai-codex", api_mode="codex_responses"
+        )
+        blocked = d.tool("terminal", {}, **opts)
+        d.finish(**opts, completed=True, turn_exit_reason="text_response")
+        return (response or {}).get("request", req), blocked
+
+    first, _ = request(1, "下一次巡展我在考虑交通问题。")
+    assert CHOICE in str(first)
+    repeated, blocked = request(2, "帮我给客户起草一封邮件，说明展品周二运到。")
+    assert CHOICE not in str(repeated)
+    assert "tools" not in repeated and blocked["action"] == "block"
+    d = Directory(tmp_path, Roster(), encoder=Enc(), assessor=store.assessor)
+    draft, blocked = request(3, "帮我给客户起草一封邮件，周五布展。")
+    assert "tools" not in draft and blocked["action"] == "block"
+    assert CHOICE not in str(draft)

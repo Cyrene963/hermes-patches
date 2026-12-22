@@ -26,6 +26,26 @@ def archive_flow(drv, server, home, reply, *, encoder):
         question, detail = "Where did I park my bike?", "蓝色门旁"
     start = len(server.requests)
 
+    if semantic:
+        # The upstream stand-in treats every tool-free request as a title
+        # request. Our evidence turns intentionally have no tools. Let those
+        # exact user questions consume their scripted reply, without changing
+        # the body, validation result, or the stand-in's recorded classification.
+        class ArchiveReply(server._server.RequestHandlerClass):
+            def _render(self, step):
+                record = server.requests[-1]
+                items = record["body"].get("input")
+                if (
+                    record["kind"] == "aux"
+                    and isinstance(items, list)
+                    and items
+                    and question in json.dumps(items[-1], ensure_ascii=False)
+                ):
+                    step = server.next_step(record)
+                super()._render(step)
+
+        server._server.RequestHandlerClass = ArchiveReply
+
     def command(line, expected):
         before = len(server.requests)
         drv.dm("/memo " + line)
@@ -37,7 +57,10 @@ def archive_flow(drv, server, home, reply, *, encoder):
         drv.dm(question)
         reply(ARCHIVE_REPLIES[index])
         assert len(server.requests) == before + 1
-        body = server.main_requests()[-1]
+        record = server.requests[-1]
+        assert "invalid" in record and record["invalid"] is None
+        body = record["body"]
+        assert body["model"] == "gpt-6.2-sol"
         wire = json.dumps(body["input"], ensure_ascii=False)
         last = json.dumps(body["input"][-1], ensure_ascii=False)
         assert question in last
