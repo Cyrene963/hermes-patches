@@ -66,6 +66,9 @@ def test_foreign_language_choice_keeps_results_and_counterexamples(tmp_path):
     text = db.context(plan)
     assert all(x in text for x in (CHOICE, RESULT, EXCEPTION))
     assert len(text.encode()) <= 640 and ADVICE not in text
+    page = manage_notes(db, "source d1")
+    assert "2025-06-01" in page and f"Recorded {decisions.today()}" in page
+    assert "Outcome d2" in page and "Counterexample d3" in page and RESULT not in page
     assert "d3 · 2025-06-04 · Counterexample → d1" in manage_notes(db, "cases")
     assert not db.report()
     assert "Withdrawn" in manage_notes(db, "forget d1")

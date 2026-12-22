@@ -9,7 +9,6 @@ from datetime import date
 from .decisions import discard_recorded, today
 from .encoder import ENGINE, Unavailable, unpack
 from .facts import SECRET, normalize
-from .i18n import label as ui_label
 from .i18n import text as tx
 
 CAPACITY = 100_000
@@ -292,26 +291,6 @@ def withdraw(db, ref, key):
             "档案已撤回，来源摘录和索引不再可查。原会话及旧备份另行管理。",
         )
     return tx("No matching record.", "未找到记录。")
-
-
-def describe(db, key, page):
-    row = db.execute(
-        """SELECT d.*,c.name FROM documents d JOIN collections c ON d.collection=c.id
-                      WHERE d.id=?""",
-        (key,),
-    ).fetchone()
-    if not row:
-        return tx("No matching record.", "未找到记录。")
-    raw = row["original"]
-    n = (len(raw) + 899) // 900
-    if page > n:
-        return tx("No records on this page.", "本页没有记录。")
-    return (
-        f"d{key} · a{row['collection']} · {row['name']}/{row['locator']} · "
-        f"{ui_label(row['speaker'])} · {row['dated'] or tx('undated', '日期未知')} · {page}/{n}\n"
-        + raw[900 * (page - 1) : 900 * page]
-        + (f"\n/memo source d{key} {page + 1}" if page < n else "")
-    )
 
 
 def index(store, *, rebuild=False, limit=None, only=None):

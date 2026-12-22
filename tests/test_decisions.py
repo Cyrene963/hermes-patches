@@ -704,3 +704,55 @@ def test_automatic_status_separates_learning_recall_and_daily_limits(s):
     assert "只读" in manage_notes(s, "deep")
     manage_notes(s, "deep off")
     assert "只读" not in manage_notes(s, "status")
+
+
+def test_source_navigation_keeps_the_owner_in_control(s):
+    manage_notes(s, "deep auto")
+    assert record(s, CHOICE, "choice") == 1
+    assert _linked(s, RESULT, "outcome", 1) == 2
+    assert _linked(s, COST, "counterexample", 1, approved=True) == 3
+    calls = len(s.assessor.calls)
+    brief = manage_notes(s, "source d1")
+    assert "选择" in brief and "结果 d2" in brief and "反例 d3" in brief
+    assert RESULT not in brief and COST not in brief
+    assert "结果 → d1" in manage_notes(s, "source d2")
+    manage_notes(s, "lang en")
+    brief = manage_notes(s, "source d1")
+    assert "Choice" in brief and "Outcome d2" in brief and "Counterexample d3" in brief
+    assert "Outcome → d1" in manage_notes(s, "source d2")
+    assert "on this page" in manage_notes(s, "source d2 2")
+    manage_notes(s, "forget d3")
+    assert "Counterexample d3" not in manage_notes(s, "source d1")
+    assert len(s.assessor.calls) == calls
+
+
+def test_source_following_corrections_never_resurrects_old_results(s):
+    manage_notes(s, "lang en")
+    manage_notes(s, "deep auto")
+    assert record(s, CHOICE, "choice") == 1
+    assert _linked(s, RESULT, "outcome", 1) == 2
+    assert (
+        _linked(s, "Another result from the show.", "correction", 2, approved=True) == 3
+    )
+    before = manage_notes(s, "source d2")
+    assert "Superseded" in before and "Replaced by d3" in before
+    current = manage_notes(s, "source d3")
+    assert "Revises d2" in current and "Outcome → d1" in current
+    root = manage_notes(s, "source d1")
+    assert "Outcome d2" not in root and "Outcome d3" in root
+    manage_notes(s, "forget d3")
+    assert "Outcome d2" not in manage_notes(s, "source d1")
+    assert "Replaced by" not in manage_notes(s, "source d2")
+    assert "Superseded" in manage_notes(s, "source d2")
+
+
+def test_source_lists_only_recent_link_identifiers(s):
+    manage_notes(s, "lang en")
+    manage_notes(s, "deep auto")
+    assert record(s, CHOICE, "choice") == 1
+    for i in range(20):
+        assert _linked(s, f"The result of the {i}th rehearsal.", "outcome", 1) == i + 2
+    brief = manage_notes(s, "source d1")
+    assert "Outcome d21" in brief and "Outcome d2 " not in brief
+    assert brief.count("Outcome d") == 4 and "/memo cases" in brief
+    assert "rehearsal" not in brief and len(brief) < 400

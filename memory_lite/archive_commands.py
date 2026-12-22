@@ -85,6 +85,72 @@ def proposals(store, page):
     return lines
 
 
+def _role(r):
+    return (
+        ui_label(r["kind"])
+        + (f" → d{r['parent']}" if r["parent"] else "")
+        + (
+            tx(f" · Revises d{r['revises']}", f" · 更正 d{r['revises']}")
+            if r["revises"]
+            else ""
+        )
+        + (tx(" · Superseded", " · 已失效") if not decisions.available(r) else "")
+    )
+
+
+def _references(db, key):
+    """Follow owner links by ID. Keep neighbouring quotes out of the requested page."""
+    row = library.read(db, [key]).get(key)
+    if not row or (row["kind"] == "source" and not row["ended"] and not row["revises"]):
+        return ""
+    parts = [_role(row)]
+    if row["created"] != row["dated"]:
+        parts.append(tx(f"Recorded {row['created']}", f"收录于 {row['created']}"))
+    if row["ended"]:
+        replacement = db.execute(
+            """SELECT v.revision FROM decision_revisions v
+               JOIN documents d ON d.id=v.revision
+               WHERE v.prior=? AND d.speaker='owner'""",
+            (key,),
+        ).fetchone()
+        if replacement:
+            parts.append(
+                tx(f"Replaced by d{replacement[0]}", f"已由 d{replacement[0]} 更正")
+            )
+    if row["kind"] in {"choice", "criterion"} and decisions.available(row):
+        children = db.execute(
+            """SELECT x.kind,x.id FROM decisions x JOIN documents d ON d.id=x.id
+               WHERE x.parent=? AND x.ended IS NULL AND d.speaker='owner'
+               ORDER BY x.id DESC LIMIT 5""",
+            (key,),
+        ).fetchall()
+        parts.extend(f"{ui_label(kind)} d{child}" for kind, child in children[:4])
+        if len(children) > 4:
+            parts.append("… /memo cases")
+    return " · ".join(parts) + "\n"
+
+
+def _source(db, key, page):
+    row = db.execute(
+        """SELECT d.*,c.name FROM documents d JOIN collections c ON d.collection=c.id
+                      WHERE d.id=?""",
+        (key,),
+    ).fetchone()
+    if not row:
+        return tx("No matching record.", "未找到记录。")
+    raw = row["original"]
+    n = (len(raw) + 899) // 900
+    if page > n:
+        return tx("No records on this page.", "本页没有记录。")
+    return (
+        f"d{key} · a{row['collection']} · {row['name']}/{row['locator']} · "
+        f"{ui_label(row['speaker'])} · {row['dated'] or tx('undated', '日期未知')} · {page}/{n}\n"
+        + (_references(db, key) if row["speaker"] == "owner" else "")
+        + raw[900 * (page - 1) : 900 * page]
+        + (f"\n/memo source d{key} {page + 1}" if page < n else "")
+    )
+
+
 def _list(db, name, page):
     if name == "archive":
         rows = db.execute(
@@ -105,17 +171,7 @@ def _list(db, name, page):
             ((page - 1) * 6,),
         ).fetchall()
         lines = [
-            f"d{r['id']} · {r['dated']} · {ui_label(r['kind'])}"
-            + (f" → d{r['parent']}" if r["parent"] else "")
-            + (
-                tx(f" · Revises d{r['revises']}", f" · 更正 d{r['revises']}")
-                if r["revises"]
-                else ""
-            )
-            + (tx(" · Superseded", " · 已失效") if not decisions.available(r) else "")
-            + " · "
-            + r["excerpt"]
-            for r in rows[:6]
+            f"d{r['id']} · {r['dated']} · {_role(r)} · {r['excerpt']}" for r in rows[:6]
         ]
     if len(rows) > 6:
         lines.append(f"/memo {name} {page + 1}")
@@ -165,7 +221,8 @@ def handle(store, text, parts, positive):
     if name == "source" and len(parts) in (2, 3) and parts[1].startswith("d"):
         page = positive(parts[2]) if len(parts) == 3 else 1
         with store.connect() as db:
-            return archive.describe(db, positive(parts[1][1:]), page)
+            db.execute("BEGIN")
+            return _source(db, positive(parts[1][1:]), page)
     if name in ("search", "grep") and len(parts) > 1:
         other = len(parts) > 2 and parts[1] in ("other", "unknown", "owner")
         role = parts[1] if other else "owner"
