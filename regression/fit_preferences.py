@@ -1,4 +1,4 @@
-"""Refit three small linear classifiers from original fictional examples.
+"""Refit six small linear classifiers from original fictional examples.
 
 Run this optional calibration with the same Python and NumPy used by the E5
 worker. There are no chat histories, third-party preferences or labels from
@@ -41,7 +41,13 @@ def privacy_examples():
     return positive, negative
 
 
-def fit(positive, negative, *, include_mean=True):
+def speaker_examples():
+    """Contrast a preference with the same opinion attributed to another person."""
+    path = Path(__file__).with_name("speaker_pairs.json")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def fit(positive, negative, *, include_mean=True, events=()):
     """Center on the class means and fit a ridge classifier in sample space."""
     import numpy as np
 
@@ -52,6 +58,11 @@ def fit(positive, negative, *, include_mean=True):
     offset = (typical + n.mean(axis=0)) / 2
     dx = np.concatenate((p, n)) - offset
     labels = np.repeat([1.0, -1.0], [len(p), len(n)])
+    if len(events):
+        # A thematically similar event with no reported preference is a
+        # weak reason to keep a source, not evidence of a personal taste.
+        dx = np.concatenate((dx, np.asarray(events, dtype=np.float64) - offset))
+        labels = np.concatenate((labels, np.full(len(events), 0.25)))
     weights = dx.T @ np.linalg.solve(dx @ dx.T + 0.25 * np.eye(len(dx)), labels)
     return {
         **({"typical": typical.round(7).tolist()} if include_mean else {}),
@@ -66,6 +77,7 @@ def fit_encoder(encoder):
 
     records = examples()
     stops, controls = privacy_examples()
+    people = speaker_examples()
     return {
         "engine": ENGINE,
         "request": fit(
@@ -79,6 +91,31 @@ def fit_encoder(encoder):
         "decline": fit(
             [encoder.query(s) for s in stops],
             [encoder.query(s) for s in controls],
+            include_mean=False,
+        ),
+        "personal": fit(
+            [encoder.query(r["request"]) for r in people + records],
+            [encoder.query(r[k]) for k in ("other", "recall") for r in people]
+            + [encoder.query(r["contrast"]) for r in records],
+            include_mean=False,
+        ),
+        "other": fit(
+            [encoder.query(r["other"]) for r in people]
+            + [encoder.query(r["contrast"]) for r in records if r.get("for_other")],
+            [encoder.query(r["recall"]) for r in people]
+            + [encoder.query(r["contrast"]) for r in records if not r.get("for_other")]
+            + [
+                encoder.query(r[k])
+                for k in ("past", "routine", "request")
+                for r in people
+            ]
+            + [encoder.query(r["request"]) for r in records],
+            include_mean=False,
+        ),
+        "speaker": fit(
+            [passage(r["own"]) for r in people],
+            [passage(r["reported"]) for r in people],
+            events=[passage(r["event"]) for r in people],
             include_mean=False,
         ),
     }

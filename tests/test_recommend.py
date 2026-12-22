@@ -46,7 +46,10 @@ class Encoder:
 def test_public_calibration_files_are_complete_and_separate():
     raw = fit_preferences.examples()
     assert len(raw) == 44
-    lines = {s for row in raw for s in row.values()}
+    assert sum(r.get("for_other", False) for r in raw) == 24
+    lines = {
+        row[k] for row in raw for k in ("request", "contrast", "preference", "control")
+    }
     assert len(lines) == 176
     assert not lines.intersection(s for row in probe_audience.SUBJECTS for s in row[1:])
     for role in recommend._roles():
@@ -215,3 +218,134 @@ def test_why_discards_a_quote_withdrawn_during_request_classification(store):
     store.encoder.query = changed
     assert VIEW not in manage_notes(store, "why " + ASK)
     assert not store.assessor.calls
+
+
+def test_speaker_fit_is_reproducible_and_separate_from_both_checks():
+    from regression import probe_scope
+
+    people = fit_preferences.speaker_examples()
+    assert len(people) == 30 and len({r["lang"] for r in people}) == 27
+    train = {text for r in people for name, text in r.items() if name != "lang"}
+    assert len(train) == 240
+    groups = [
+        {
+            text
+            for r, _, _ in probe_scope.cases(second=second)
+            for name, text in r.items()
+            if name not in {"source", "target"}
+        }
+        for second in (False, True)
+    ]
+    assert train.isdisjoint(groups[0] | groups[1])
+    assert groups[0].isdisjoint(groups[1])
+    for name in ("personal", "speaker", "other"):
+        d = signals.parameters()[name]
+        assert len(d["weights"]) == 384
+        assert all(math.isfinite(x) for x in [*d["weights"], d["intercept"]])
+
+
+def screen(store, monkeypatch, *, request=1, speaker=-1):
+    values = {"personal": request, "speaker": speaker, "other": -1, "decline": 0}
+
+    def strength(name, vec):
+        return values[name] * vec[0]
+
+    def query(text):
+        raise AssertionError("do not embed the question twice")
+
+    store.encoder.queries = lambda phrases: [vector() for _ in phrases]
+    store.encoder.query = query
+    store.encoder.rank = lambda _, lines: [4 if line == VIEW else -9 for line in lines]
+    monkeypatch.setattr(signals, "strength", strength)
+    return values
+
+
+def test_direct_source_screen_distinguishes_the_requested_person(store, monkeypatch):
+    values = screen(store, monkeypatch)
+    # Even a perfect topical match no longer overrides a negative speaker test.
+    assert not store.context(store.plan(ASK))
+    assert not store.assessor.calls
+    assert "No quote attached" in manage_notes(store, "why " + ASK)
+    assert VIEW in manage_notes(store, "search " + ASK)
+    assert VIEW in manage_notes(store, "source d1")
+    values["personal"] = -1
+    about = "Qu'est-ce que mon voisin aime faire ?"
+    assert VIEW in store.context(store.plan(about))
+    values["personal"] = 1
+    values["speaker"] = 1
+    assert VIEW in store.context(store.plan(ASK))
+
+
+def test_keep_other_independent_direct_hits_and_explicit_roles(store, monkeypatch):
+    screen(store, monkeypatch)
+    store.encoder.rank = lambda _, lines: [4] * len(lines)
+    plan = store.plan(ASK)
+    assert plan.decision.ids == (2,)
+    assert OTHER in store.context(plan) and VIEW not in store.context(plan)
+    with store.connect(write=True) as db:
+        decisions.annotate(db, 1, "criterion", None)
+    assert VIEW in store.context(store.plan(ASK))
+
+
+def test_direct_veto_is_not_revived_as_a_provisional_preference(store, monkeypatch):
+    values = screen(store, monkeypatch)
+    assert not store.context(store.plan(ASK))
+    store.encoder.rank = lambda _, docs: [-9] * len(docs)
+    assert not store.context(store.plan(ASK))
+    values.update(speaker=1, personal=-1)
+    assert not store.context(store.plan(ASK))
+    values.update(personal=1)
+    assert store.plan(ASK).decision.mode == "consider"
+
+
+def test_corrupt_or_stale_source_vector_is_never_a_speaker_signal(store, monkeypatch):
+    screen(store, monkeypatch, speaker=1)
+    with store.connect(write=True) as db:
+        db.execute("UPDATE archive_vectors SET checksum=x'01' WHERE id=1")
+    assert not store.context(store.plan(ASK))
+    assert not store.assessor.calls
+
+
+def test_weak_thematic_match_cannot_override_the_preference_floor(store, monkeypatch):
+    # Two weak candidates may clearly agree on the topic without supplying
+    # the asked-for attribute. Never relax a floor on a relative lead alone.
+    screen(store, monkeypatch, speaker=1)
+    store.encoder.sent[VIEW] = vector(0.16, math.sqrt(1 - 0.16**2))
+    with store.connect(write=True) as db:
+        db.execute("DELETE FROM archive_vectors WHERE id=1")
+    assert archive.index(store) == 1
+    store.encoder.rank = lambda _, lines: [
+        -6 if line == VIEW else -11 for line in lines
+    ]
+    assert not store.context(store.plan(ASK))
+    manage_notes(store, "forget d2")
+    assert not store.context(store.plan(ASK))
+
+
+def test_ask_for_a_third_person_without_confusing_a_recall_or_draft(store, monkeypatch):
+    scores = screen(store, monkeypatch, request=-1, speaker=1)
+    scores["other"] = 1
+    third = "What would you suggest my cousin buy next?"
+    assert not store.context(store.plan(third))
+    assert "Skipped d1" in manage_notes(store, "why " + third)
+    assert VIEW in manage_notes(store, "search " + third)
+
+    draft = store.plan("Draft a short reply to my colleague.")
+    assert draft.draft and VIEW in store.context(draft)
+    scores["other"] = -1
+    assert VIEW in store.context(store.plan("What did I give my cousin?"))
+
+
+def test_no_personal_role_is_reintroduced_via_a_child_for_another_recipient(
+    store, monkeypatch
+):
+    scores = screen(store, monkeypatch, request=-1, speaker=1)
+    scores["other"] = 1
+    with store.connect(write=True) as db:
+        decisions.annotate(db, 1, "choice", None)
+        decisions.annotate(db, 2, "outcome", 1)
+    store.encoder.rank = lambda _, lines: [5 if s == OTHER else -4 for s in lines]
+    assert not store.context(store.plan("Which model should my colleague buy?"))
+    scores["other"] = -1
+    text = store.context(store.plan("Which model did I buy last time?"))
+    assert VIEW in text and OTHER in text

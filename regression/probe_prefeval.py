@@ -37,6 +37,16 @@ TRANSFER = {
     "travel_transportation": 46,
 }
 
+# Separate check after adding speaker screening. Include two kinds of travel
+# to make related but different questions compete inside each notebook.
+ADDITIONAL = {
+    "entertain_games": 51,
+    "lifestyle_beauty": 53,
+    "shop_fashion": 54,
+    "travel_activities": 58,
+    "travel_hotel": 54,
+}
+
 
 def records(path):
     if (
@@ -62,9 +72,11 @@ def records(path):
     return rows
 
 
-def dataset(path, *, transfer=False):
+def dataset(path, *, transfer=False, additional=False):
+    if transfer and additional:
+        raise ValueError("Select one comparison set at a time.")
     rows = records(path)
-    topics = TRANSFER if transfer else TOPICS
+    topics = ADDITIONAL if additional else TRANSFER if transfer else TOPICS
     groups = {k: [(p, q) for t, p, q in rows if k == t] for k in topics}
     assert {k: len(v) for k, v in groups.items()} == topics
     return groups
@@ -157,11 +169,17 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--file", type=Path, required=True)
     p.add_argument("--encoder", type=Path, required=True)
-    p.add_argument("--transfer", action="store_true", help="Use the five other topics.")
+    selection = p.add_mutually_exclusive_group()
+    selection.add_argument(
+        "--transfer", action="store_true", help="Use the first five transfer topics."
+    )
+    selection.add_argument(
+        "--additional", action="store_true", help="Use the five additional topics."
+    )
     args = p.parse_args()
     if not __debug__:
         p.error("Enable assertions")
-    groups = dataset(args.file, transfer=args.transfer)
+    groups = dataset(args.file, transfer=args.transfer, additional=args.additional)
     enc = LocalEncoder(args.encoder)
     try:
         print(json.dumps(evaluate(enc, groups), indent=2))

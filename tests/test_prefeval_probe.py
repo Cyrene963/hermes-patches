@@ -60,3 +60,11 @@ def test_wrong_parquet_is_rejected_before_loading_it(tmp_path):
     f.write_bytes(b"0" * 169459)
     with pytest.raises(ValueError):
         pref.dataset(f)
+
+
+def test_three_disjoint_topic_sets():
+    groups = [pref.TOPICS, pref.TRANSFER, pref.ADDITIONAL]
+    assert [sum(g.values()) for g in groups] == [212, 259, 270]
+    assert len(set().union(*groups)) == 15
+    with pytest.raises(ValueError, match="one comparison"):
+        pref.dataset(None, transfer=True, additional=True)

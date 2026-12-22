@@ -359,11 +359,16 @@ def local_view(store, plan, text, sources, *, vector=None):
     """The automatic read path and the owner's preview make the same decision."""
     ids = direct_matches(sources, getattr(store.encoder, "multilingual", False))
     if ids:
-        return View("candidate", ids)
+        allowed = recommend.direct(
+            store, plan.generation, vector, sources, ids, draft=plan.draft
+        )
+        # Do not promote the runner-up or recycle a rejected direct hit.
+        skipped = tuple(key for key in ids if key not in allowed)
+        return (View("candidate", allowed) if allowed else None), skipped
     if plan.draft:
-        return None
+        return None, ()
     key = recommend.match(store, plan.generation, text, sources, vector=vector)
-    return View("consider", (key,)) if key else None
+    return (View("consider", (key,)) if key else None), ()
 
 
 def _assessment_sources(sources, multilingual, provisional=()):
@@ -414,7 +419,7 @@ def select(store, plan, text, previous, *, vector=None):
         thorough=mode != "read",
         vector=vector,
     )
-    local = local_view(store, plan, text, sources, vector=vector)
+    local, _ = local_view(store, plan, text, sources, vector=vector)
     if mode == "read":
         return local
     provisional = local.ids if local and local.mode == "consider" else ()

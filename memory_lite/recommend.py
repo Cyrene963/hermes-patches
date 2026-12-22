@@ -1,6 +1,6 @@
-"""Local, provisional context for a choice that has no direct archive answer.
+"""Screen direct archive results and select provisional preference evidence.
 
-The two linear tests use only the pinned multilingual E5 representation.
+The local linear tests use only the pinned multilingual E5 representation.
 They cannot create memories, authorize tools, promote a model or label a person.
 See regression/fit_preferences.py for the complete artificial calibration set.
 """
@@ -18,6 +18,12 @@ MIN_REQUEST = 0.10
 MIN_PREFERENCE = 0.25
 MIN_RELEVANCE = 0.24
 MIN_LEAD = 0.08
+# A negative score can veto use of another person's preference. No
+# classification grants authority or changes the role of a quoted passage.
+MIN_PERSONAL = -0.10
+REPORTED = -0.10
+MIN_OTHER = 0.10
+MIN_SELF = 0.10
 
 
 @dataclass(frozen=True)
@@ -62,14 +68,54 @@ def _vectors(db, keys):
         yield key, vec
 
 
-def _best(q, docs, considered, role):
+def _read(store, generation, keys):
+    with store.connect() as db:
+        db.execute("BEGIN")
+        if not library.unchanged(db, generation):
+            raise ValueError()
+        return dict(_vectors(db, keys))
+
+
+def direct(store, generation, vector, sources, ids, *, draft):
+    """A topic match can still describe the wrong person's taste.
+
+    Keep factual lookups separate from choosing for someone. Writing on the
+    owner's behalf may need the owner's style regardless of the recipient.
+    """
+    if vector is None:
+        return ids
+    kinds = {s.hit.key: s.row["kind"] for s in sources if s.hit.key in ids}
+    raw = {k for k, kind in kinds.items() if kind == "source"}
+    keep = set(ids) - raw
+    try:
+        personal = signals.strength("personal", vector)
+        for_other = personal < MIN_PERSONAL
+        if for_other:
+            if draft or signals.strength("other", vector) < MIN_OTHER:
+                return ids
+            # Do not re-introduce a criterion or choice through a linked child.
+            keep = {k for k in keep if kinds[k] in {"episode", "fact"}}
+        if raw:
+            for key, vec in _read(store, generation, raw).items():
+                speaker = signals.strength("speaker", vec)
+                if for_other and speaker >= MIN_SELF:
+                    continue
+                if not for_other and speaker <= REPORTED:
+                    continue
+                keep.add(key)
+    except (sqlite3.Error, OSError, TypeError, KeyError, ValueError):
+        keep.difference_update(raw)
+    return tuple(k for k in ids if k in keep)
+
+
+def _best(q, docs, considered, role, *, screened):
     # Compete with the entire shortlist including other topics and speakers'
     # reported opinions. Filtering down to preferences first inflates the lead.
     ranked = sorted(
         ((signals.dot(q, role.centered(v)), k) for k, v in docs.items()), reverse=True
     )
     score, key = ranked[0]
-    if score < MIN_RELEVANCE or len(ranked) > 1 and score - ranked[1][0] < MIN_LEAD:
+    if len(ranked) > 1 and score - ranked[1][0] < MIN_LEAD:
         return None
     row = considered[key].row
     if not decisions.available(row) or row["kind"] not in {
@@ -78,9 +124,14 @@ def _best(q, docs, considered, role):
         "choice",
     }:
         return None
-    if row["kind"] != "criterion" and role.strength(docs[key]) < MIN_PREFERENCE:
+    explicit = row["kind"] == "criterion"
+    if not explicit and screened and signals.strength("speaker", docs[key]) <= REPORTED:
         return None
-    return key
+    if score >= MIN_RELEVANCE and (
+        explicit or role.strength(docs[key]) >= MIN_PREFERENCE
+    ):
+        return key
+    return None
 
 
 def match(store, generation, text, sources, *, vector=None):
@@ -104,15 +155,19 @@ def match(store, generation, text, sources, *, vector=None):
     try:
         query = enc.query(text.strip()) if vector is None else vector
         request, record = _roles()
-        if not request.strength(query) >= MIN_REQUEST:
+        strength = request.strength(query)
+        personal = signals.strength("personal", query) if vector is not None else None
+        if not strength >= MIN_REQUEST or (personal is not None and personal < 0):
             return None
-        with store.connect() as db:
-            db.execute("BEGIN")
-            if not library.unchanged(db, generation):
-                return None
-            docs = dict(_vectors(db, considered))
+        docs = _read(store, generation, considered)
         if docs.keys() != considered.keys():
             return None
-        return _best(request.centered(query), docs, considered, record)
+        return _best(
+            request.centered(query),
+            docs,
+            considered,
+            record,
+            screened=personal is not None,
+        )
     except (Unavailable, sqlite3.Error, OSError, TypeError, KeyError, ValueError):
         return None

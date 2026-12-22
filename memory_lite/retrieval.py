@@ -281,10 +281,18 @@ class Retrieval:
         )
         if not sources:
             return None
-        local = reflection.local_view(self, plan, query, sources, vector=vector)
+        local, skipped = reflection.local_view(
+            self, plan, query, sources, vector=vector
+        )
         title = tx("Archive read preview", "档案只读预览")
         if local and local.mode == "consider":
             title += tx(" · Possible preference", " · 可能相关的偏好")
+        if skipped:
+            labels = ", ".join(f"d{k}" for k in skipped)
+            title += tx(
+                f" · Skipped {labels}. Check whose preference it is and who is choosing.",
+                f" · 跳过 {labels}。请核对这是谁的偏好、在为谁选择。",
+            )
         if mode in ("on", "auto"):
             title += tx(
                 " · Sol was not called and may select differently",

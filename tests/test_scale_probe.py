@@ -119,23 +119,47 @@ def test_paired_scope_probe_veto_and_withdrawal_are_measured_separately(tmp_path
         assert result[name]["empty"] == 1
     assert result["absent_same"]["target_reranked"] == 0
     assert result["reported_same"]["target_reranked"] == 1
+    separate = probe_scope.one(
+        tmp_path / "explicit", Biased(), row, others, pos, recall=True
+    )
+    assert separate.pop("ask_about_speaker")["empty"] == 1
+    assert separate == result
+    pair = probe_scope.one(
+        tmp_path / "recipient", Biased(), row, others, pos, recipients=True
+    )
+    assert pair["owner_for_another"]["target"] == 1
+    assert pair["same_person"]["empty"] == pair["different_person"]["empty"] == 1
+    assert probe_scope.aggregate([pair], recipients=True)["all_controls"] == 0
+    with pytest.raises(ValueError, match="separately"):
+        probe_scope.one(
+            tmp_path, Biased(), row, others, pos, recall=True, recipients=True
+        )
 
 
-def test_transfer_cases_do_not_leak_targets_into_distractors():
+@pytest.mark.parametrize("second", [False, True])
+def test_transfer_cases_do_not_leak_targets_into_distractors(second):
     from collections import Counter
 
     from regression import probe_scope
 
-    cases = list(probe_scope.cases())
+    cases = list(probe_scope.cases(second=second))
     assert len(cases) == 24
     assert Counter(p for _, _, p in cases) == {i: 3 for i in range(8)}
     for row, others, _ in cases:
         assert len(set(others)) == 7
         assert row["own"] not in others and row["reported"] not in others
-        assert len({row[k] for k in ("local_request", "personal", "third_party")}) == 3
+        prompts = (
+            "local_request",
+            "personal",
+            "third_party",
+            "recall",
+            "for_speaker",
+            "for_stranger",
+        )
+        assert len({row[k] for k in prompts}) == len(prompts)
         for entry in (row["own"], row["reported"]):
             probe.archive.spoken(entry, probe.decisions.today()).validate()
-        for q in ("local_request", "personal", "third_party"):
+        for q in prompts:
             assert probe.reflection.safe(row[q])
 
 

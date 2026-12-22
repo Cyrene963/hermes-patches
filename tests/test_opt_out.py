@@ -35,7 +35,12 @@ class Check(Enc):
 @pytest.fixture
 def profile(tmp_path, monkeypatch):
     monkeypatch.setattr(
-        signals, "parameters", lambda: {"decline": {"weights": YES, "intercept": 0}}
+        signals,
+        "parameters",
+        lambda: {
+            k: {"weights": YES, "intercept": 0}
+            for k in ("decline", "personal", "speaker", "other")
+        },
     )
     s = Store(tmp_path, encoder=Check(), assessor=Judge(), language="en")
     assert s.archive_entry(text=NOTE) == 1

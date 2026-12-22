@@ -15,7 +15,7 @@ from pathlib import Path
 
 from .encoder import ENGINE, Unavailable
 
-PARAMETERS = "cf87031f42b9eb93d8f3c69d449a03528b2224145a9ddff0210083d0687669db"
+PARAMETERS = "ffcff2f1c733fa9eed1d16189e3fd37c07b592b11bdb2bba5d659a24d8ddb35d"
 MIN_DECLINE = 0.20
 LOG = logging.getLogger(__name__)
 
@@ -38,6 +38,14 @@ def parameters():
 
 def dot(a, b):
     return sum(x * y for x, y in zip(a, b, strict=True))
+
+
+def strength(name, vector):
+    model = parameters()[name]
+    value = dot(vector, model["weights"]) + model["intercept"]
+    if not math.isfinite(value):
+        raise ValueError()
+    return value
 
 
 def requests(text):
@@ -85,14 +93,13 @@ class Screen:
 def screen(encoder, text):
     """Run only for eligible automatic turns. Refuse uncertain worker failures."""
     try:
-        model = parameters()["decline"]
         phrases = requests(text.strip())
         vectors = encoder.queries(phrases)
         if len(vectors) != len(phrases):
             raise ValueError()
         for vector in vectors:
-            score = dot(vector, model["weights"]) + model["intercept"]
-            if not math.isfinite(score) or not 0.999 < dot(vector, vector) < 1.001:
+            score = strength("decline", vector)
+            if not 0.999 < dot(vector, vector) < 1.001:
                 raise ValueError()
             if score >= MIN_DECLINE:
                 return Screen(withhold=True)
