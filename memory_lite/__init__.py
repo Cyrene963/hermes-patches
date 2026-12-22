@@ -9,6 +9,7 @@ from .access import Roster, bound
 from .commands import manage_notes
 from .compat import register_replay_fix
 from .encoder import LocalEncoder
+from .policy import LocalChat
 from .preflight import preflight
 from .routing import ASTRA, DB_ERRORS, SOL, TurnRoutes
 from .sharing import principal
@@ -20,9 +21,19 @@ LOG = logging.getLogger(__name__)
 
 class Directory:
     def __init__(
-        self, home, roster, encoder=None, reviewer=None, assessor=None, language="zh"
+        self,
+        home,
+        roster,
+        encoder=None,
+        reviewer=None,
+        assessor=None,
+        language="zh",
+        *,
+        local_chat=None,
+        auto_route=True,
     ):
         self.roster = roster
+        self.local_chat = local_chat
         self.language = i18n.default_language(language)
         readers = {
             k: principal(v) for k, v in roster.members.items() if v != roster.owner
@@ -31,10 +42,12 @@ class Directory:
             home,
             readers=readers,
             encoder=encoder,
-            assessor=assessor,
+            assessor=None if local_chat else assessor,
             language=self.language,
         )
-        self.local = TurnRoutes(owner, reviewer)
+        self.local = TurnRoutes(
+            owner, reviewer, local_chat=local_chat, auto_route=auto_route
+        )
         self.members = {
             uid: TurnRoutes(
                 Store(
@@ -43,7 +56,9 @@ class Directory:
                     publisher=owner,
                     encoder=encoder,
                     language=self.language,
-                )
+                ),
+                local_chat=local_chat,
+                auto_route=auto_route,
             )
             for uid in roster.members.values()
             if uid != roster.owner
@@ -110,7 +125,14 @@ class Directory:
         )
         # Keep a second barrier at the tool hook even if the provider fabricates a call.
         if isinstance(request, dict) and (
-            (platform == "telegram" and (not routes or self.roster.team))
+            (
+                self.local_chat
+                and any(
+                    k in request
+                    for k in ("tools", "tool_choice", "parallel_tool_calls")
+                )
+            )
+            or (platform == "telegram" and (not routes or self.roster.team))
             or (routes and routes.restricted(session_id, turn_id))
         ):
             outgoing = dict(result["request"] if result else request)
@@ -129,9 +151,13 @@ class Directory:
             return self._tool(tool_name, args, session_id, turn_id)
 
     def _tool(self, tool_name, args, session_id, turn_id):
-        if (self.roster.team and bound("PLATFORM") == "telegram") or any(
-            r.restricted(session_id, turn_id, team=self.roster.team)
-            for r in self.routes
+        if (
+            self.local_chat
+            or (self.roster.team and bound("PLATFORM") == "telegram")
+            or any(
+                r.restricted(session_id, turn_id, team=self.roster.team)
+                for r in self.routes
+            )
         ):
             return {
                 "action": "block",
@@ -233,10 +259,22 @@ def register(ctx):
     roster = Roster(ctx.get_config("team"))
     if roster.team and not roster.owner:
         LOG.warning("memory_lite: invalid team roster, Telegram access disabled")
-    reviewer = ctx.llm if ctx.get_config("semantic_review", False) is True else None
+    local_chat = LocalChat.parse(ctx.get_config("local_chat"))
+    reviewer = (
+        ctx.llm
+        if not local_chat and ctx.get_config("semantic_review", False) is True
+        else None
+    )
     language = i18n.default_language(ctx.get_config("language", "auto"))
     directory = Directory(
-        home, roster, encoder, reviewer, getattr(ctx, "llm", None), language
+        home,
+        roster,
+        encoder,
+        reviewer,
+        None if local_chat else getattr(ctx, "llm", None),
+        language,
+        local_chat=local_chat,
+        auto_route=ctx.get_config("auto_route", True),
     )
     ctx.register_command(
         "memo",
@@ -253,4 +291,5 @@ def register(ctx):
     ctx.register_hook("pre_tool_call", directory.tool)
     ctx.register_hook("post_api_request", directory.primary)
     ctx.register_hook("post_auxiliary_call", directory.auxiliary)
-    register_replay_fix(ctx)
+    if not local_chat:
+        register_replay_fix(ctx)

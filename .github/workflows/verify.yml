@@ -114,6 +114,8 @@ jobs:
           PY
       - run: upstream/.venv/bin/python smoke.py
       - run: upstream/.venv/bin/python -m regression.probe_review --hermes upstream/.venv/bin/hermes
+      - run: upstream/.venv/bin/python -m regression.probe_local --hermes upstream/.venv/bin/hermes
+      - run: upstream/.venv/bin/python telegram_smoke.py --local-chat --hermes upstream/.venv/bin/hermes
       - run: upstream/.venv/bin/python -m regression.probe_upgrade --control-v21 comparison --hermes upstream/.venv/bin/hermes
       - run: upstream/.venv/bin/python -m regression.probe_v22 --control-v22 comparison22
       - run: upstream/.venv/bin/python -m regression.probe_v30 --control-v30 comparison30

@@ -29,8 +29,8 @@ def configuration(store, args, positive):
         return tx(EN_HELP, HELP)
     if args and args[0] not in {"read", "off"} and store.assessor is None:
         return tx(
-            "No Hermes model interface. Manual saving and search remain available.",
-            "此环境没有接入 Hermes 的模型接口，档案仍可手动保存和检索。",
+            "No review model in this profile. Manual saving and search remain available.",
+            "当前配置没有接入复核模型，档案仍可手动保存和检索。",
         )
     if args and args[0] != "off" and store.encoder is None:
         return tx(
@@ -50,6 +50,13 @@ def configuration(store, args, positive):
             archive.invalidate(db)
             state = decisions.controls(db)
         used = state.used
+    if store.assessor is None:
+        return tx(
+            f"Deep memory {mode} · no review model\n"
+            "off allows manual search. read can send relevant quotes to the main model with a local encoder.",
+            f"深度记忆 {mode} · 未配置复核模型\n"
+            "off 仅允许手动查档。read 接入本机检索后可把相关摘录发给主模型。",
+        ) + i18n.limitations(state)
     return tx(
         f"Deep memory {mode} · {used}/{cap} attempts today (UTC)\n"
         "off runs manual search only. read sends strong matches to the main model. "

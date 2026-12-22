@@ -122,8 +122,10 @@ class Turn:
 class TurnRoutes:
     """One authorization, one decision and one completion per owner turn."""
 
-    def __init__(self, store=None, reviewer=None):
-        self.reviewer = reviewer
+    def __init__(self, store=None, reviewer=None, *, local_chat=None, auto_route=True):
+        self.local_chat = local_chat
+        self.auto_route = local_chat is None and auto_route is True
+        self.reviewer = None if local_chat else reviewer
         self.store = store
         self._lock = Lock()
         self._active = OrderedDict()
@@ -139,7 +141,8 @@ class TurnRoutes:
             previous = self._recent.pop(key[:2], ())
         text = normalize(message[:8192]) if isinstance(message, str) else ""
         restricted = False
-        if not isinstance(model, str) or model not in (SOL, ASTRA):
+        supported = (self.local_chat.model,) if self.local_chat else (SOL, ASTRA)
+        if not isinstance(model, str) or model not in supported:
             fallback = classify(text)
             if fallback.compose or fallback.outbound:
                 with self._lock:
@@ -148,7 +151,14 @@ class TurnRoutes:
                         Turn(Route("", "", "unsupported"), None, {}, text_only=True),
                     )
             return
-        route = choose(message) if model == SOL else Route(ASTRA, "high", "manual")
+        if self.local_chat:
+            route = Route(model, "", "local")
+        elif model == ASTRA:
+            route = Route(ASTRA, "high", "manual")
+        elif self.auto_route:
+            route = choose(message)
+        else:
+            route = Route(SOL, "medium", "fixed")
         plan = None
         if self.store and isinstance(message, str):
             try:
@@ -271,19 +281,27 @@ class TurnRoutes:
         model="",
         provider="",
         api_mode="",
+        base_url="",
         **_,
     ):
-        if (
-            model not in (SOL, ASTRA)
-            or provider != "openai-codex"
-            or api_mode != "codex_responses"
-        ):
-            return None
         if (
             not isinstance(request, dict)
             or request.get("model") != model
             or request.get("previous_response_id")
             or request.get("context_management")
+        ):
+            return None
+        field = "input"
+        if self.local_chat:
+            if not self.local_chat.accepts(
+                request, model, provider, api_mode, base_url
+            ):
+                return None
+            field = "messages"
+        elif (
+            model not in (SOL, ASTRA)
+            or provider != "openai-codex"
+            or api_mode != "codex_responses"
         ):
             return None
         with self._lock:
@@ -302,8 +320,8 @@ class TurnRoutes:
             and not reasoning.get("experimental")
         )
         output = dict(request)
-        if "input" in request:
-            items = request["input"]
+        if field in request:
+            items = request[field]
             if not isinstance(items, list) or any(
                 isinstance(item, dict) and item.get("type") == "compaction"
                 for item in items
@@ -319,7 +337,7 @@ class TurnRoutes:
                     LOG.warning("memory_lite: skipped unavailable context")
             # In a draft keep all examples before the owner's actual facts
             # and instructions, including when the input contains an image.
-            output["input"] = attach(
+            output[field] = attach(
                 items, turn.spans, context, first=bool(turn.plan and turn.plan.draft)
             )
             if any(
@@ -327,7 +345,7 @@ class TurnRoutes:
             ):
                 with self._lock:
                     turn.sent = True
-        if "tools" in request:
+        if not self.local_chat and "tools" in request:
             output["tools"] = compact(request["tools"])
         if automatic and turn.route.model == ASTRA:
             output.update(

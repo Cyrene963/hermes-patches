@@ -167,7 +167,7 @@ def post(path, text):
 
 
 @contextmanager
-def generator(binary, model):
+def generator(binary, model, *, context=1024):
     # Only the tests' process can access this socket. No TCP listener.
     with tempfile.TemporaryDirectory(dir="/tmp") as temp:
         path = Path(temp) / "trial.sock"
@@ -179,7 +179,7 @@ def generator(binary, model):
                 "--host",
                 str(path),
                 "-c",
-                "1024",
+                str(context),
                 "-ngl",
                 "0",
                 "-t",

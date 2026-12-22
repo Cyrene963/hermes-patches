@@ -1,4 +1,4 @@
-"""Run the official gateway against local Telegram Bot API and Responses fixtures."""
+"""Run the official gateway against local Telegram and model API fixtures."""
 
 import argparse
 import json
@@ -9,6 +9,7 @@ from pathlib import Path
 from benchmark import invoke
 from install import Store, init
 from memory_lite.encoder import LocalEncoder
+from memory_lite.policy import SOL, LocalChat
 from regression.dialogue import MESSAGES, NEW, OLD, inspect
 from regression.loopback import checkout, fake_login, init_v21, sandbox
 
@@ -17,7 +18,7 @@ ARCHIVE_QUESTION = "Where did I put the guitar tuner?"
 ARCHIVE_REPLIES = ("WITHNOTES", "WHILEPAUSED", "AFTERRESUME", "AFTERREMOVAL")
 
 
-def archive_flow(drv, server, home, reply, *, encoder):
+def archive_flow(drv, server, home, reply, *, encoder, local_chat=None):
     """Check real DM command handling, including history after an explicit withdrawal."""
     semantic = bool(encoder)
     source, question, detail = ARCHIVE_SOURCE, ARCHIVE_QUESTION, "bolsillo exterior"
@@ -26,7 +27,18 @@ def archive_flow(drv, server, home, reply, *, encoder):
         question, detail = "Where did I park my bike?", "蓝色门旁"
     start = len(server.requests)
 
-    if semantic:
+    if local_chat:
+        from tests.fakes.providers.chat_variants import CText
+
+        class ChatReply(server._server.RequestHandlerClass):
+            def _render(self, step, stream):
+                n = len(server.requests) - start
+                if 1 <= n <= len(ARCHIVE_REPLIES):
+                    step = CText(ARCHIVE_REPLIES[n - 1])
+                super()._render(step, stream)
+
+        server._server.RequestHandlerClass = ChatReply
+    elif semantic:
         # The upstream stand-in treats every tool-free request as a title
         # request. Our evidence turns intentionally have no tools. Let those
         # exact user questions consume their scripted reply, without changing
@@ -61,14 +73,15 @@ def archive_flow(drv, server, home, reply, *, encoder):
         record = server.requests[-1]
         assert "invalid" in record and record["invalid"] is None
         body = record["body"]
-        assert body["model"] == "gpt-6.2-sol"
-        wire = json.dumps(body["input"], ensure_ascii=False)
-        last = json.dumps(body["input"][-1], ensure_ascii=False)
+        assert body["model"] == (local_chat.model if local_chat else SOL)
+        items = body["messages" if local_chat else "input"]
+        wire = json.dumps(items, ensure_ascii=False)
+        last = json.dumps(items[-1], ensure_ascii=False)
         assert question in last
         attached = active and semantic
         assert wire.count(source) == int(attached)
         assert (source in last) == attached
-        assert bool(body.get("tools")) != attached
+        assert bool(body.get("tools")) == (not attached and not local_chat)
 
     command("lang en", "Command language")
     command("save " + source, "Quote saved as d1")
@@ -156,13 +169,14 @@ def verify(
     cross=False,
     encoder=None,
     archive_only=False,
+    local_chat=None,
 ):
     from tests.fakes.platforms._standin import wait_until
 
     if control:
         init_v21(control, home)
     else:
-        init(home)
+        init(home, local_chat=local_chat)
         if encoder:
             (home / "plugin-data/memory_lite/encoder").symlink_to(
                 encoder, target_is_directory=True
@@ -170,15 +184,17 @@ def verify(
     assert drv.standin.api_base.startswith("http://127.0.0.1:")
     assert server.base_url.startswith("http://127.0.0.1:")
     config = home / "config.yaml"
-    text = config.read_text().replace(
-        "model:\n", f"model:\n  base_url: {server.base_url}\n", 1
-    )
+    text = config.read_text()
+    if local_chat:
+        assert archive_only and local_chat.url == server.base_url
+    else:
+        text = text.replace("model:\n", f"model:\n  base_url: {server.base_url}\n", 1)
+        fake_login(home)
     platforms = json.dumps(drv.gateway_config()["platforms"])
     config.write_text(text + f"platforms: {platforms}\n")
-    fake_login(home)
     env = {
         **sandbox(binary, home),
-        "HERMES_CODEX_BASE_URL": server.base_url,
+        **({} if local_chat else {"HERMES_CODEX_BASE_URL": server.base_url}),
         "HERMES_GATEWAY_EXTERNAL_SUPERVISOR": "1",
         **drv.gateway_env(),
         "TELEGRAM_ALLOWED_USERS": drv.user_id,
@@ -213,7 +229,11 @@ def verify(
     try:
         wait(drv.connected, "Telegram long polling")
         if archive_only:
-            return {"archive": archive_flow(drv, server, home, reply, encoder=encoder)}
+            return {
+                "archive": archive_flow(
+                    drv, server, home, reply, encoder=encoder, local_chat=local_chat
+                )
+            }
         drv.dm(f"/memo release 发布,发版 {OLD}")
         reply("已回读确认")
         assert not server.main_requests(), "Command unexpectedly contacted the model"
@@ -289,13 +309,21 @@ def main():
         type=Path,
         help="Trusted archive of 981339c for comparison only",
     )
+    parser.add_argument(
+        "--local-chat",
+        action="store_true",
+        help="Test the text-only Chat Completions profile in the archive scenario",
+    )
     args = parser.parse_args()
+    if args.local_chat:
+        args.archive_only = True
     if args.archive_only and (args.handoff or args.estimate or args.control_v21):
         parser.error("Archive only runs separately from the legacy dialogue")
     if args.control_v21 and (args.handoff or args.encoder):
         parser.error("The 2.1 comparison covers only the shared 12-turn sequence")
     binary = checkout(args.hermes)
     from tests.e2e.core.platforms._drv_telegram import TelegramDriver
+    from tests.fakes.providers.chat_variants import FakeChatVariantServer
     from tests.fakes.providers.openai_responses import (
         FakeResponsesServer,
         Message,
@@ -316,7 +344,11 @@ def main():
             steps.extend(Turn([Message(s)]) for s in ARCHIVE_REPLIES)
         with (
             tempfile.TemporaryDirectory() as tmp,
-            FakeResponsesServer(steps, api_key="test-local") as server,
+            (
+                FakeChatVariantServer()
+                if args.local_chat
+                else FakeResponsesServer(steps, api_key="test-local")
+            ) as server,
         ):
             server._server.RequestHandlerClass.protocol_version = "HTTP/1.0"
             result = verify(
@@ -328,6 +360,9 @@ def main():
                 count=args.estimate,
                 cross=args.handoff,
                 archive_only=args.archive_only,
+                local_chat=LocalChat("fake-model", server.port)
+                if args.local_chat
+                else None,
                 encoder=args.encoder.resolve() if args.encoder else None,
             )
     finally:

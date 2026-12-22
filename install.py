@@ -7,10 +7,12 @@ import sqlite3
 import sys
 import tempfile
 from pathlib import Path
+from string import Template
 
 from memory_lite.encoder import LocalEncoder
 from memory_lite.i18n import default_language, use
 from memory_lite.i18n import text as tx
+from memory_lite.policy import LocalChat
 from memory_lite.store import Store
 
 ROOT = Path(__file__).resolve().parent
@@ -51,7 +53,12 @@ PLUGIN_FILES = (
 REQUIRED_DIRS = ("cron", "sessions", "logs", "memories")
 
 
-def init(home):
+def local_config(chat):
+    template = Template((ROOT / "profile.loopback.yaml").read_text())
+    return template.substitute(model=chat.model, port=chat.port, url=chat.url)
+
+
+def init(home, *, local_chat=None):
     if home.is_symlink() or home.exists():
         raise ValueError(
             tx(
@@ -69,7 +76,10 @@ def init(home):
         dest.mkdir(parents=True)
         for file in PLUGIN_FILES:
             shutil.copyfile(ROOT / "memory_lite" / file, dest / file)
-        shutil.copyfile(ROOT / "profile.yaml", src / "config.yaml")
+        if local_chat is None:
+            shutil.copyfile(ROOT / "profile.yaml", src / "config.yaml")
+        else:
+            (src / "config.yaml").write_text(local_config(local_chat))
         (src / MARKER).write_text("2\n")
         Store(src).report()
         if home.exists():
@@ -170,7 +180,29 @@ def main():
             "接入已准备的本机向量模型并索引本人库",
         ),
     )
+    actions.add_argument(
+        "--local-model",
+        help=tx(
+            "New text-only profile for a local Chat Completions model",
+            "新建使用本机 Chat Completions 模型的纯文字配置",
+        ),
+    )
+    parser.add_argument(
+        "--local-port",
+        type=int,
+        help=tx(
+            "Port on 127.0.0.1 for --local-model (default 8080)",
+            "本机模型在 127.0.0.1 上的端口，默认 8080",
+        ),
+    )
     args = parser.parse_args()
+    if args.local_port is not None and args.local_model is None:
+        parser.error("--local-port requires --local-model")
+    local = None
+    if args.local_model is not None:
+        local = LocalChat(
+            args.local_model, 8080 if args.local_port is None else args.local_port
+        )
     home = args.home.expanduser().absolute()
     if args.attach_encoder:
         attach(home, args.attach_encoder)
@@ -185,9 +217,16 @@ def main():
             )
         )
     elif not args.check:
-        init(home)
+        init(home, local_chat=local)
     check(home)
-    if (home / "config.yaml").read_bytes() != (ROOT / "profile.yaml").read_bytes():
+    if local:
+        print(
+            tx(
+                "Text-only local chat. Verify the model and loopback service before sharing notes.",
+                "已选择本机纯文字对话。请在提供资料前核实模型和监听服务。",
+            )
+        )
+    elif (home / "config.yaml").read_bytes() != (ROOT / "profile.yaml").read_bytes():
         print(
             tx(
                 "Custom configuration detected. Check models, tools and Telegram access.",
