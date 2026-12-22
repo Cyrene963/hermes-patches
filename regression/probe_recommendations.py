@@ -17,7 +17,7 @@ from memory_lite import reflection
 from memory_lite.encoder import LocalEncoder
 from memory_lite.routing import TurnRoutes
 from regression import probe_prefeval as prefs
-from regression.probe_behavior import Unix, generator, outgoing
+from regression.probe_behavior import generator, one_letter, outgoing
 
 # https://github.com/amazon-science/PrefEval/tree/50795054b5ff5f418d2b768a331d71e480f93331/benchmark_dataset/mcq_options
 REVISION = "50795054b5ff5f418d2b768a331d71e480f93331"
@@ -95,36 +95,8 @@ def trials(encoder, groups, tables):
 
 
 def choose(sock, content):
-    client = Unix(sock)
-    try:
-        payload = {
-            "messages": [
-                {"role": "system", "content": RULE},
-                {"role": "user", "content": content},
-            ],
-            "temperature": 0,
-            "seed": 42,
-            "max_tokens": 1,
-            "stream": False,
-            "cache_prompt": False,
-            "grammar": "root ::= [ABCD]",
-        }
-        client.request(
-            "POST",
-            "/v1/chat/completions",
-            json.dumps(payload),
-            {"Content-Type": "application/json"},
-        )
-        response = client.getresponse()
-        if response.status != 200:
-            raise RuntimeError(f"Local generator HTTP {response.status}")
-        data = json.load(response)
-        result = data["choices"][0]["message"]["content"]
-        if not isinstance(result, str) or len(result) != 1 or result not in LETTERS:
-            raise ValueError("Expected one letter from the constrained decoder")
-        return result
-    finally:
-        client.close()
+    letter, _ = one_letter(sock, RULE, content, LETTERS)
+    return letter
 
 
 def evaluate(samples, predict):

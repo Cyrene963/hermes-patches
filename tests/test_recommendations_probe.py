@@ -153,7 +153,7 @@ def test_malformed_decoding_cannot_be_graded(monkeypatch, value):
             self.closed = True
 
     client = MockClient()
-    monkeypatch.setattr(experiment, "Unix", lambda sock: client)
+    monkeypatch.setattr("regression.probe_behavior.Unix", lambda sock: client)
     with pytest.raises(ValueError):
         experiment.choose(None, "question")
     assert client.closed

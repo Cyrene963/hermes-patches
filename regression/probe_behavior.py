@@ -132,6 +132,49 @@ class Unix(http.client.HTTPConnection):
         self.sock.connect(self.path)
 
 
+def one_letter(path, rule, content, letters):
+    """Share the constrained decoder across retrieval and multiple-choice tests."""
+    if not letters or not set(letters) <= set("ABCDEX"):
+        raise ValueError("Unexpected alternatives")
+    payload = {
+        "messages": [
+            {"role": "system", "content": rule},
+            {"role": "user", "content": content},
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 1,
+        "stream": False,
+        "cache_prompt": False,
+        "grammar": f"root ::= [{letters}]",
+    }
+    client = Unix(path)
+    try:
+        client.request(
+            "POST",
+            "/v1/chat/completions",
+            json.dumps(payload),
+            {"Content-Type": "application/json"},
+        )
+        response = client.getresponse()
+        if response.status != 200:
+            raise RuntimeError(f"Local generator HTTP {response.status}")
+        data = json.load(response)
+        result = data["choices"][0]["message"]["content"]
+        if not isinstance(result, str) or len(result) != 1 or result not in letters:
+            raise ValueError("Expected one letter from the constrained decoder")
+        tokens = data["usage"]["prompt_tokens"]
+        if (
+            type(tokens) is not int
+            or not 0 < tokens < 1024
+            or data["usage"]["completion_tokens"] != 1
+        ):
+            raise ValueError("Unexpected constrained token count")
+        return result, tokens
+    finally:
+        client.close()
+
+
 def post(path, text):
     message = (
         "<|im_start|>system\n你是私人助理。使用简体中文回答。仅采用有依据的资料，资料不够时说未知。"
