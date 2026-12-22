@@ -225,6 +225,26 @@ def preview(store, query, *, why=False, role="owner"):
     return describe(sources, role, why)
 
 
+def explain(store, generation, sources, selected):
+    """Show what would leave the device first, including linked records.
+
+    Scoring runs outside the original read transaction. If a preference or
+    document changed in the meantime even an empty selection is stale.
+    """
+    with store.connect() as db:
+        db.execute("BEGIN")
+        if not unchanged(db, generation):
+            return None
+        indexed = {s.hit.key: s for s in sources}
+        missing = [k for k in selected if k not in indexed]
+        for key, row in read(db, missing).items():
+            indexed[key] = Source(Hit(key, linked=True), row)
+        if not all(k in indexed for k in selected):
+            return None
+        first = [indexed.pop(k) for k in selected]
+        return describe([*first, *indexed.values()], "owner", True)
+
+
 def describe(sources, role, why):
     if not sources:
         return None

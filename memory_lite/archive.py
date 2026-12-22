@@ -293,6 +293,11 @@ def withdraw(db, ref, key):
     return tx("No matching record.", "未找到记录。")
 
 
+def vector_checksum(key, fingerprint, blob):
+    """Bind an E5 vector to its author-approved document. Also checked by the isolated worker."""
+    return hashlib.sha256(key.to_bytes(8, "little") + fingerprint + blob).digest()
+
+
 def index(store, *, rebuild=False, limit=None, only=None):
     """No transaction during inference. A deleted revision can never be reinserted."""
     if not store.encoder or store.member is not None:
@@ -336,9 +341,7 @@ def index(store, *, rebuild=False, limit=None, only=None):
             for r, blob in zip(rows, blobs, strict=True):
                 if unpack(blob) is None:
                     raise Unavailable("无效档案向量")
-                sig = hashlib.sha256(
-                    r["id"].to_bytes(8, "little") + r["fingerprint"] + blob
-                ).digest()
+                sig = vector_checksum(r["id"], r["fingerprint"], blob)
                 modified += db.execute(
                     """INSERT OR REPLACE INTO archive_vectors
                     SELECT id,?,?,? FROM documents WHERE id=? AND fingerprint=?""",

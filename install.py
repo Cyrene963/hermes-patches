@@ -40,6 +40,8 @@ PLUGIN_FILES = (
     "encoder_worker.py",
     "decisions.py",
     "reflection.py",
+    "recommend.py",
+    "preferences.json",
     "archive.py",
     "archive_commands.py",
     "library.py",

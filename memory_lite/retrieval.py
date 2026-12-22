@@ -276,28 +276,25 @@ class Retrieval:
         sources = library.search(self, query, plan.generation, thorough=False)
         if not sources:
             return None
-        ids = reflection.direct_matches(
-            sources, getattr(self.encoder, "multilingual", False)
-        )
+        local = reflection.local_view(self, plan, query, sources)
         title = tx("Archive read preview", "档案只读预览")
+        if local and local.mode == "consider":
+            title += tx(" · Possible preference", " · 可能相关的偏好")
         if mode in ("on", "auto"):
             title += tx(
                 " · Sol was not called and may select differently",
                 " · 未调用 Sol，复核结果可能不同",
             )
-        if ids:
-            view = reflection.complete(
-                self,
-                plan.generation,
-                reflection.View("candidate", ids),
-                draft=plan.draft,
-            )
+        selected = ()
+        if local:
+            view = reflection.complete(self, plan.generation, local, draft=plan.draft)
             if not view:
                 return None
             outgoing = self.context(replace(plan, decision=view))
             if not outgoing:
                 return None
             if view.ids:
+                selected = view.ids
                 title += " · " + ", ".join(f"d{k}" for k in view.ids)
             else:
                 title += tx(
@@ -311,7 +308,8 @@ class Retrieval:
                 " · No eligible match. No quote attached.",
                 " · 候选未通过筛选，不附加原文。",
             )
-        return title + "\n" + library.describe(sources, "owner", True)
+        details = library.explain(self, plan.generation, sources, selected)
+        return title + "\n" + details if details else None
 
     def recall(self, query, history=(), *, why=False):
         recent = []

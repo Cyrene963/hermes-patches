@@ -28,9 +28,17 @@ TOPICS = {
     "professional_work_location_style": 36,
     "shop_technology": 35,
 }
+# Five disjoint topics selected before measuring the new decision path.
+TRANSFER = {
+    "entertain_shows": 62,
+    "entertain_sports": 52,
+    "pet_ownership": 43,
+    "shop_home": 56,
+    "travel_transportation": 46,
+}
 
 
-def dataset(path):
+def dataset(path, *, transfer=False):
     if (
         path.stat().st_size != 169459
         or hashlib.sha256(path.read_bytes()).hexdigest() != SHA256
@@ -51,8 +59,9 @@ def dataset(path):
             "WHERE preference_type='explicit_preference' ORDER BY topic,preference,question",
             [str(path.resolve(strict=True))],
         ).fetchall()
-    groups = {k: [(p, q) for t, p, q in rows if k == t] for k in TOPICS}
-    assert {k: len(v) for k, v in groups.items()} == TOPICS
+    topics = TRANSFER if transfer else TOPICS
+    groups = {k: [(p, q) for t, p, q in rows if k == t] for k in topics}
+    assert {k: len(v) for k, v in groups.items()} == topics
     return groups
 
 
@@ -85,7 +94,7 @@ def examples(groups):
             yield topic, query, others, pos
 
 
-def one(folder, encoder, query, notes, pos):
+def notebook(folder, encoder, notes):
     store = Store(folder, encoder=encoder)
     for i, line in enumerate(notes, 1):
         assert store.archive_entry(text=line) == i
@@ -93,6 +102,12 @@ def one(folder, encoder, query, notes, pos):
         assert db.execute("SELECT count(*) FROM archive_vectors").fetchone()[0] == len(
             notes
         )
+
+    return store
+
+
+def one(folder, encoder, query, notes, pos):
+    store = notebook(folder, encoder, notes)
 
     def sent(turn):
         prompt = outgoing(TurnRoutes(store), turn, query)
@@ -137,10 +152,11 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--file", type=Path, required=True)
     p.add_argument("--encoder", type=Path, required=True)
+    p.add_argument("--transfer", action="store_true", help="Use the five other topics.")
     args = p.parse_args()
     if not __debug__:
         p.error("Enable assertions")
-    groups = dataset(args.file)
+    groups = dataset(args.file, transfer=args.transfer)
     enc = LocalEncoder(args.encoder)
     try:
         print(json.dumps(evaluate(enc, groups), indent=2))
