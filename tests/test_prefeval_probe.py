@@ -68,3 +68,22 @@ def test_three_disjoint_topic_sets():
     assert len(set().union(*groups)) == 15
     with pytest.raises(ValueError, match="one comparison"):
         pref.dataset(None, transfer=True, additional=True)
+
+
+def test_remaining_topics_exclude_seen_strings_and_the_size_probe(monkeypatch):
+    from regression import probe_scale
+
+    rows = [
+        (next(iter(pref.TOPICS)), "earlier", "seen"),
+        ("new", "a", "previous"),
+        ("new", "another", "seen"),
+        ("new", "earlier", "another question"),
+        ("new", "a", "different"),
+        ("new", "fresh", "previous"),
+        ("new", "unseen", "unused"),
+    ]
+    monkeypatch.setattr(probe_scale, "batches", lambda _: [[rows[1]]])
+    assert pref.remaining(rows) == {"new": [("unseen", "unused")]}
+    monkeypatch.setattr(pref, "records", lambda _: rows)
+    with pytest.raises(ValueError, match="Unexpected records"):
+        pref.remaining_dataset(None)

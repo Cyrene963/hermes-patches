@@ -28,6 +28,13 @@ DIGESTS = {
     "shop_home": "081cba1d648168f427d165e30d68e338aa026a0bf340aa1a65c3f21e36a36777",
     "travel_transportation": "d836ada6b28f42c3f1394a49308dedbeeb1f587cd1721c93998cd6a545d7772f",
 }
+REMAINING_DIGESTS = {
+    "lifestyle_dietary": "d3201163475aae5dd49021190838d81952913b86d1b7dd45a06a90ad7c49fb4c",
+    "lifestyle_fit": "e1af67c5e6458d7bbaed6836ee0ce2c5c53bdba766e3aa117083573b59f22b02",
+    "lifestyle_health": "8c4162e63abb8daaced2bdd3547797401189f45ad537b387f53f8b9d9ee28be6",
+    "shop_motors": "f061cb93ec682a8b40d0bac737cf8469b6d37da953a22640fb93c027a01b1318",
+    "travel_restaurant": "06e9c60a783ebd9e0b4691504e14e2b94a5c9574b7f4ed567d1dc154cdc902d6",
+}
 LETTERS = "ABCD"
 ARMS = ("none", "plugin", "given")
 RULE = (
@@ -37,9 +44,10 @@ RULE = (
 )
 
 
-def load_options(directory):
+def load_options(directory, *, remaining=False):
     tables = {}
-    for key, digest in DIGESTS.items():
+    digests = REMAINING_DIGESTS if remaining else DIGESTS
+    for key, digest in digests.items():
         raw = (directory / (key + ".json")).read_bytes()
         if hashlib.sha256(raw).hexdigest() != digest:
             raise ValueError("Expected the pinned PrefEval options for " + key)
@@ -131,15 +139,24 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for flag in ("encoder", "file", "options", "server", "model"):
         parser.add_argument("--" + flag, required=True, type=Path)
+    parser.add_argument(
+        "--remaining",
+        action="store_true",
+        help="Use the remaining preference set and matching option files.",
+    )
     args = parser.parse_args()
     if not __debug__:
         parser.error("Enable assertions")
-    groups = prefs.dataset(args.file, transfer=True)
-    tables = load_options(args.options)
+    groups = (
+        prefs.remaining_dataset(args.file)
+        if args.remaining
+        else prefs.dataset(args.file, transfer=True)
+    )
+    tables = load_options(args.options, remaining=args.remaining)
     enc = LocalEncoder(args.encoder)
     try:
         samples = list(trials(enc, groups, tables))
-        assert len(samples) == 251
+        assert len(samples) == (199 if args.remaining else 251)
     finally:
         enc.close()
     with generator(

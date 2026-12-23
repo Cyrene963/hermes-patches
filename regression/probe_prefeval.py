@@ -82,6 +82,37 @@ def dataset(path, *, transfer=False, additional=False):
     return groups
 
 
+def remaining(rows):
+    """Five further topics, excluding previously exercised queries and quotes.
+
+    The earlier size experiment sampled ten records per topic. Also exclude
+    repeated strings, even if the pairing with a preference has changed.
+    """
+    from regression.probe_scale import batches
+
+    seen = set(TOPICS) | set(TRANSFER) | set(ADDITIONAL)
+    used = {s for topic, d, q in rows if topic in seen for s in (q, d)}
+    used.update(s for batch in batches(rows) for _, d, q in batch for s in (q, d))
+    groups = {}
+    for topic, d, q in rows:
+        if topic not in seen and d not in used and q not in used:
+            groups.setdefault(topic, []).append((d, q))
+    return groups
+
+
+def remaining_dataset(path):
+    groups = remaining(records(path))
+    if {k: len(v) for k, v in groups.items()} != {
+        "lifestyle_dietary": 46,
+        "lifestyle_fit": 42,
+        "lifestyle_health": 39,
+        "shop_motors": 35,
+        "travel_restaurant": 44,
+    }:
+        raise ValueError("Unexpected records in the remaining preference set")
+    return groups
+
+
 def examples(groups):
     """Assemble a different five-topic notebook for each question.
 
@@ -175,10 +206,19 @@ if __name__ == "__main__":
     selection.add_argument(
         "--additional", action="store_true", help="Use the five additional topics."
     )
+    selection.add_argument(
+        "--remaining",
+        action="store_true",
+        help="Use only questions and sources outside the other sets and the scale sample.",
+    )
     args = p.parse_args()
     if not __debug__:
         p.error("Enable assertions")
-    groups = dataset(args.file, transfer=args.transfer, additional=args.additional)
+    groups = (
+        remaining_dataset(args.file)
+        if args.remaining
+        else dataset(args.file, transfer=args.transfer, additional=args.additional)
+    )
     enc = LocalEncoder(args.encoder)
     try:
         print(json.dumps(evaluate(enc, groups), indent=2))

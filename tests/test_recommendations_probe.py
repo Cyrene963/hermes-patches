@@ -197,3 +197,19 @@ def test_replaying_next_day_changes_neither_arm_and_restores_the_clock(monkeypat
             first = trial
         else:
             assert trial == first
+
+
+def test_distinct_option_files_for_remaining_topics(tmp_path, monkeypatch):
+    assert (
+        len(experiment.REMAINING_DIGESTS) == 5
+        and not experiment.DIGESTS.keys() & experiment.REMAINING_DIGESTS.keys()
+    )
+    payload = json.dumps([]).encode()
+    (tmp_path / "absent.json").write_bytes(payload)
+    monkeypatch.setattr(
+        experiment, "REMAINING_DIGESTS", {"absent": hashlib.sha256(payload).hexdigest()}
+    )
+    assert experiment.load_options(tmp_path, remaining=True) == {"absent": {}}
+    (tmp_path / "absent.json").write_bytes(b"[ ]")
+    with pytest.raises(ValueError):
+        experiment.load_options(tmp_path, remaining=True)
