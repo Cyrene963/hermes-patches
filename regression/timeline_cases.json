@@ -1,0 +1,242 @@
+[
+  {
+    "language": "en",
+    "one": "I recorded two different owls at the quarry on my way home. I stood very still behind the fence and waited for the second one to call again. The path was still muddy from the rain, and when I got back to the car I wrote a few lines in my field notebook about the background noise from the passing trains.",
+    "two": "I captured three more owl voices on the moor this evening. I labelled the audio files after dinner and put the recorder away. On the way back I lent my headphones to a friend who wanted to hear the difference between the calls. We looked at a map together and chose a different route for our next walk.",
+    "reported": "My neighbor recorded five owls by the canal.",
+    "total": "How many owls did I record across those outings?",
+    "sequence": "Did I visit the quarry before or after the moor?",
+    "missing": "What's the model number on my audio recorder?",
+    "cross": "¿En qué orden pasé por la cantera y el páramo para grabar búhos?"
+  },
+  {
+    "language": "zh",
+    "one": "我在老街采访了两位修钟表的师傅。回来整理录音才知道，店里那座落地钟到现在还走得很准。",
+    "two": "我又在码头采访了三位修表师傅。这回带了小本子，记下他们用的工具，回家以后按用途分了类。",
+    "reported": "同桌在集市采访了四位修表师傅。",
+    "total": "我前后采访了多少位钟表匠？",
+    "sequence": "我是先去老街还是先去码头做的采访？",
+    "missing": "我采访钟表师傅时用的是哪个牌子的钢笔？",
+    "cross": "Between the old street and the wharf, where did I go first to interview watchmakers?"
+  },
+  {
+    "language": "es",
+    "one": "En el paseo del canal conté cuatro puentes de madera. Me detuve en uno para hacer un boceto y guardé la hoja dentro de la libreta. Me gustó mucho cómo se reflejaba la luz en el agua a esa hora de la mañana. Al llegar a casa usé el dibujo para hacer una pequeña tarjeta de cumpleaños.",
+    "two": "En la caminata por el bosque vi otros dos puentes de madera. El suelo estaba húmedo y tardé en volver a casa. Hice una pausa bajo los pinos para comer algo y consultar el mapa que llevaba en la mochila. Al final del día anoté en el cuaderno por dónde había pasado.",
+    "reported": "Mi hermana encontró cinco puentes cerca del lago.",
+    "total": "¿Cuántos puentes de madera vi entre mis dos paseos?",
+    "sequence": "¿Hice primero el recorrido del canal o el del bosque?",
+    "missing": "¿De qué especie de árbol era la madera de los puentes?",
+    "cross": "Did I count the wooden bridges along the canal before my walk through the forest?"
+  },
+  {
+    "language": "fr",
+    "one": "J'ai ramassé trois galets sur la plage au pied du phare. J'ai noté l'endroit sur une carte pour pouvoir en reparler au groupe.",
+    "two": "J'ai trouvé quatre autres galets près de la digue et je les ai rangés dans une petite boîte en rentrant chez moi.",
+    "reported": "Mon voisin a rapporté six galets de la rivière.",
+    "total": "Combien de galets ai-je ramassés en tout lors de mes deux sorties ?",
+    "sequence": "Suis-je allé au phare avant ou après la digue pour chercher des galets ?",
+    "missing": "Quel était le poids exact de mes galets ?",
+    "cross": "¿En qué orden visité el faro y el dique para recoger piedras?"
+  },
+  {
+    "language": "de",
+    "one": "Ich habe im Innenhof zwei Nistkästen aufgehängt. Danach habe ich mich auf die Treppe gesetzt und beobachtet, wie das Licht auf das Holz fiel. Einen Teil des Nachmittags verbrachte ich damit, die Leiter sauber zu machen. Die gelbe Farbe auf den untersten Stufen geht immer noch nicht ab.",
+    "two": "Am Waldrand habe ich drei weitere Nistkästen befestigt. Ich habe mir die Standorte auf meiner Karte markiert. Auf dem Rückweg habe ich einen alten Bekannten getroffen. Wir haben uns über die verschiedenen Vogelstimmen unterhalten, die morgens durch das offene Fenster zu hören sind.",
+    "reported": "Ein Bekannter hat fünf Nistkästen am Fluss angebracht.",
+    "total": "Wie viele Nistkästen habe ich bei den beiden Aktionen insgesamt aufgehängt?",
+    "sequence": "War ich zuerst im Innenhof oder am Waldrand, um die Kästen anzubringen?",
+    "missing": "Welchen Durchmesser hatten die Löcher in meinen Nistkästen?",
+    "cross": "Did I hang the nest boxes in the courtyard or at the forest edge first?"
+  },
+  {
+    "language": "ja",
+    "one": "商店街で古い看板を三枚撮った。日差しが強かったので、歩道の反対側に移動して少し待ってからシャッターを切った。",
+    "two": "駅の裏手で古い看板をもう二枚撮影した。帰宅してから写真を整理し、学校の展示用に一枚選んだ。",
+    "reported": "友達は公園の近くで看板を四枚撮った。",
+    "total": "私が二か所で撮影した古い看板は全部で何枚？",
+    "sequence": "看板の写真を撮りに行ったのは商店街と駅の裏手、どっちが先だった？",
+    "missing": "私が看板の撮影に使ったレンズの焦点距離は何ミリ？",
+    "cross": "我先去商店街还是先去车站后面拍旧招牌？"
+  },
+  {
+    "language": "ko",
+    "one": "나는 운동장 옆에 작은 깃발을 세 개 꽂았다. 바람이 세게 불어서 깃발이 잘 보이는지 운동장 반대편까지 가서 확인했다. 밤에는 바람이 더 세질 거라고 해서 바닥에 꽂힌 부분을 다시 확인하고 친구와 함께 길을 따라 한 바퀴 걸었다.",
+    "two": "도서관 앞에 깃발을 두 개 더 꽂고 마지막 위치를 지도에 표시했다. 집에 오는 길에는 준비물을 반납했다. 도서관 계단에서 잠깐 쉬었다가 학교로 돌아와서 내가 맡은 일을 다 마쳤다고 모둠 친구들에게 알려 주었다. 집에 올 때에는 버스를 탔다.",
+    "reported": "친구는 강당 뒤에 깃발을 네 개 꽂았다.",
+    "total": "내가 두 곳에 꽂은 깃발은 전부 몇 개였지?",
+    "sequence": "내가 깃발을 먼저 꽂은 곳은 운동장 옆이었어 아니면 도서관 앞이었어?",
+    "missing": "내가 꽂은 깃발의 정확한 길이는 얼마였지?",
+    "cross": "Where did I put flags first, by the school field or in front of the library?"
+  },
+  {
+    "language": "pt",
+    "one": "Consertei três rodas de carrinhos na oficina do bairro. Depois do almoço fiquei um pouco para ajudar a guardar as ferramentas nas caixas.",
+    "two": "Consertei mais duas rodas de carrinhos no pátio da escola. Anotei num caderno o que faltava para a próxima atividade.",
+    "reported": "Meu primo consertou quatro rodas na garagem dele.",
+    "total": "Quantas rodas consertei ao todo nos dois lugares?",
+    "sequence": "Fui primeiro à oficina ou ao pátio da escola para consertar as rodas?",
+    "missing": "Qual era a marca das rodas que eu consertei?",
+    "cross": "Est-ce que j'ai réparé les roues à l'atelier ou dans la cour de l'école en premier ?"
+  },
+  {
+    "language": "it",
+    "one": "Ho distribuito quattro mappe alla fermata del tram. Faceva fresco e mi sono seduta sulla panchina a controllare le indicazioni del percorso. Mentre aspettavo che arrivasse il gruppo, ho fatto una foto al tabellone degli orari e ho chiesto a un passante se la strada per il centro fosse ancora chiusa.",
+    "two": "Ho consegnato altre tre mappe all'ingresso della fiera. Alla fine del turno ho riconsegnato la borsa e sono tornata a piedi. Il vento spostava continuamente i fogli rimasti sul tavolo. Ho trovato una scatola della misura adatta e ho lasciato tutto in ordine per i volontari del turno successivo.",
+    "reported": "Una collega ha distribuito sei mappe davanti al teatro.",
+    "total": "Quante mappe ho distribuito complessivamente nei due posti?",
+    "sequence": "Ho dato le mappe prima alla fermata del tram o all'ingresso della fiera?",
+    "missing": "A quale scala erano stampate le mappe che ho distribuito?",
+    "cross": "Was the tram stop or the fair entrance the first place I handed out maps?"
+  },
+  {
+    "language": "ru",
+    "one": "Во дворе я собрала две коробки старых журналов. После обеда я просмотрела обложки и отложила в сторону особенно красивые номера.",
+    "two": "В школьном зале я собрала ещё три коробки журналов. Перед уходом я подписала каждую коробку и закрыла окна.",
+    "reported": "Мой друг собрал пять коробок журналов на чердаке.",
+    "total": "Сколько коробок журналов я собрала в двух местах в сумме?",
+    "sequence": "Где я сначала собирала журналы, во дворе или в школьном зале?",
+    "missing": "Сколько весили мои коробки с журналами в килограммах?",
+    "cross": "Where did I first collect the magazines, in the yard or in the school hall?"
+  },
+  {
+    "language": "ar",
+    "one": "رسمت لوحتين عند الميناء وجلست بعد ذلك في الظل أنتظر أن تجف الألوان قبل أن أضع اللوحتين في الحقيبة وأعود إلى المنزل. وضعت زجاجة الماء بالقرب من المقعد لأغسل الفرشاة كلما أردت أن أغير اللون. كان النسيم لطيفا في ذلك اليوم.",
+    "two": "رسمت ثلاث لوحات أخرى قرب الجسر. احتفظت بها في ملف كبير واخترت واحدة منها لأعلقها في غرفتي. في المساء جلست أمام النافذة لأراجع الألوان تحت إضاءة مختلفة ثم كتبت بعض الملاحظات في دفتري.",
+    "reported": "رسمت صديقتي أربع لوحات في الحديقة.",
+    "total": "كم لوحة رسمت في المكانين معا؟",
+    "sequence": "أين رسمت أولا عند الميناء أم قرب الجسر؟",
+    "missing": "ما اسم الشركة التي صنعت الألوان التي استعملتها في لوحاتي؟",
+    "cross": "Did I paint by the harbor or near the bridge first?"
+  },
+  {
+    "language": "hi",
+    "one": "मैंने पहाड़ी पर पतंगों की चार तस्वीरें लीं। हवा तेज़ थी, इसलिए मुझे सही जगह ढूँढ़ने में थोड़ा समय लगा।",
+    "two": "मैंने छत से पतंगों की दो और तस्वीरें लीं। शाम को मैंने उन्हें अलग फ़ोल्डर में रखा।",
+    "reported": "मेरे भाई ने मैदान से पतंगों की पाँच तस्वीरें लीं।",
+    "total": "मैंने दोनों जगहों से पतंगों की कुल कितनी तस्वीरें ली थीं?",
+    "sequence": "मैंने पतंगों की तस्वीरें पहले पहाड़ी से ली थीं या छत से?",
+    "missing": "पतंगों की तस्वीरें लेते समय मेरे कैमरे की शटर स्पीड क्या थी?",
+    "cross": "Which came first, my kite photos from the hill or from the roof?"
+  },
+  {
+    "language": "id",
+    "one": "Aku mengecat dua bangku di halaman balai desa. Setelah selesai aku menunggu sampai catnya kering dan memindahkan kaleng ke tempat yang teduh. Teman yang menjaga balai sempat membawakan air minum dan kami berbincang sebentar tentang kegiatan warga yang akan diadakan hari Minggu mendatang.",
+    "two": "Aku mengecat tiga bangku lagi di taman dekat pasar. Sebelum pulang aku membersihkan kuas lalu mencatat apa saja yang masih perlu diperbaiki. Ketika aku memeriksa hasilnya dari seberang jalan, warnanya terlihat jauh lebih terang daripada saat masih di dalam kaleng. Aku memotret hasilnya untuk laporan kegiatan.",
+    "reported": "Kakakku mengecat lima bangku di depan rumah.",
+    "total": "Berapa jumlah bangku yang sudah kucat di kedua tempat itu?",
+    "sequence": "Aku mulai mengecat bangku di balai desa atau di taman dekat pasar dulu?",
+    "missing": "Berapa liter cat yang kupakai untuk semua bangku itu?",
+    "cross": "Did I paint the benches by the village hall before those in the park near the market?"
+  },
+  {
+    "language": "tr",
+    "one": "Kalenin yanında iki çeşmenin sesini kaydettim. Oturacak bir yer bulup kayıtları kulaklıkla dinledim ve rüzgârın sesini de duyabildim.",
+    "two": "Çarşıda üç çeşmenin daha sesini kaydettim. Eve döndüğümde dosyaları düzenledim ve en kısa kaydı arkadaşlarıma dinlettim.",
+    "reported": "Kardeşim parkta dört çeşmenin sesini kaydetti.",
+    "total": "İki gezide toplam kaç çeşmenin sesini kaydettim?",
+    "sequence": "Önce kalenin yanındaki çeşmeleri mi yoksa çarşıdakileri mi kaydettim?",
+    "missing": "Çeşmeleri kaydederken kullandığım mikrofonun seri numarası neydi?",
+    "cross": "Did I record fountains by the castle or in the bazaar first?"
+  },
+  {
+    "language": "pl",
+    "one": "W sali prób nastroiłam trzy gitary. Zanim wyszłam, sprawdziłam jeszcze stojaki i odłożyłam stroik na wysoką półkę. Postanowiłam też opisać pudełka z kablami, bo ostatnio trudno nam było znaleźć właściwy przewód. W drodze do domu przypomniałam sobie o próbie generalnej.",
+    "two": "Na scenie nastroiłam jeszcze dwie gitary. Potem ustawiłam krzesła tak, żeby wszyscy dobrze widzieli prowadzącego. W połowie przygotowań zrobiłam sobie krótką przerwę na herbatę. Po powrocie zaznaczyłam miejsca na podłodze taśmą, żeby łatwiej było odtworzyć układ ustawienia.",
+    "reported": "Mój kolega nastroił cztery gitary w szatni.",
+    "total": "Ile gitar w sumie nastroiłam w tych dwóch miejscach?",
+    "sequence": "Czy najpierw stroiłam gitary na scenie, czy w sali prób?",
+    "missing": "Jakie numery seryjne miały gitary, które nastroiłam?",
+    "cross": "Was the rehearsal room or the stage the first place where I tuned guitars?"
+  },
+  {
+    "language": "sw",
+    "one": "Nilipanda miche mitatu karibu na uwanja wa shule. Baadaye nilileta maji kutoka kwenye kisima na kuweka alama pembeni mwa kila mche.",
+    "two": "Nilipanda miche mingine miwili kando ya njia ya soko. Nilipomaliza nilirudisha zana na kuandika maelezo kwenye daftari langu.",
+    "reported": "Jirani yangu alipanda miche minne nyuma ya nyumba.",
+    "total": "Nilipanda miche mingapi kwa jumla katika sehemu hizo mbili?",
+    "sequence": "Nilianza kupanda miche karibu na uwanja wa shule au kwenye njia ya soko?",
+    "missing": "Miche niliyopanda ilikuwa na umri wa siku ngapi?",
+    "cross": "Where did I first plant seedlings, at the school field or along the market path?"
+  },
+  {
+    "language": "vi",
+    "one": "Tôi vá hai chiếc lưới ở bến thuyền. Làm xong tôi ngồi nghỉ một lát rồi cuộn dây lại để mang về cho gọn. Lúc chờ người quen đến đón, tôi ngắm mấy chiếc thuyền rời bến và ghi lại những điều cần nhớ vào cuốn sổ thường mang theo bên mình.",
+    "two": "Tôi vá thêm ba chiếc lưới ở sân nhà. Tôi treo chúng lên cho khô rồi cất kim và chỉ vào ngăn kéo. Buổi tối tôi mở lại cuốn sổ để xem còn thiếu thứ gì cho lần sau. Tôi cũng dọn lại chỗ làm cho thật gọn để sáng mai có thể ngồi đọc sách ở đó.",
+    "reported": "Chị tôi vá bốn chiếc lưới bên bờ hồ.",
+    "total": "Tôi đã vá tổng cộng bao nhiêu chiếc lưới ở hai nơi?",
+    "sequence": "Tôi vá lưới ở sân nhà trước hay ở bến thuyền trước?",
+    "missing": "Những chiếc lưới tôi đã vá dài chính xác bao nhiêu mét?",
+    "cross": "Did I mend the nets at home or at the boat landing first?"
+  },
+  {
+    "language": "fa",
+    "one": "کنار آبشار دو پرنده را نقاشی کردم. بعد از تمام شدن کار مدتی صبر کردم تا کاغذ خشک شود و آن را در کیفم گذاشتم.",
+    "two": "در باغ سه پرنده دیگر را نقاشی کردم. وقتی به خانه برگشتم نقاشی‌ها را در پوشه گذاشتم.",
+    "reported": "دوستم چهار پرنده را کنار دریاچه نقاشی کرد.",
+    "total": "در هر دو جا روی هم چند پرنده نقاشی کردم؟",
+    "sequence": "اول کنار آبشار نقاشی کردم یا در باغ؟",
+    "missing": "اندازه دقیق کاغذی که برای نقاشی پرنده‌ها استفاده کردم چه بود؟",
+    "cross": "Did I draw birds by the waterfall or in the garden first?"
+  },
+  {
+    "language": "th",
+    "one": "ฉันพับนกกระดาษสามตัวที่ศาลาริมน้ำ แล้ววางไว้บนโต๊ะให้เพื่อนดู ระหว่างรอฉันเก็บเศษกระดาษใส่ถุง ตอนเย็นฉันถ่ายรูปโต๊ะก่อนจะเก็บของกลับบ้าน",
+    "two": "ฉันพับนกกระดาษเพิ่มอีกสองตัวในห้องเรียน ก่อนกลับบ้านฉันเก็บนกทั้งหมดลงกล่อง ฉันวางกล่องไว้ข้างหน้าต่างแล้วเขียนชื่อกำกับไว้เพื่อจะได้นำไปให้เพื่อนดูในวันถัดไป",
+    "reported": "เพื่อนของฉันพับนกสี่ตัวที่บ้าน",
+    "total": "ฉันพับนกกระดาษทั้งสองที่รวมกันกี่ตัว",
+    "sequence": "ฉันพับนกที่ศาลาริมน้ำหรือในห้องเรียนก่อน",
+    "missing": "กระดาษที่ฉันใช้พับนกหนากี่มิลลิเมตร",
+    "cross": "Where did I fold paper birds first, in the riverside pavilion or in the classroom?"
+  },
+  {
+    "language": "el",
+    "one": "Στο παλιό σχολείο καθάρισα δύο παράθυρα. Μετά πήγα στην αυλή για να δω αν είχαν μείνει σημάδια πάνω στο τζάμι.",
+    "two": "Καθάρισα άλλα τρία παράθυρα στο εργαστήριο. Όταν τελείωσα, μάζεψα τα πανιά και τα άφησα έξω για να στεγνώσουν.",
+    "reported": "Ο φίλος μου καθάρισε τέσσερα παράθυρα στη βιβλιοθήκη.",
+    "total": "Πόσα παράθυρα καθάρισα συνολικά και στα δύο μέρη;",
+    "sequence": "Καθάρισα τα παράθυρα πρώτα στο παλιό σχολείο ή στο εργαστήριο;",
+    "missing": "Πόσα εκατοστά ήταν το ύψος των παραθύρων που καθάρισα;",
+    "cross": "Did I clean the windows at the old school or at the workshop first?"
+  },
+  {
+    "language": "ca",
+    "one": "Vaig recollir tres pinyes al camí de la font. En arribar al poble les vaig guardar dins una capsa i vaig apuntar on les havia trobat. Mentre esmorzava a la plaça vaig mirar les notes del dia anterior. Tenia ganes de comparar els colors que havia vist pel camí amb els del meu quadern de camp.",
+    "two": "Vaig recollir dues pinyes més al costat de l'ermita. A casa les vaig posar damunt la taula per poder dibuixar-les amb calma. Després de sopar vaig intentar representar amb llapis les ombres que feia la llum de la finestra i vaig aprofitar per endreçar les coses que tenia damunt la taula.",
+    "reported": "La meva cosina va recollir cinc pinyes al bosc.",
+    "total": "Quantes pinyes vaig recollir en total als dos llocs?",
+    "sequence": "Vaig recollir pinyes primer al camí de la font o a l'ermita?",
+    "missing": "Quants grams pesaven les pinyes que vaig recollir?",
+    "cross": "¿Recogí piñas primero junto a la ermita o en el camino de la fuente?"
+  },
+  {
+    "language": "eu",
+    "one": "Bi argazki atera nituen herriko plazan. Etxera itzuli aurretik banku batean eseri eta irudiak berriro ikusi nituen.",
+    "two": "Beste hiru argazki atera nituen geltokian. Etxean irudiak ordenatu eta bat aukeratu nuen nire koadernoan itsasteko.",
+    "reported": "Nire lagunak lau argazki atera zituen hondartzan.",
+    "total": "Zenbat argazki atera nituen guztira bi lekuetan?",
+    "sequence": "Non atera nituen argazkiak lehenengo, herriko plazan ala geltokian?",
+    "missing": "Zein zen argazkiak ateratzeko erabili nuen kameraren prezioa?",
+    "cross": "¿Hice las primeras fotos en la plaza del pueblo o en la estación?"
+  },
+  {
+    "language": "is",
+    "one": "Ég tók upp tvö lög í kjallaranum. Þegar ég var búin settist ég á tröppurnar og hlustaði á upptökurnar í rólegheitum. Seinna um kvöldið skrifaði ég niður nokkrar hugmyndir að breytingum sem mig langaði að prófa þegar ég fengi tíma til þess. Ég sendi líka stutt skilaboð til vinar míns.",
+    "two": "Ég tók upp þrjú lög í viðbót í stofunni. Eftir það raðaði ég skránum í möppur og setti hljóðnemann aftur í skápinn. Mér fannst hljómurinn í herberginu vera allt annar en ég hafði ímyndað mér. Ég tók því mynd af því hvernig húsgögnin voru staðsett til að muna það næst.",
+    "reported": "Vinur minn tók upp fjögur lög í bílskúrnum.",
+    "total": "Hvað tók ég upp mörg lög samtals á þessum tveimur stöðum?",
+    "sequence": "Tók ég fyrst upp lög í kjallaranum eða í stofunni?",
+    "missing": "Hvað kostaði hljóðneminn sem ég notaði við upptökurnar?",
+    "cross": "Did I record songs in the basement or the living room first?"
+  },
+  {
+    "language": "no",
+    "one": "Jeg reparerte to stoler på loftet. Etterpå bar jeg dem ned trappen og sjekket at de sto støtt på gulvet i gangen.",
+    "two": "Jeg reparerte tre stoler til i hagen. Før jeg tok kvelden ryddet jeg bort verktøyet og la et teppe over stolene.",
+    "reported": "Broren min reparerte fire stoler i garasjen.",
+    "total": "Hvor mange stoler reparerte jeg til sammen på de to stedene?",
+    "sequence": "Reparerte jeg stoler på loftet eller i hagen først?",
+    "missing": "Hvor høye var stolene jeg reparerte, målt i centimeter?",
+    "cross": "Which came first, fixing chairs in the attic or fixing chairs in the garden?"
+  }
+]

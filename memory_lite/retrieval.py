@@ -282,11 +282,16 @@ class Retrieval:
         if not sources:
             return None
         local, skipped = reflection.local_view(
-            self, plan, query, sources, vector=vector
+            self, plan, query, sources, vector=vector, timeline=mode == "timeline"
         )
         title = tx("Archive read preview", "档案只读预览")
         if local and local.mode == "consider":
             title += tx(" · Possible preference", " · 可能相关的偏好")
+        if local and local.mode == "timeline":
+            title += tx(
+                " · Partial history. Check dates and speaker.",
+                " · 回顾片段，请核对日期和说话人。",
+            )
         if skipped:
             labels = ", ".join(f"d{k}" for k in skipped)
             title += tx(

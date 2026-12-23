@@ -303,7 +303,7 @@ def outgoing(routes, i, task, *, completed=False):
     return result["request"]["input"][-1]["content"] if result else task
 
 
-def deliver(store, query, quotes):
+def deliver(store, query, quotes, *, max_bytes=640):
     """Inspect the actual provider item and the matching local /memo why receipt."""
     route = TurnRoutes(store)
     text = outgoing(route, 0, query, completed=True)
@@ -317,7 +317,7 @@ def deliver(store, query, quotes):
         assert text.endswith("\n\n" + query)
         block = text[: -len(query) - 2]
     size = len(block.encode())
-    assert size <= 640 and len(receipt.ids) <= 3
+    assert size <= max_bytes and len(receipt.ids) <= 3
     # Both probes use flat, dated, unannotated source records only. Check both
     # directions, including a record that might appear without a receipt.
     delivered = [

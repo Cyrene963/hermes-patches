@@ -8,7 +8,7 @@ from .i18n import label as ui_label
 from .i18n import text as tx
 
 EN_HELP = (
-    "/memo deep [off|read|on|auto] [daily limit]\n"
+    "/memo deep [off|read|timeline|on|auto] [daily limit]\n"
     "/memo save text · /memo archive [page] · /memo cases [page]\n/memo cases help · record a choice and its outcome\n"
     "/memo search [other|unknown] query · /memo grep phrase\n"
     "/memo source dID [page|manual|restore] · /memo forget dID or aID\n"
@@ -16,7 +16,7 @@ EN_HELP = (
 )
 NAMES = {"deep", "archive", "save", "source", "cases", "grep", "search"}
 HELP = (
-    "/memo deep [off|read|on|auto] [每日上限]\n"
+    "/memo deep [off|read|timeline|on|auto] [每日上限]\n"
     "/memo save 原话 · /memo archive [页码] · /memo cases [页码]\n/memo cases help · 记录选择、结果和反例\n"
     "/memo search [other|unknown] 问题 · /memo grep 原文\n"
     "/memo source d编号 [页码|manual|restore] · /memo forget d编号 或 a编号\n"
@@ -58,9 +58,19 @@ def receipt(store, recent):
 
 
 def configuration(store, args, positive):
-    if len(args) > 2 or (args and args[0] not in {"off", "read", "on", "auto"}):
+    if len(args) > 2 or (
+        args and args[0] not in {"off", "read", "timeline", "on", "auto"}
+    ):
         return tx(EN_HELP, HELP)
-    if args and args[0] not in {"read", "off"} and store.assessor is None:
+    if args and args[0] == "timeline":
+        if len(args) != 1:
+            return tx(EN_HELP, HELP)
+        if not getattr(store.encoder, "multilingual", False):
+            return tx(
+                "Timeline requires the local multilingual encoder.",
+                "回顾模式需要多语言本机检索模型。",
+            )
+    if args and args[0] in {"on", "auto"} and store.assessor is None:
         return tx(
             "No review model in this profile. Manual saving and search remain available.",
             "当前配置没有接入复核模型，档案仍可手动保存和检索。",
@@ -83,21 +93,30 @@ def configuration(store, args, positive):
             archive.invalidate(db)
             state = decisions.controls(db)
         used = state.used
+    if mode == "timeline":
+        return tx(
+            "Deep memory timeline · Local history lookup. Up to three dated quotes "
+            "and 1,536 bytes can reach the main model. Dates may mark when a note was recorded. "
+            "No extra archive model call. Return to /memo deep read.",
+            "深度记忆 timeline · 本机查找过往经历。最多三条带日期的原话，"
+            "含提示至多 1,536 字节，会随请求发给主模型。日期可能是记录日。"
+            "不为查档额外请求模型。恢复默认用 /memo deep read。",
+        ) + i18n.limitations(state)
     if store.assessor is None:
         return tx(
             f"Deep memory {mode} · no review model\n"
-            "off allows manual search. read can send relevant quotes to the main model with a local encoder.",
+            "off allows manual search. read can send relevant quotes to the main model. timeline can include more dated quotes.",
             f"深度记忆 {mode} · 未配置复核模型\n"
-            "off 仅允许手动查档。read 接入本机检索后可把相关摘录发给主模型。",
+            "off 仅允许手动查档。read 接入本机检索后可把相关摘录发给主模型。timeline 可多带一些注明日期的原话。",
         ) + i18n.limitations(state)
     return tx(
         f"Deep memory {mode} · {used}/{cap} attempts today (UTC)\n"
-        "off runs manual search only. read sends strong matches to the main model. "
+        "off runs manual search only. read sends strong matches to the main model. timeline can include more dated quotes. "
         "on asks Sol to select quotes and suggest new records. auto also stores complete quotes. Corrections need approval.\n"
         "on and auto replace automatic field extraction and may send this message and short excerpts to Sol for an additional request. "
         "/memo auto off stops new learning.",
         f"深度记忆 {mode} · 今日尝试 {used}/{cap} UTC\n"
-        "off 只手工查档。read 强匹配时只由主模型核对。on 查证并提出候选。auto 还可直接记入本人原话，更正须确认。\n"
+        "off 只手工查档。read 强匹配时只由主模型核对。timeline 可多带一些注明日期的原话。on 查证并提出候选。auto 还可直接记入本人原话，更正须确认。\n"
         "on 和 auto 取代本人库的自动字段提取，可能将本轮和少量摘录发给 Sol，产生额外用量。/memo auto off 可停止学习。",
     ) + i18n.limitations(state)
 

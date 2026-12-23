@@ -1,4 +1,4 @@
-"""Refit seven small linear classifiers from original fictional examples.
+"""Refit nine small linear classifiers from original fictional examples.
 
 Run this optional calibration with the same Python and NumPy used by the E5
 worker. There are no chat histories, third-party preferences or labels from
@@ -110,6 +110,12 @@ def fit_mentions(assets):
     return {"weights": weights.round(7).tolist(), "typical": typical.round(7).tolist()}
 
 
+def history_examples():
+    """Rows: language, recall request, control, dated report, contrast."""
+    path = Path(__file__).with_name("history_pairs.json")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 def fit_encoder(encoder):
     def passage(text):
         return unpack(encoder.passages([text])[0])
@@ -117,6 +123,7 @@ def fit_encoder(encoder):
     records = examples()
     stops, controls = privacy_examples()
     people = speaker_examples()
+    history = history_examples()
     return {
         "engine": ENGINE,
         "request": fit(
@@ -158,6 +165,14 @@ def fit_encoder(encoder):
             include_mean=False,
         ),
         "mention": fit_mentions(encoder.root / "assets"),
+        "event": fit(
+            [passage(r[3]) for r in history],
+            [passage(r[4]) for r in history],
+        ),
+        "history": fit(
+            [encoder.query(r[1]) for r in history],
+            [encoder.query(r[2]) for r in history],
+        ),
     }
 
 

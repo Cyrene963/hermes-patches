@@ -43,13 +43,13 @@ class Role:
         return [x / norm for x in residual]
 
 
+def _role(name):
+    d = signals.parameters()[name]
+    return Role(tuple(d["typical"]), tuple(d["weights"]), d["intercept"])
+
+
 def _roles():
-    data = signals.parameters()
-
-    def role(d):
-        return Role(tuple(d["typical"]), tuple(d["weights"]), d["intercept"])
-
-    return role(data["request"]), role(data["record"])
+    return _role("request"), _role("record")
 
 
 def _vectors(db, keys):
@@ -202,3 +202,86 @@ def match(store, generation, text, sources, *, vector=None):
         )
     except (Unavailable, sqlite3.Error, OSError, TypeError, KeyError, ValueError):
         return None
+
+
+# Calibrated for the optional multilingual history mode only. A single
+# weak result needs a measured lead over a real competitor. Secondary
+# episodes require stronger topical agreement with the request.
+HISTORY_QUERY = 0.20
+HISTORY_SCORE = -4.5
+HISTORY_LEAD = 1.0
+HISTORY_TOPIC = 0.35
+HISTORY_ADDITIONAL = 0.40
+
+
+def timeline(store, generation, vector, sources, current, *, text):
+    """Allow more space for existing matches, or recover missing episodes.
+
+    Never append new candidates to a direct answer. Only ordinary dated
+    owner records can enter this path. A date can be a recording date.
+    """
+    if (
+        vector is None
+        or store.member is not None
+        or not getattr(store.encoder, "multilingual", False)
+        or len(current) == 1
+    ):
+        return ()
+    pool = [s for s in sources if s.hit.rank is not None][:3]
+    if len(pool) < 2:
+        return ()
+    first = pool[0].hit.key
+    if current and first != current[0]:
+        return ()
+    try:
+        intent = _role("history")
+        if (
+            intent.strength(vector) < HISTORY_QUERY
+            or signals.strength("other", vector) >= MIN_OTHER
+        ):
+            return ()
+        query = intent.centered(vector)
+        event = _role("event")
+        eligible = [
+            s.hit.key
+            for s in pool
+            if (not current or s.hit.key in current)
+            and s.hit.rank >= HISTORY_SCORE
+            and s.hit.cosine is not None
+            and s.row["kind"] == "source"
+            and s.row["speaker"] == "owner"
+            and s.row["dated"]
+            and not s.row["manual"]
+            and decisions.available(s.row)
+        ]
+        if first not in eligible:
+            return ()
+        vectors = _read(store, generation, eligible)
+        if vectors.keys() != set(eligible):
+            return ()
+
+        def useful(k):
+            v = vectors[k]
+            minimum = HISTORY_TOPIC if k == first or current else HISTORY_ADDITIONAL
+            return (
+                signals.strength("speaker", v) > REPORTED
+                and event.strength(v) >= 0
+                and signals.dot(query, event.centered(v)) >= minimum
+            )
+
+        matches = tuple(k for k in eligible if useful(k))
+        if current:
+            # Direct matches already passed the identity checks.
+            return current if matches == current else ()
+        if first not in matches:
+            return ()
+        safe = direct(
+            store, generation, vector, sources, matches, draft=False, text=text
+        )
+        if safe != matches:
+            return ()
+        if len(safe) == 1 and pool[0].hit.rank - pool[1].hit.rank < HISTORY_LEAD:
+            return ()
+        return safe
+    except (Unavailable, sqlite3.Error, OSError, TypeError, KeyError, ValueError):
+        return ()

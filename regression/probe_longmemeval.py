@@ -12,7 +12,8 @@ import tempfile
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from memory_lite import archive
+from memory_lite import archive, decisions
+from memory_lite.commands import manage_notes
 from memory_lite.reflection import DIRECT
 from memory_lite.store import Store
 from migration.import_archive import _spans
@@ -153,7 +154,7 @@ def capacity(row, origin, quotes, scored):
     return bounds
 
 
-def withdrawal(store, row, origin, quotes):
+def withdrawal(store, row, origin, quotes, *, max_bytes=640):
     """Redo the same request after explicitly removing every marked source."""
     gold = marked(row)
     remove = {key for key, coord in origin.items() if coord in gold}
@@ -162,7 +163,7 @@ def withdrawal(store, row, origin, quotes):
             archive.withdraw(db, "d", key)
     store.encoder.clear()
     kept = {k: v for k, v in quotes.items() if k not in remove}
-    chosen, size, _ = deliver(store, row["question"], kept)
+    chosen, size, _ = deliver(store, row["question"], kept, max_bytes=max_bytes)
     assert store.encoder.state == "正常"
     assert remove.isdisjoint(chosen) and remove.isdisjoint(store.encoder.dense)
     assert set(store.encoder.scored) <= set(kept.values())
@@ -174,12 +175,17 @@ def withdrawal(store, row, origin, quotes):
     }
 
 
-def measure(row, encoder, *, withdraw=False):
+def measure(row, encoder, *, withdraw=False, timeline=False):
     encoder.clear()
     with tempfile.TemporaryDirectory() as folder:
         store = Store(folder, encoder=encoder, language="en")
         origin, quotes, counts = populate(store, inputs(row))
-        chosen, size, _ = deliver(store, row["question"], quotes)
+        max_bytes = 1536 if timeline else 640
+        if timeline:
+            manage_notes(store, "deep timeline")
+            with store.connect() as db:
+                assert decisions.controls(db).archive_mode == "timeline"
+        chosen, size, _ = deliver(store, row["question"], quotes, max_bytes=max_bytes)
         assert encoder.state == "正常"
         # Score only after the request. No annotation is exposed to a model.
         dense = {origin[k] for k in encoder.dense}
@@ -200,7 +206,9 @@ def measure(row, encoder, *, withdraw=False):
             counts.update(score(row, set(origin.values()), dense, reranked, attached))
             counts.update(capacity(row, origin, quotes, scored))
             if withdraw:
-                counts.update(withdrawal(store, row, origin, quotes))
+                counts.update(
+                    withdrawal(store, row, origin, quotes, max_bytes=max_bytes)
+                )
     return counts
 
 
@@ -248,6 +256,7 @@ def main():
         action="store_true",
         help="Repeat answerable requests after removing all annotated user turns.",
     )
+    parser.add_argument("--timeline", action="store_true")
     args = parser.parse_args()
     if not __debug__:
         parser.error("Enable assertions.")
@@ -260,7 +269,9 @@ def main():
                 category, split = plan[i]
                 if args.split in (split, "both"):
                     results[split + "/" + category].update(
-                        measure(row, encoder, withdraw=args.withdraw)
+                        measure(
+                            row, encoder, withdraw=args.withdraw, timeline=args.timeline
+                        )
                     )
     finally:
         encoder.close()

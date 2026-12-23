@@ -109,7 +109,11 @@ class Controls:
     @property
     def local_writer(self):
         # Reaching the quota must never select a less restrictive writer.
-        return self.learning and not self.paused and self.mode in ("read", "off")
+        return (
+            self.learning
+            and not self.paused
+            and self.mode in ("read", "off", "timeline")
+        )
 
     @property
     def review_allowed(self):
@@ -119,7 +123,7 @@ class Controls:
     def archive_mode(self):
         if self.paused or self.mode == "off":
             return "off"
-        return self.mode if self.review_allowed else "read"
+        return self.mode if self.mode == "timeline" or self.review_allowed else "read"
 
 
 def controls(db):
