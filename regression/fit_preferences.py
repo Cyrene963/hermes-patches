@@ -1,4 +1,4 @@
-"""Refit eight small linear classifiers from original fictional examples.
+"""Refit nine small linear classifiers from original fictional examples.
 
 Run this optional calibration with the same Python and NumPy used by the E5
 worker. There are no chat histories, third-party preferences or labels from
@@ -148,6 +148,13 @@ def fit_suggestions(encoder):
         np.asarray([encoder.screen_queries([s])[1] for s in rows], dtype=np.float64)
         for rows in suggestion_examples()
     )
+    return balanced(p, n)
+
+
+def balanced(p, n):
+    """Fit balanced ridge regression to two equally weighted classes."""
+    import numpy as np
+
     center = (p.mean(0) + n.mean(0)) / 2
     x = np.concatenate((p, n)) - center
     y = np.repeat([1.0, -1.0], [len(p), len(n)])
@@ -157,6 +164,42 @@ def fit_suggestions(encoder):
         weighted @ weighted.T + 0.25 * np.eye(len(x)), scale * y
     )
     return {"weights": w.round(7).tolist(), "intercept": round(float(-center @ w), 7)}
+
+
+def fit_forecast(encoder):
+    """Use first-person forecasts and reflections as positives.
+
+    Each group has two questions about one's past experience, a one-off
+    constraint, a fact and a question about another person. Include single
+    requests from the suggestion fixtures as additional negatives.
+    """
+    import numpy as np
+
+    path = Path(__file__).with_name("reflection_pairs.json")
+    rows = json.loads(path.read_text(encoding="utf-8"))
+    data = np.asarray([[encoder.query(q) for q in row[1:]] for row in rows])
+    forecast = data[:, :2].reshape(-1, 384)
+    limits = data[:, 2]
+    other = data[:, 3:].reshape(-1, 384)
+    source = path.with_name("intake_examples.json")
+    temporary = np.array(
+        [encoder.query(row[2]) for row in json.loads(source.read_bytes())]
+    )
+    once = np.concatenate((limits, temporary))
+
+    # Reduce shared variation between prompt sets. No language IDs, spelling
+    # tests or stored per-language directions are needed at runtime.
+    groups = (data - data.mean(0)).mean(1)
+    axis = np.linalg.svd(groups, full_matrices=False)[-1][0]
+    if axis[np.argmax(abs(axis))] < 0:
+        axis = -axis
+    return {
+        "forecast": balanced(forecast, np.concatenate((other, once))),
+        "comparison": {
+            "axis": axis.round(7).tolist(),
+            "typical": data.mean((0, 1)).round(7).tolist(),
+        },
+    }
 
 
 def fit_encoder(encoder):
@@ -208,6 +251,7 @@ def fit_encoder(encoder):
         ),
         "mention": fit_mentions(encoder.root / "assets"),
         "suggest": fit_suggestions(encoder),
+        **fit_forecast(encoder),
     }
 
 

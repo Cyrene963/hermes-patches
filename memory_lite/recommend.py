@@ -1,4 +1,4 @@
-"""Screen direct archive results and select provisional preference evidence.
+"""Screen direct archive results, provisional preferences and past decisions.
 
 The local linear tests use only the pinned multilingual E5 representation.
 They cannot create memories, authorize tools, promote a model or label a person.
@@ -11,6 +11,7 @@ from dataclasses import dataclass
 
 from . import archive, decisions, library, signals
 from .encoder import ENGINE, Unavailable, unpack
+from .policy import MAX_HITS
 
 # Scores on this embedding revision, not probabilities. Keep low-confidence
 # suggestions out of retrieval even when they are the best available match.
@@ -24,6 +25,14 @@ MIN_PERSONAL = -0.10
 REPORTED = -0.10
 MIN_OTHER = 0.10
 MIN_SELF = 0.10
+MIN_FORECAST = 0.15
+
+
+def _unit(values):
+    norm = math.sqrt(signals.dot(values, values))
+    if not 1e-6 < norm < math.inf:
+        raise ValueError()
+    return [x / norm for x in values]
 
 
 @dataclass(frozen=True)
@@ -37,10 +46,7 @@ class Role:
 
     def centered(self, vector):
         residual = [x - y for x, y in zip(vector, self.typical, strict=True)]
-        norm = math.sqrt(signals.dot(residual, residual))
-        if not 1e-6 < norm < math.inf:
-            raise ValueError()
-        return [x / norm for x in residual]
+        return _unit(residual)
 
 
 def _roles():
@@ -181,7 +187,7 @@ def match(store, generation, text, sources, *, vector=None):
         and s.hit.rank is not None
         and s.row["speaker"] == "owner"
     }
-    if not considered or len(considered) > 8:
+    if not considered or len(considered) > library.SHORTLIST_SIZE:
         return None
     try:
         query = enc.query(text.strip()) if vector is None else vector
@@ -202,3 +208,94 @@ def match(store, generation, text, sources, *, vector=None):
         )
     except (Unavailable, sqlite3.Error, OSError, TypeError, KeyError, ValueError):
         return None
+
+
+def _subject(features, mean, axis):
+    """Remove the mean and the common direction fitted on matched questions."""
+    delta = [x - y for x, y in zip(features, mean, strict=True)]
+    projected = signals.dot(delta, axis)
+    return _unit([x - projected * y for x, y in zip(delta, axis, strict=True)])
+
+
+def _families(store, generation, roots):
+    """Use one snapshot for all owner links and their verified local vectors."""
+    with store.connect() as db:
+        db.execute("BEGIN")
+        if not library.unchanged(db, generation):
+            raise ValueError()
+        groups = {}
+        for key, row in library.read(db, tuple(roots)).items():
+            if row["kind"] != "choice" or row["manual"] or not decisions.available(row):
+                continue
+            family = library.related(db, row)
+            if not 2 <= len(family) <= MAX_HITS or any(r["manual"] for r in family):
+                continue
+            if not any(r["kind"] == "outcome" for r in family):
+                continue
+            groups[key] = tuple(r["id"] for r in family)
+        ids = set().union(*groups.values())
+        if not ids:
+            return {}, {}
+        vectors = dict(_vectors(db, ids))
+        if ids != vectors.keys():
+            raise ValueError()
+        return groups, vectors
+
+
+def precedent(store, generation, vector, sources):
+    """Compare complete prior decisions only for a request to use past experience.
+
+    No inference call. No analogies from advice, isolated statements or missing
+    outcomes. Selection can only nominate a root. The regular renderer verifies
+    the current family again and must fit the whole group within the read budget.
+    """
+    if (
+        store.member is not None
+        or vector is None
+        or not getattr(store.encoder, "multilingual", False)
+    ):
+        return None
+    roots = {
+        s.row["parent"] or s.hit.key
+        for s in sources
+        if s.hit.cosine is not None
+        and s.hit.rank is not None
+        and math.isfinite(s.hit.rank)
+        and math.isfinite(s.hit.cosine)
+        and s.row["speaker"] == "owner"
+        and not s.row["manual"]
+        and decisions.available(s.row)
+        and s.row["kind"] in {"choice", "outcome", "counterexample"}
+    }
+    if not roots or len(roots) > library.SHORTLIST_SIZE:
+        return None
+    try:
+        if (
+            signals.strength("forecast", vector) < MIN_FORECAST
+            or signals.strength("other", vector) >= MIN_OTHER
+        ):
+            return None
+        groups, vectors = _families(store, generation, roots)
+        if not groups:
+            return None
+        parameters = signals.parameters()
+        calibration = parameters["comparison"]
+        axis = calibration["axis"]
+        q = _subject(vector, calibration["typical"], axis)
+        offset = parameters["record"]["typical"]
+        docs = {k: _subject(v, offset, axis) for k, v in vectors.items()}
+        scores = []
+        for key, ids in groups.items():
+            pooled = _unit(
+                [sum(xs) for xs in zip(*(docs[k] for k in ids), strict=True)]
+            )
+            scores.append((signals.dot(q, pooled), key))
+        scores.sort(reverse=True)
+        top, key = scores[0]
+        if top >= MIN_RELEVANCE and (
+            len(scores) == 1 or top - scores[1][0] >= MIN_LEAD
+        ):
+            return key
+    except (KeyError, TypeError, ValueError, OSError, sqlite3.Error):
+        return None
+    return None

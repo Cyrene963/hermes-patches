@@ -301,6 +301,10 @@ class Retrieval:
         title = tx("Archive read preview", "档案只读预览")
         if local and local.mode == "consider":
             title += tx(" · Possible preference", " · 可能相关的偏好")
+        elif local and local.mode == "analogy":
+            title += tx(
+                " · Possible analogy from a previous decision", " · 可供类比的旧决定"
+            )
         if skipped:
             labels = ", ".join(f"d{k}" for k in skipped)
             title += tx(

@@ -12,7 +12,7 @@ import tempfile
 from collections import Counter
 from pathlib import Path
 
-from memory_lite import archive, manage_notes
+from memory_lite import archive, manage_notes, reflection
 from memory_lite.encoder import LocalEncoder
 from memory_lite.store import Store
 from migration.import_archive import apply, read
@@ -88,7 +88,16 @@ def observe(root, encoder, question, advice, personal):
         assert note["ids"] in ([], expected)
         assert all(advice not in prompt for prompt in note["prompts"].values())
         if note["ids"]:
-            assert note["prompts"]["given"] == note["prompts"]["plugin"]
+            # Only the heading may differ. Both positions must contain the
+            # same question and the same complete evidence, in the same order.
+            prefix = question + "\n\n"
+            given = note["prompts"]["given"]
+            assert given.startswith(prefix + reflection.DIRECT + "\n")
+            body = given.removeprefix(prefix + reflection.DIRECT)
+            assert note["prompts"]["plugin"] in (
+                given,
+                prefix + reflection.ANALOGY + body,
+            )
         if personal is not None:
             assert "Withdrawn" in manage_notes(store, "forget d2")
             gone = take(store, question, [])

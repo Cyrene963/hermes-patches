@@ -10,6 +10,8 @@ from .i18n import label as ui_label
 from .i18n import text as tx
 from .policy import DEEP_HITS
 
+SHORTLIST_SIZE = 8
+
 DETAIL = """SELECT d.id, d.excerpt, d.speaker, d.locator, d.dated, d.collection, c.name,
          coalesce(x.learned,c.created) AS created,coalesce(x.kind,'source') AS kind,
          x.parent, x.ended, x.end_known, p.ended AS parent_ended, p.end_known AS parent_end_known,
@@ -111,7 +113,7 @@ def _shortlist(dense, lexical, allowed):
     selected = set([k for k in dense if k in allowed][:6])
     selected.update([k for k in lexical if k in allowed][:2])
     selected.update(order[:6] if len(selected) < 6 else ())
-    return [k for k in order if k in selected][:8]
+    return [k for k in order if k in selected][:SHORTLIST_SIZE]
 
 
 def _eligible(db, pool, role, recent, automatic=True):
@@ -262,7 +264,7 @@ def search(
                 ):
                     hits.insert(2, Hit(k, linked=True))
                     rows[k] = r
-        return [Source(h, rows[h.key]) for h in hits[:8]]
+        return [Source(h, rows[h.key]) for h in hits[:SHORTLIST_SIZE]]
 
 
 def preview(store, query, *, why=False, role="owner"):

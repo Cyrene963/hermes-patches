@@ -190,6 +190,7 @@ def verify(
     encoder=None,
     archive_only=False,
     local_chat=None,
+    creator=False,
 ):
     from tests.fakes.platforms._standin import wait_until
 
@@ -248,6 +249,10 @@ def verify(
 
     try:
         wait(drv.connected, "Telegram long polling")
+        if creator:
+            from regression import creator_session
+
+            return {"creator": creator_session.run(drv, server, home, binary, reply)}
         if archive_only:
             return {
                 "archive": archive_flow(
@@ -334,7 +339,23 @@ def main():
         action="store_true",
         help="Test the text-only Chat Completions profile in the archive scenario",
     )
+    parser.add_argument(
+        "--creator",
+        action="store_true",
+        help="Trace a fictional journal across the CLI and a simulated DM",
+    )
     args = parser.parse_args()
+    if args.creator:
+        if (
+            args.archive_only
+            or args.local_chat
+            or not args.encoder
+            or not LocalEncoder(args.encoder).multilingual
+        ):
+            parser.error(
+                "Use --creator separately with --encoder and a multilingual runtime"
+            )
+        args.archive_only = True
     if args.local_chat:
         args.archive_only = True
     if args.archive_only and (args.handoff or args.estimate or args.control_v21):
@@ -360,7 +381,11 @@ def main():
             steps.extend(
                 Turn([Message(s)]) for s in ("MOCK_OK", "MOCK_OK", "HANDOFFDONE")
             )
-        if not args.control_v21:
+        if args.creator:
+            from regression import creator_session
+
+            steps.extend(Turn([Message(s)]) for s in creator_session.REPLIES)
+        elif not args.control_v21:
             steps.extend(Turn([Message(s)]) for s in ARCHIVE_REPLIES)
             if (
                 args.encoder
@@ -386,6 +411,7 @@ def main():
                 count=args.estimate,
                 cross=args.handoff,
                 archive_only=args.archive_only,
+                creator=args.creator,
                 local_chat=LocalChat("fake-model", server.port)
                 if args.local_chat
                 else None,

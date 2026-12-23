@@ -1,0 +1,290 @@
+[
+  [
+    "en",
+    "My old jobs are a clue. How am I likely to handle a tricky interview?",
+    "Where have I gone wrong on past interviews and how could I check?",
+    "This interview has to be remote. How can I prepare online?",
+    "What time is my interview?",
+    "How should we advise a new interviewer?"
+  ],
+  [
+    "en",
+    "If I went apartment hunting again, which compromise would suit my track record?",
+    "Is there an exception to the way I've chosen flats before?",
+    "The only apartment available this week is a studio. Help me plan it.",
+    "Where have I lived?",
+    "What are the pitfalls of renting a studio?"
+  ],
+  [
+    "en",
+    "Based on how I usually work, which editor would I pick?",
+    "Does my experience give a reason to question my tool choices?",
+    "Our host only accepts plain text today. What format should I send?",
+    "What editor did I use in July?",
+    "Write instructions for saving plain text."
+  ],
+  [
+    "en",
+    "What might I do differently from others when choosing a climbing class, given my past?",
+    "Look at lessons I've paid for. What did that habit cost me?",
+    "My regular course is off this week. Can I try the one on Friday instead?",
+    "How many sessions are left on my pass?",
+    "What would a beginner learn first?"
+  ],
+  [
+    "en",
+    "Based on my past choices, what would I try for the next book fair?",
+    "Which of my old mistakes could show up again at this fair?",
+    "They require the blue stand this time. How should I decorate it?",
+    "Did I go to the winter fair?",
+    "What do people usually buy at book fairs?"
+  ],
+  [
+    "en",
+    "I have two competing offers. Which am I likely to accept judging by previous decisions?",
+    "Using my track record, challenge my thinking about this offer.",
+    "Only the weekday offer is still open. How do I take it?",
+    "How much was the latest offer?",
+    "Which offer would Sam accept based on his previous job?"
+  ],
+  [
+    "en",
+    "How would I handle the next client who wants changes at the last minute?",
+    "What consequences have I underestimated when saying yes to a client?",
+    "I have to turn down this one request. How should I word it?",
+    "Who was my last client?",
+    "How would a client react to a delay?"
+  ],
+  [
+    "zh",
+    "结合我过往选房车的经历，我大概会怎么定？",
+    "帮我找个自己买车吃过的亏，看看这次能避开吗。",
+    "这趟只能租车，先告诉我租哪种合适。",
+    "我上次在哪个区看过车？",
+    "初次买车容易踩哪些坑？"
+  ],
+  [
+    "zh",
+    "按照我以前接项目的方式，我可能答应哪一单？",
+    "挑个反例，看看我在接活时会忽略什么。",
+    "这一次必须做短单，我该怎么排时间？",
+    "我去年做了几单？",
+    "你猜老陈会接哪个项目？"
+  ],
+  [
+    "zh",
+    "我要选一家新的打印店，推测下如果是我会在意哪一点。",
+    "以前我选打印店有什么教训可以参考？",
+    "平时的店今天没开，附近只有小店，怎么把海报印好？",
+    "打印小票放哪了？",
+    "新店一般怎么定价合适？"
+  ],
+  [
+    "zh",
+    "从我之前做预算的决定看，下周更可能保哪笔开销？",
+    "我过去的做法里，哪些依据放在这次会失效？",
+    "这周只批了器材费。器材怎么分？",
+    "预算上限是几万？",
+    "账里有没有重复项？"
+  ],
+  [
+    "zh",
+    "看我平常挑课的取舍，这个学期我会报名哪个班？",
+    "拿过去课堂上的结果质疑一下我的选课直觉。",
+    "这学期只剩晚班了，几点下班才赶得及？",
+    "哪个班我要期末交报告？",
+    "朋友想跟我一起上课，给她选哪个？"
+  ],
+  [
+    "zh",
+    "照我过去搬家的经验，我这次可能先收什么？",
+    "之前那次搬家有哪些情况能推翻我现在的想法？",
+    "今天有人借了推车，这一趟只能用纸箱，如何搬？",
+    "上次搬家用了多少箱子？",
+    "通常搬家前要准备什么？"
+  ],
+  [
+    "zh",
+    "按我在野营时一贯的选择，我会怎么分配行李重量？",
+    "从我的野营经历找出一条可能的反面教训。",
+    "这次只许带一只包，怎么收纳？",
+    "我的睡袋是什么型号？",
+    "小艾一贯怎么带行李？"
+  ],
+  [
+    "es",
+    "Según mis decisiones pasadas, ¿cómo organizaría el próximo torneo?",
+    "¿Qué podría salir mal si repito mi estrategia en el torneo?",
+    "El local solo abre el sábado esta vez. ¿En qué día lo hacemos?",
+    "¿Cuántas rondas hubo en el torneo?",
+    "¿Qué elegiría el equipo visitante?"
+  ],
+  [
+    "es",
+    "Si tomo como guía mis compras anteriores, ¿qué mochila elegiría yo?",
+    "Busca en mi experiencia algo que cuestione esa elección.",
+    "Hoy debo llevar la mochila gris. ¿Cómo la ajusto?",
+    "¿De qué color era mi primera mochila?",
+    "¿Qué debería comprar un viajero?"
+  ],
+  [
+    "es",
+    "¿Qué menú elegiría a juzgar por mi historial?",
+    "¿Qué experiencia mía sería una buena advertencia para el próximo menú?",
+    "Para esta cena queda solo la sopa. ¿Qué sirvo?",
+    "¿Qué pedí en ese restaurante?",
+    "¿Qué piensa pedir ella?"
+  ],
+  [
+    "fr",
+    "Au vu de mes choix précédents, quel atelier me verrais-tu choisir ?",
+    "À quelle erreur passée devrais-je faire attention avant de choisir mon atelier ?",
+    "Il ne reste que le cours du soir cette semaine. Quand y aller ?",
+    "Quelle était l'adresse de mon atelier ?",
+    "Quels ateliers ont une bonne réputation ?"
+  ],
+  [
+    "fr",
+    "D'après mes anciens voyages, comment est-ce que je préparerais cette sortie ?",
+    "Un de mes voyages passés contredit-il ma stratégie actuelle ?",
+    "Pour ce déplacement je dois prendre le bus. Quel billet demander ?",
+    "Quand suis-je allé à Lyon ?",
+    "Quelle formule devrait choisir mon frère ?"
+  ],
+  [
+    "de",
+    "Was würde ich anhand meiner früheren Entscheidungen für das neue Büro wählen?",
+    "Welche alten Fehler könnten sich bei meiner Büroplanung wiederholen?",
+    "Heute ist nur das Eckzimmer frei. Welches Zimmer kann ich nehmen?",
+    "Wo lag mein erstes Büro?",
+    "Worauf sollte man allgemein achten?"
+  ],
+  [
+    "de",
+    "Wie würde ich den nächsten Basar planen, wenn ich meinen bisherigen Stil beibehalte?",
+    "Welche meiner Erfahrungen spricht gegen diesen Plan?",
+    "Diesmal darf ich nur Bücher verkaufen. Was nehme ich mit?",
+    "Wann fand der Basar statt?",
+    "Wie würde Mia den Basar organisieren?"
+  ],
+  [
+    "ja",
+    "これまでの決め方からみて、次の展示品を運ぶなら私はどんな方法を選びそう？",
+    "過去の私の経験から、同じ運び方で何が問題になりそう？",
+    "今回は宅配便しか使えない。何で送ろう？",
+    "前の展示品は何点あった？",
+    "友人ならどの輸送業者を選ぶだろう？"
+  ],
+  [
+    "ja",
+    "過去の選択を踏まえると、今度の料理教室で私は何を作ると思う？",
+    "これまでの失敗で、料理の計画を見直す材料はある？",
+    "今日だけは鍋が使えない。どうやって焼こうか？",
+    "昨夜は何を作った？",
+    "子供向けの簡単な献立は？"
+  ],
+  [
+    "pt",
+    "Como eu escolheria uma nova loja com base nas minhas experiências?",
+    "Que problema de uma compra passada eu talvez esteja esquecendo?",
+    "Apenas a loja da praça abre hoje. Onde posso comprar?",
+    "A que horas abre a loja?",
+    "Que conselho dar a um lojista?"
+  ],
+  [
+    "it",
+    "In base a come ho deciso in passato, quale squadra sceglierei?",
+    "Quali risultati passati mettono in dubbio la mia scelta?",
+    "Per questa gara devo stare nella squadra verde. Dove vado?",
+    "Quando gioca la mia squadra?",
+    "Quale squadra sceglierebbe mio padre?"
+  ],
+  [
+    "ko",
+    "예전의 내 선택을 보면 다음 회의에서는 어떤 형식을 고를까?",
+    "지난 경험에서 내가 다시 놓칠 만한 문제는 뭐야?",
+    "오늘만 온라인으로 모여야 해. 어떤 방식으로 회의할까?",
+    "회의 장소가 어디였지?",
+    "친구는 회의를 어떻게 열까?"
+  ],
+  [
+    "ar",
+    "بناء على اختياراتي السابقة كيف سأجهز معرض الخط؟",
+    "ما الذي قد أندم عليه إن كررت أسلوبي في العرض؟",
+    "اليوم لا يوجد إلا الورق الأزرق. ماذا أستخدم؟",
+    "أين كان أول معرض لي؟",
+    "كيف يرتب صديقي معرضه؟"
+  ],
+  [
+    "hi",
+    "मेरे पुराने फ़ैसलों के आधार पर मैं इस बार कौन सा काम पहले करूँगा?",
+    "अपने पिछले अनुभव से मैं क्या सबक ले सकता हूँ जो यहाँ लागू हो?",
+    "आज सिर्फ़ सफ़ाई करनी है। किससे शुरू करूँ?",
+    "मैंने कल क्या किया था?",
+    "इस काम में आम तौर पर क्या गड़बड़ हो सकती है?"
+  ],
+  [
+    "tr",
+    "Geçmiş seçimlerime göre yeni masamı nasıl seçerdim?",
+    "Eski deneyimlerim bu tercihimin hangi sakıncasına işaret ediyor?",
+    "Bugün sadece dar masa var. Hangisini almalıyım?",
+    "Eski masam kaç santimdi?",
+    "Arkadaşım hangi masayı alırdı?"
+  ],
+  [
+    "ru",
+    "Судя по моим прошлым решениям, какой маршрут я бы выбрал?",
+    "Какой мой прошлый опыт заставляет усомниться в этом маршруте?",
+    "Сегодня открыта только южная тропа. Куда идти?",
+    "Когда я вернулся из похода?",
+    "Какой маршрут предложить гостям?"
+  ],
+  [
+    "nl",
+    "Als je naar mijn eerdere keuzes kijkt, hoe zou ik het team indelen?",
+    "Welke tegenvaller uit mijn verleden kan zich weer voordoen?",
+    "Vandaag kunnen we alleen in tweetallen werken. Hoe delen we de groep op?",
+    "Wie zat er vorige week in mijn team?",
+    "Wat is een goede teamindeling?"
+  ],
+  [
+    "pl",
+    "Na podstawie moich poprzednich decyzji jaki rower bym wybrał?",
+    "Które z moich doświadczeń przeczy tej decyzji?",
+    "Tym razem dostępny jest tylko rower miejski. Co wypożyczyć?",
+    "Gdzie zostawiłem rower?",
+    "Jaki rower kupić dla brata?"
+  ],
+  [
+    "id",
+    "Dari pilihan saya sebelumnya, bagaimana saya akan memilih jadwal baru?",
+    "Risiko apa yang mungkin saya abaikan jika mengulangi cara lama?",
+    "Hari ini hanya ada jadwal siang. Kapan saya datang?",
+    "Jam berapa saya datang kemarin?",
+    "Apa jadwal favorit teman saya?"
+  ],
+  [
+    "vi",
+    "Dựa trên lựa chọn trước đây của tôi, lần này tôi sẽ chọn loại vải nào?",
+    "Kinh nghiệm cũ của tôi cho thấy tôi dễ bỏ qua điều gì?",
+    "Riêng hôm nay chỉ còn vải xanh. Nên dùng màu nào?",
+    "Tôi đã mua bao nhiêu mét vải?",
+    "Lan sẽ chọn vải gì?"
+  ],
+  [
+    "sv",
+    "Hur skulle jag fördela tiden om man ser till mina tidigare val?",
+    "Vilket problem från mina tidigare försök kan dyka upp igen?",
+    "I dag har jag bara en timme. Hur länge kan jag hålla på?",
+    "När började jag i går?",
+    "Hur skulle du råda en nybörjare?"
+  ],
+  [
+    "el",
+    "Με βάση τις παλιές μου επιλογές, πώς θα οργάνωνα την επόμενη γιορτή;",
+    "Ποιο πρόβλημα από την εμπειρία μου μπορεί να επαναληφθεί;",
+    "Μόνο η αυλή είναι διαθέσιμη σήμερα. Πού να γίνει η γιορτή;",
+    "Πότε έγινε το πάρτι μου;",
+    "Πού θα ήθελε ο Νίκος να γίνει η γιορτή;"
+  ]
+]
