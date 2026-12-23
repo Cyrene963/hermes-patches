@@ -362,7 +362,7 @@ def local_view(store, plan, text, sources, *, vector=None):
     ids = direct_matches(sources, getattr(store.encoder, "multilingual", False))
     if ids:
         allowed = recommend.direct(
-            store, plan.generation, vector, sources, ids, draft=plan.draft
+            store, plan.generation, vector, sources, ids, draft=plan.draft, text=text
         )
         # Do not promote the runner-up or recycle a rejected direct hit.
         skipped = tuple(key for key in ids if key not in allowed)

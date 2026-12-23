@@ -15,7 +15,7 @@ from pathlib import Path
 
 from .encoder import ENGINE, Unavailable
 
-PARAMETERS = "ffcff2f1c733fa9eed1d16189e3fd37c07b592b11bdb2bba5d659a24d8ddb35d"
+PARAMETERS = "e311e06f44948d7eab6b9aac1be33ef45c3ca28647601f409104ce74fda26e25"
 MIN_DECLINE = 0.20
 LOG = logging.getLogger(__name__)
 

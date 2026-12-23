@@ -349,3 +349,113 @@ def test_no_personal_role_is_reintroduced_via_a_child_for_another_recipient(
     scores["other"] = -1
     text = store.context(store.plan("Which model did I buy last time?"))
     assert VIEW in text and OTHER in text
+
+
+def test_subword_labels_only_annotate_development_speakers():
+    from regression import probe_references
+
+    rows = fit_preferences.speaker_examples()
+    spans = fit_preferences.mentions()
+    assert len(rows) == len(spans) == 30
+    for row, labels in zip(rows, spans, strict=True):
+        assert set(labels) == {"other", "reported", "recall"}
+        for field, (a, b) in labels.items():
+            assert 0 <= a < b <= len(row[field])
+            assert row[field][a:b].strip()
+    training = {v for row in rows for k, v in row.items() if k != "lang"}
+    controls = {
+        v
+        for row, _, _ in probe_references.cases()
+        for k, v in row.items()
+        if k not in {"source", "target"}
+    }
+    assert training.isdisjoint(controls)
+    calibration = signals.parameters()["mention"]
+    for name in ["typical", "weights"]:
+        assert len(calibration[name]) == 384 and all(
+            math.isfinite(x) for x in calibration[name]
+        )
+
+
+@pytest.mark.parametrize(
+    "response,keep",
+    [
+        ([0.35, 0.25, 0.249], False),
+        ([0.349, 0.6, 0.05], True),
+        ([0.35, 0.249, 0.05], True),
+        ([0.35, 0.25, 0.25], True),
+        ([0.35, -0.2, 0.99], False),
+        ([0.35, -0.199, 0.99], True),
+        (None, False),
+    ],
+)
+def test_tighten_only_outgoing_archive_selection(store, monkeypatch, response, keep):
+    values = screen(store, monkeypatch, request=-1, speaker=1)
+    values["record"] = 0.10
+    seen = []
+
+    def evaluate(text, docs, model):
+        assert docs == [VIEW] and model == signals.parameters()["mention"]
+        seen.append(text)
+        return [response]
+
+    store.encoder.attribution = evaluate
+    assert (VIEW in (store.context(store.plan(ASK)) or "")) == keep
+    assert not store.assessor.calls
+    assert ("Skipped d1" in manage_notes(store, "why " + ASK)) != keep
+    assert VIEW in manage_notes(store, "search " + ASK)
+    assert VIEW in manage_notes(store, "source d1")
+    assert seen == [ASK, ASK]
+    assert not hasattr(store.plan(ASK), "attribution")
+
+
+def test_no_veto_can_override_screened_items_or_permissions(store, monkeypatch):
+    values = screen(store, monkeypatch, request=1, speaker=-1)
+    store.encoder.attribution = lambda *_: pytest.fail("no permission")
+    assert not store.context(store.plan(ASK))
+    values.update(personal=1, speaker=1)
+    assert VIEW in store.context(store.plan(ASK))
+    values.update(personal=-1, other=1)
+    assert not store.context(store.plan(ASK))
+    assert VIEW in store.context(store.plan("Draft a short note to a colleague."))
+    values.update(other=-1)
+    with store.connect(write=True) as db:
+        decisions.annotate(db, 1, "fact", None)
+    assert VIEW in store.context(store.plan(ASK))
+    manage_notes(store, "source d1 manual")
+    assert not store.context(store.plan(ASK))
+    manage_notes(store, "pause")
+    assert not store.context(store.plan(ASK))
+
+
+@pytest.mark.parametrize("mode", ["offline", "length", "edit", "new"])
+def test_generation_checked_after_veto_and_no_partial_results(store, monkeypatch, mode):
+    screen(store, monkeypatch, request=-1)
+    store.encoder.rank = lambda _, lines: [4] * len(lines)
+
+    def compare(text, docs, model):
+        assert set(docs) == {VIEW, OTHER}
+        if mode == "offline":
+            raise Unavailable()
+        if mode == "length":
+            return [[0.7, 0.7, 0.9]]
+        if mode == "edit":
+            manage_notes(store, "forget d1")
+        if mode == "new":
+            store.archive_entry(text="The sign is yellow.")
+        return [[0.7, 0.7, 0.9]] * len(docs)
+
+    store.encoder.attribution = compare
+    assert not store.context(store.plan(ASK))
+
+
+def test_topic_similarity_and_preference_must_each_apply(store, monkeypatch):
+    scores = screen(store, monkeypatch, request=-1, speaker=1)
+    store.encoder.attribution = lambda *args: [[0.6, 0.5, 0]] * 2
+    store.encoder.rank = lambda _, lines: [5] * len(lines)
+    assert store.plan(ASK).decision.ids == (2,)
+    scores["record"] = 0
+    store.encoder.attribution = lambda *args: [[0.6, -0.5, 0]] * 2
+    assert set(store.plan(ASK).decision.ids) == {1, 2}
+    scores["record"] = 0.15
+    assert store.plan(ASK).decision.ids == (2,)

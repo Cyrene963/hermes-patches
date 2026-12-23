@@ -41,7 +41,6 @@ class Model:
         return tk
 
     def run(self, rows):
-        np = self.np
         # The pinned multilingual tokenizers agree on all 250002 IDs.
         # Only BGE strips leading space and normalizes the special mask token.
         if self.shared and any(
@@ -49,7 +48,10 @@ class Model:
         ):
             self.tk = self.tokenizer()
             self.shared = False
-        tokens = self.tk.encode_batch(rows)
+        return self.forward(self.tk.encode_batch(rows))
+
+    def forward(self, tokens):
+        np = self.np
         data = {
             key: np.asarray([getattr(t, attr) for t in tokens], np.int64)
             for key, attr in [
@@ -69,6 +71,53 @@ class Model:
         return [
             base64.b64encode(v.astype("<f4").tobytes()).decode("ascii") for v in unit
         ]
+
+    def token_vectors(self, text, *, passage):
+        """Aligned E5 token features for the local veto and its calibration."""
+        np = self.np
+        prefix = "passage: " if passage else "query: "
+        full = prefix + text
+        edges = []
+        indices = []
+        # Match the original character offsets. Special tokens and a token
+        # representing just a space must not become a person's name.
+        tokens = self.tk.encode_batch([full])
+        for i, (a, b) in enumerate(tokens[0].offsets):
+            if b > len(prefix) and full[a:b].strip():
+                indices.append(i)
+                edges.append((max(a - len(prefix), 0), b - len(prefix)))
+        if not indices:
+            return None, []
+        hidden, _ = self.forward(tokens)
+        h = hidden[0, indices].astype(np.float64)
+        h /= np.linalg.norm(h, axis=1, keepdims=True)
+        return h.astype(np.float32).astype(np.float64), edges
+
+    def attribution(self, query, weights, typical, docs):
+        """Return scores only. A token is never a verified person identifier."""
+        np = self.np
+        w, offset = np.asarray(weights), np.asarray(typical)
+        if w.shape != (384,) or offset.shape != (384,):
+            raise ValueError()
+
+        def best(text, passage):
+            h, _ = self.token_vectors(text, passage=passage)
+            if h is None:
+                return None
+            centered = h - offset
+            scores = centered @ w
+            i = scores.argmax()
+            return float(scores[i]), centered[i] / np.linalg.norm(centered[i])
+
+        a = best(query, False)
+        results = []
+        for doc in docs:
+            b = best(doc, True) if a is not None else None
+            if a is None or b is None:
+                results.append(None)
+            else:
+                results.append([a[0], b[0], float(a[1] @ b[1])])
+        return results
 
     def score(self, pair):
         return float(self.run([pair])[0][0, 0])
@@ -237,6 +286,10 @@ def _serve(assets, multilingual, workers):
             else:
                 out = list(map(ranker.score, pairs))
             del pairs
+        elif op == "attribution" and multilingual:
+            if embed is None:
+                embed = Model(assets, "")
+            out = embed.attribution(*query, docs)
         elif op == "nearest":
             if embed is None:
                 embed = Model(assets, "")

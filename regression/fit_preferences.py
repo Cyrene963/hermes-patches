@@ -1,4 +1,4 @@
-"""Refit six small linear classifiers from original fictional examples.
+"""Refit seven small linear classifiers from original fictional examples.
 
 Run this optional calibration with the same Python and NumPy used by the E5
 worker. There are no chat histories, third-party preferences or labels from
@@ -71,6 +71,45 @@ def fit(positive, negative, *, include_mean=True, events=(), ridge=0.25):
     }
 
 
+def mentions():
+    """Character intervals of people in speaker_pairs. Ends are exclusive."""
+    path = Path(__file__).with_name("reference_spans.json")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def fit_mentions(assets):
+    """Fit a balanced token classifier. No identity dictionaries or names."""
+    import numpy as np
+
+    from memory_lite.encoder_worker import Model
+
+    model = Model(assets, "")
+    examples = []
+    labels = []
+    for row, spans in zip(speaker_examples(), mentions(), strict=True):
+        for k in ("other", "recall", "reported", "own", "request", "event", "routine"):
+            features, offsets = model.token_vectors(
+                row[k], passage=k in {"reported", "own", "event"}
+            )
+            if k in spans:
+                a, b = spans[k]
+                mask = [i < b and j > a for i, j in offsets]
+                if not any(mask):
+                    raise ValueError(f"Missing {k} mention in {row['lang']}")
+            else:
+                mask = [False] * len(offsets)
+            examples.extend(features)
+            labels.extend(mask)
+
+    x, y = np.asarray(examples), np.asarray(labels)
+    positive, negative = x[y], x[~y]
+    typical = (positive.mean(axis=0) + negative.mean(axis=0)) / 2
+    x -= typical
+    weighted = x.T * np.where(y, len(negative) / len(positive), 1.0)
+    weights = np.linalg.solve(weighted @ x + np.eye(384), weighted @ np.where(y, 1, -1))
+    return {"weights": weights.round(7).tolist(), "typical": typical.round(7).tolist()}
+
+
 def fit_encoder(encoder):
     def passage(text):
         return unpack(encoder.passages([text])[0])
@@ -118,6 +157,7 @@ def fit_encoder(encoder):
             events=[passage(r["event"]) for r in people],
             include_mean=False,
         ),
+        "mention": fit_mentions(encoder.root / "assets"),
     }
 
 

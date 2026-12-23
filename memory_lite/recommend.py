@@ -76,7 +76,25 @@ def _read(store, generation, keys):
         return dict(_vectors(db, keys))
 
 
-def direct(store, generation, vector, sources, ids, *, draft):
+def _disagree(scores, query, passage):
+    """Tighten a direct match only. These are scores, not probabilities."""
+    if scores is None:
+        return True
+    q, p, similarity = scores
+    if q < 0.35:
+        return False
+    if p <= -0.20:
+        # The question appears to specify another person. The record only
+        # appears to state the owner's preference.
+        return (
+            signals.strength("speaker", passage) >= 0
+            and signals.strength("record", passage) >= 0.10
+        )
+    # Two topically close sentences can refer to different people.
+    return p >= 0.25 and similarity < 0.25 and signals.dot(query, passage) >= 0.84
+
+
+def direct(store, generation, vector, sources, ids, *, draft, text):
     """A topic match can still describe the wrong person's taste.
 
     Keep factual lookups separate from choosing for someone. Writing on the
@@ -84,26 +102,39 @@ def direct(store, generation, vector, sources, ids, *, draft):
     """
     if vector is None:
         return ids
-    kinds = {s.hit.key: s.row["kind"] for s in sources if s.hit.key in ids}
-    raw = {k for k, kind in kinds.items() if kind == "source"}
+    rows = {s.hit.key: s.row for s in sources if s.hit.key in ids}
+    raw = {k for k, row in rows.items() if row["kind"] == "source"}
     keep = set(ids) - raw
     try:
         personal = signals.strength("personal", vector)
         for_other = personal < MIN_PERSONAL
-        if for_other:
-            if draft or signals.strength("other", vector) < MIN_OTHER:
-                return ids
+        if for_other and draft:
+            return ids
+        restrict = for_other and signals.strength("other", vector) >= MIN_OTHER
+        if restrict:
             # Do not re-introduce a criterion or choice through a linked child.
-            keep = {k for k in keep if kinds[k] in {"episode", "fact"}}
+            keep = {k for k in keep if rows[k]["kind"] in {"episode", "fact"}}
         if raw:
-            for key, vec in _read(store, generation, raw).items():
+            docs = _read(store, generation, raw)
+            for key, vec in docs.items():
                 speaker = signals.strength("speaker", vec)
-                if for_other and speaker >= MIN_SELF:
+                if restrict and speaker >= MIN_SELF:
                     continue
                 if not for_other and speaker <= REPORTED:
                     continue
                 keep.add(key)
-    except (sqlite3.Error, OSError, TypeError, KeyError, ValueError):
+            check = getattr(store.encoder, "attribution", None)
+            eligible = [k for k in ids if k in raw and k in keep]
+            if not draft and personal < 0 and eligible and callable(check):
+                scores = check(
+                    text.strip(),
+                    [rows[k]["excerpt"] for k in eligible],
+                    signals.parameters()["mention"],
+                )
+                for key, score in zip(eligible, scores, strict=True):
+                    if _disagree(score, vector, docs[key]):
+                        keep.discard(key)
+    except (Unavailable, sqlite3.Error, OSError, TypeError, KeyError, ValueError):
         keep.difference_update(raw)
     return tuple(k for k in ids if k in keep)
 

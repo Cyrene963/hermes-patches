@@ -400,3 +400,29 @@ def test_asset_writes_during_verification_are_rejected(tmp_path, monkeypatch):
     with pytest.raises(Unavailable, match="已变更"):
         enc._verify("query")
     assert not enc._verified
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        [],
+        [0.55],
+        [[0.1, 0.2]],
+        [[0.1, False, 0.7]],
+        [[float("nan"), 0.3, 0.7]],
+        [[0.6, float("inf"), 0.4]],
+        [[0.2, 0.2, -1.1]],
+        [None, None],
+    ],
+)
+def test_invalid_attribution_worker_frames_do_not_escape(tmp_path, monkeypatch, reply):
+    import memory_lite.encoder as module
+
+    enc = LocalEncoder(tmp_path)
+    monkeypatch.setattr(enc, "_start", lambda: None)
+    monkeypatch.setattr(enc, "_verify", lambda op: None)
+    monkeypatch.setattr(module, "_exchange", lambda *a: reply)
+    model = {"weights": [0.0] * 384, "typical": [0.0] * 384}
+    with pytest.raises(Unavailable):
+        enc.attribution("Question", ["Passage"], model)
+    assert enc._retry > time.monotonic()

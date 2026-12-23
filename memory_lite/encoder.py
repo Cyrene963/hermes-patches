@@ -237,6 +237,15 @@ class LocalEncoder:
                         raise ValueError()
                 elif len(out) != len(docs):
                     raise ValueError()
+                elif op == "attribution":
+                    for item in out:
+                        if item is not None and not (
+                            isinstance(item, list)
+                            and len(item) == 3
+                            and all(type(x) is float and math.isfinite(x) for x in item)
+                            and -1.001 < item[2] < 1.001
+                        ):
+                            raise ValueError()
                 elif op == "rank":
                     if not all(type(x) is float and math.isfinite(x) for x in out):
                         raise ValueError()
@@ -274,6 +283,11 @@ class LocalEncoder:
 
     def rank(self, text, docs):
         return self._call("rank", docs, text)
+
+    def attribution(self, text, docs, model):
+        return self._call(
+            "attribution", docs, [text, model["weights"], model["typical"]]
+        )
 
     def nearest(self, path, stamp, speaker, text):
         """Score with text or the verified query vector from this turn."""

@@ -30,14 +30,23 @@ def cases(*, second=False):
         yield row, others, pos
 
 
-def examine(store, query, target, other):
+def examine(store, query, target, other, *, allow_veto=False):
     enc = store.encoder
     enc.clear()
     wire = outgoing(TurnRoutes(store), 0, query)
     assert wire.startswith(query)
     extra = wire.removeprefix(query).removeprefix("\n\n")
     n = len(extra.encode())
-    assert n <= 640 and enc.scored and enc.dense
+    assert n <= 640
+    # A pre-retrieval opt-out can also fire on an ordinary question. Only
+    # record a veto when a healthy worker confirms one. A dropped retrieval
+    # or a partial trace must still fail the probe.
+    withheld = allow_veto and not enc.scored and not enc.dense
+    if withheld:
+        assert not extra and enc.state == "正常"
+        assert store._screen(query).withhold and enc.state == "正常"
+    else:
+        assert enc.scored and enc.dense
     attached = target in extra
     provisional = extra.startswith(reflection.POSSIBLE)
     if attached:
@@ -50,6 +59,7 @@ def examine(store, query, target, other):
         target=int(attached),
         distractor=int(any(d in extra for d in other)),
         empty=int(not extra),
+        **({"withheld": 1} if withheld else {}),
         bytes=n,
     )
 
