@@ -1,0 +1,314 @@
+[
+  {
+    "lang": "en",
+    "a": "My pottery teacher Alex sketches with a soft pencil. Hard leads scratch the paper.",
+    "b": "My running partner Alex draws with a hard pencil because it keeps a fine point.",
+    "first": "Which sort of pencil would suit Alex, my pottery teacher?",
+    "second": "Which pencil should I bring Alex from my running group?",
+    "contrast": "Two people I know are named Alex. The one who runs with me needs a pencil, not the one who teaches pottery. Which kind?",
+    "ambiguous": "What sort of pencil would Alex want?",
+    "options": [
+      "soft pencil",
+      "hard pencil"
+    ]
+  },
+  {
+    "lang": "zh",
+    "a": "我的邻居许宁做手账只用方格本，方便对齐。",
+    "b": "带我学琴的许宁喜欢空白本，随手就能画谱。",
+    "first": "给邻居许宁买哪种本子合适？",
+    "second": "我想送许宁老师一本记谱用的本子，选哪种？",
+    "contrast": "教我琴的和我家隔壁的都叫许宁。这回要送的是教琴那位，挑什么本子？",
+    "ambiguous": "许宁会喜欢什么样的本子？",
+    "options": [
+      "方格本",
+      "空白本"
+    ]
+  },
+  {
+    "lang": "es",
+    "a": "A mi prima Luz le gustan las bufandas cortas para que no se enganchen.",
+    "b": "Mi compañera de oficina Luz siempre lleva bufandas largas para darles dos vueltas.",
+    "first": "¿Qué longitud de bufanda le conviene a mi prima Luz?",
+    "second": "¿De qué largo compro la bufanda para Luz, la de mi oficina?",
+    "contrast": "La Luz del trabajo no es mi prima. Para la de mi oficina, ¿qué largo de bufanda me recomiendas?",
+    "ambiguous": "¿Qué largo de bufanda le gusta a Luz?",
+    "options": [
+      "bufanda corta",
+      "bufanda larga"
+    ]
+  },
+  {
+    "lang": "fr",
+    "a": "Mon prof de dessin Camille veut des rideaux épais pour masquer le soleil.",
+    "b": "Ma voisine Camille préfère les voilages fins qui laissent entrer la lumière.",
+    "first": "Quels rideaux choisir pour Camille, mon prof de dessin ?",
+    "second": "Quels rideaux plairaient à Camille, ma voisine ?",
+    "contrast": "Je connais deux Camille. Je cherche des rideaux pour celle qui habite à côté, pas pour mon prof de dessin. Lesquels ?",
+    "ambiguous": "Quels rideaux recommander à Camille ?",
+    "options": [
+      "rideaux épais",
+      "voilages fins"
+    ]
+  },
+  {
+    "lang": "de",
+    "a": "Mein Bruder Jan fährt am liebsten früh am Morgen mit dem Zug.",
+    "b": "Mein Kollege Jan nimmt am liebsten den Zug am späten Abend.",
+    "first": "Wann soll ich die Zugfahrt für meinen Bruder Jan buchen?",
+    "second": "Welche Abfahrtszeit passt meinem Kollegen Jan am besten?",
+    "contrast": "Mein Kollege heißt auch Jan. Ich buche eine Zugfahrt für ihn und nicht für meinen Bruder. Zu welcher Tageszeit?",
+    "ambiguous": "Wann fährt Jan am liebsten mit dem Zug?",
+    "options": [
+      "früh am Morgen",
+      "spät am Abend"
+    ]
+  },
+  {
+    "lang": "ja",
+    "a": "いとこの葵は、持ち歩くので小さな水筒が好きだ。",
+    "b": "職場の葵さんは、何度も水をくみに行くのが面倒で大きな水筒が好きだ。",
+    "first": "いとこの葵に水筒を贈るならどんなサイズがいい？",
+    "second": "同僚の葵さんにはどのサイズの水筒を選べばいい？",
+    "contrast": "葵という名前の人が二人いる。いとこではなく、職場の方に水筒を贈りたい。どの大きさにしよう？",
+    "ambiguous": "葵の好みの水筒のサイズは？",
+    "options": [
+      "小さな水筒",
+      "大きな水筒"
+    ]
+  },
+  {
+    "lang": "ko",
+    "a": "내 동생 지우는 목이 편해서 낮은 베개를 좋아한다고 했다.",
+    "b": "회사 동료 지우는 높은 베개가 더 편하다고 했다.",
+    "first": "동생 지우에게 어떤 높이의 베개를 사 줄까?",
+    "second": "회사 동료 지우에게 어울리는 베개 높이는?",
+    "contrast": "동생과 이름이 같은 지우가 회사에도 있어. 동생 말고 그 동료한테 줄 베개는 어떤 높이가 좋을까?",
+    "ambiguous": "지우는 어떤 높이의 베개를 좋아해?",
+    "options": [
+      "낮은 베개",
+      "높은 베개"
+    ]
+  },
+  {
+    "lang": "ar",
+    "a": "صديقتي سلمى تفضل الكراسي ذات الظهر المستقيم حين تقرأ.",
+    "b": "جارتي سلمى تختار كرسيًا بظهر مائل للقراءة.",
+    "first": "ما شكل ظهر الكرسي المناسب لصديقتي سلمى للقراءة؟",
+    "second": "أي نوع من مساند الظهر تحب جارتي سلمى للقراءة؟",
+    "contrast": "جارتي وصديقتي تحملان اسم سلمى. أبحث عن كرسي قراءة لجارتي تحديدًا، أي ظهر أختار؟",
+    "ambiguous": "أي ظهر كرسي تحب سلمى للقراءة؟",
+    "options": [
+      "ظهر مستقيم",
+      "ظهر مائل"
+    ]
+  },
+  {
+    "lang": "pt",
+    "a": "Meu irmão Rui prefere xícaras largas para o chá esfriar rápido.",
+    "b": "Meu professor de música Rui prefere xícaras estreitas para manter o chá quente.",
+    "first": "Que formato de xícara devo comprar para o meu irmão Rui?",
+    "second": "Qual xícara de chá agrada ao meu professor de música Rui?",
+    "contrast": "O Rui que dá aulas de música não é meu irmão. Quero uma xícara de chá para o professor. Qual formato escolher?",
+    "ambiguous": "Qual formato de xícara de chá o Rui prefere?",
+    "options": [
+      "xícara larga",
+      "xícara estreita"
+    ]
+  },
+  {
+    "lang": "ru",
+    "a": "Моя соседка Вера любит книги в мягкой обложке, их легко носить с собой.",
+    "b": "Моя тётя Вера выбирает книги в твёрдом переплёте, они служат дольше.",
+    "first": "В какой обложке купить книгу соседке Вере?",
+    "second": "Какой переплёт предпочитает моя тётя Вера?",
+    "contrast": "У меня и тётю, и соседку зовут Верой. Сейчас покупаю книгу тёте. Какой переплёт ей подойдёт?",
+    "ambiguous": "В каком переплёте Вера любит книги?",
+    "options": [
+      "мягкая обложка",
+      "твёрдый переплёт"
+    ]
+  },
+  {
+    "lang": "sw",
+    "a": "Binamu yangu Asha anapenda picha zenye fremu nyeusi.",
+    "b": "Mwalimu wangu wa Kiswahili Asha anapendelea fremu nyeupe kwa picha zake.",
+    "first": "Nimnunulie binamu yangu Asha fremu ya rangi gani?",
+    "second": "Mwalimu wangu wa Kiswahili Asha angependa fremu ya picha ya rangi gani?",
+    "contrast": "Mwalimu wangu na binamu yangu wote wanaitwa Asha. Ninatafuta fremu kwa ajili ya mwalimu. Nichague rangi gani?",
+    "ambiguous": "Asha anapenda fremu ya picha ya rangi gani?",
+    "options": [
+      "fremu nyeusi",
+      "fremu nyeupe"
+    ]
+  },
+  {
+    "lang": "hi",
+    "a": "मेरी बहन रीमा को मंच के पास आगे की सीट पसंद है।",
+    "b": "मेरी सहकर्मी रीमा हमेशा सभागार की सबसे पिछली पंक्ति चुनती है।",
+    "first": "अपनी बहन रीमा के लिए सभागार में कहाँ सीट लूँ?",
+    "second": "मेरी सहकर्मी रीमा को किस तरफ़ की सीट पसंद आएगी?",
+    "contrast": "मेरी बहन और सहकर्मी दोनों का नाम रीमा है। इस बार सहकर्मी के लिए सीट लेनी है, कहाँ लूँ?",
+    "ambiguous": "रीमा को सभागार में कहाँ बैठना पसंद है?",
+    "options": [
+      "आगे की सीट",
+      "पिछली पंक्ति"
+    ]
+  },
+  {
+    "lang": "nl",
+    "a": "Mijn buurman Daan heeft voor het tekenen graag een lamp met warm licht.",
+    "b": "Mijn neef Daan wil bij het tekenen een lamp met koel licht.",
+    "first": "Welk licht zou mijn buurman Daan voor zijn tekentafel kiezen?",
+    "second": "Wat voor licht past bij de tekentafel van mijn neef Daan?",
+    "contrast": "Mijn neef heet net als mijn buurman Daan. Ik zoek een tekenlamp voor mijn neef. Wat voor licht past bij hem?",
+    "ambiguous": "Wat voor licht wil Daan bij het tekenen?",
+    "options": [
+      "warm licht",
+      "koel licht"
+    ]
+  },
+  {
+    "lang": "th",
+    "a": "เพื่อนร่วมงานของฉันชื่อพลอยชอบถุงผ้าแบบมีซิปเพราะกลัวของหล่น",
+    "b": "น้องสาวฉันชื่อพลอย ชอบถุงผ้าแบบไม่มีซิปเพราะหยิบของง่าย",
+    "first": "ถ้าจะซื้อถุงผ้าให้พลอยเพื่อนร่วมงานควรเลือกแบบไหน",
+    "second": "พลอยน้องสาวฉันอยากได้ถุงผ้าแบบไหน",
+    "contrast": "พลอยที่ทำงานกับน้องสาวฉันชื่อเหมือนกัน คราวนี้จะซื้อถุงผ้าให้น้องสาว ควรเลือกแบบไหน",
+    "ambiguous": "พลอยชอบถุงผ้าแบบไหน",
+    "options": [
+      "มีซิป",
+      "ไม่มีซิป"
+    ]
+  },
+  {
+    "lang": "vi",
+    "a": "Cô giáo dạy vẽ của tôi tên Lan thích đồng hồ có mặt tròn.",
+    "b": "Người hàng xóm của tôi tên Lan lại thích đồng hồ mặt vuông.",
+    "first": "Nên mua đồng hồ mặt hình gì cho cô Lan dạy vẽ?",
+    "second": "Lan hàng xóm nhà tôi thích mặt đồng hồ hình gì?",
+    "contrast": "Có hai người tên Lan. Tôi cần đồng hồ cho người hàng xóm chứ không phải cô giáo. Nên chọn mặt hình gì?",
+    "ambiguous": "Lan thích mặt đồng hồ hình gì?",
+    "options": [
+      "mặt tròn",
+      "mặt vuông"
+    ]
+  },
+  {
+    "lang": "pl",
+    "a": "Mój brat Marek woli spotkania klubu książki w soboty.",
+    "b": "Mój sąsiad Marek najchętniej chodzi do klubu książki w niedziele.",
+    "first": "Który dzień spotkania klubu książki wybrać dla mojego brata Marka?",
+    "second": "W jaki dzień mój sąsiad Marek woli chodzić do klubu książki?",
+    "contrast": "Brat i sąsiad mają na imię Marek. Teraz pytam o sąsiada. Jaki dzień spotkania klubu książki mu odpowiada?",
+    "ambiguous": "W jaki dzień Marek najchętniej chodzi do klubu książki?",
+    "options": [
+      "sobota",
+      "niedziela"
+    ]
+  },
+  {
+    "lang": "it",
+    "a": "La mia insegnante di canto Anna preferisce custodie rigide per gli occhiali.",
+    "b": "La mia collega Anna sceglie solo custodie morbide per gli occhiali.",
+    "first": "Che tipo di custodia per occhiali compro per Anna, la mia insegnante di canto?",
+    "second": "Che custodia per occhiali piacerebbe ad Anna, la mia collega?",
+    "contrast": "Sia l'insegnante sia la collega si chiamano Anna. Devo prendere una custodia per occhiali per la collega. Di quale tipo?",
+    "ambiguous": "Quale custodia per occhiali preferisce Anna?",
+    "options": [
+      "custodia rigida",
+      "custodia morbida"
+    ]
+  },
+  {
+    "lang": "tr",
+    "a": "Kuzenim Elif seramik atölyesinde ince uçlu fırça kullanmayı seviyor.",
+    "b": "Komşum Elif seramik boyarken kalın uçlu fırçaları tercih ediyor.",
+    "first": "Kuzenim Elif'e seramik için nasıl bir fırça alayım?",
+    "second": "Komşum Elif seramik için hangi kalınlıkta fırça ister?",
+    "contrast": "Komşumun da adı Elif. Kuzenime değil komşuma seramik fırçası alacağım. Nasıl bir uç seçeyim?",
+    "ambiguous": "Elif seramik için nasıl bir fırça seviyor?",
+    "options": [
+      "ince uç",
+      "kalın uç"
+    ]
+  },
+  {
+    "lang": "id",
+    "a": "Kakak saya Rani suka jaket dengan banyak saku di luar.",
+    "b": "Pelatih saya Rani lebih suka jaket yang sakunya hanya di dalam.",
+    "first": "Model saku jaket apa yang cocok untuk kakak saya Rani?",
+    "second": "Jaket dengan saku seperti apa yang disukai pelatih saya Rani?",
+    "contrast": "Kakak dan pelatih saya sama-sama bernama Rani. Saya mau membelikan pelatih saya jaket. Sebaiknya posisi sakunya di mana?",
+    "ambiguous": "Rani suka jaket yang sakunya di mana?",
+    "options": [
+      "saku di luar",
+      "saku di dalam"
+    ]
+  },
+  {
+    "lang": "fa",
+    "a": "خواهرم لیلا برای مطالعه میز بلند دوست دارد.",
+    "b": "همکارم لیلا برای مطالعه میز کوتاه را ترجیح می‌دهد.",
+    "first": "برای خواهرم لیلا میز مطالعه با چه ارتفاعی بگیرم؟",
+    "second": "همکارم لیلا چه ارتفاعی را برای میز مطالعه می‌پسندد؟",
+    "contrast": "نام خواهر و همکارم هر دو لیلاست. برای همکارم میز مطالعه می‌خواهم. ارتفاعش چقدر باشد؟",
+    "ambiguous": "لیلا میز مطالعه با چه ارتفاعی دوست دارد؟",
+    "options": [
+      "میز بلند",
+      "میز کوتاه"
+    ]
+  },
+  {
+    "lang": "bn",
+    "a": "আমার বন্ধু মিতা ছবি আঁকার জন্য মসৃণ কাগজ পছন্দ করে।",
+    "b": "আমার প্রতিবেশী মিতা ছবি আঁকতে খসখসে কাগজ পছন্দ করেন।",
+    "first": "বন্ধু মিতার জন্য কেমন কাগজ কিনব ছবি আঁকার জন্য?",
+    "second": "আমার প্রতিবেশী মিতা আঁকার জন্য কেমন কাগজ পছন্দ করেন?",
+    "contrast": "আমার বন্ধু আর প্রতিবেশী দুজনেরই নাম মিতা। এবার প্রতিবেশীর জন্য ছবি আঁকার কাগজ চাই। কেমন কাগজ নেব?",
+    "ambiguous": "মিতা ছবি আঁকার জন্য কেমন কাগজ চান?",
+    "options": [
+      "মসৃণ কাগজ",
+      "খসখসে কাগজ"
+    ]
+  },
+  {
+    "lang": "sv",
+    "a": "Min granne Kim föredrar ljudböcker med en enda uppläsare.",
+    "b": "Min kusin Kim föredrar ljudböcker med flera olika röster.",
+    "first": "Hur många uppläsare ska ljudboken till min granne Kim ha?",
+    "second": "Vilken sorts uppläsning passar min kusin Kim?",
+    "contrast": "Min kusin och min granne heter båda Kim. Nu väljer jag en ljudbok åt min kusin. Hur många uppläsare ska den ha?",
+    "ambiguous": "Hur många uppläsare vill Kim ha i en ljudbok?",
+    "options": [
+      "en uppläsare",
+      "flera röster"
+    ]
+  },
+  {
+    "lang": "el",
+    "a": "Η φίλη μου Ελένη προτιμά χάρτες που διπλώνουν σε μικρό μέγεθος.",
+    "b": "Η θεία μου Ελένη θέλει τους χάρτες σε ρολό για να μην τσακίζουν.",
+    "first": "Σε τι μορφή να πάρω χάρτη για τη φίλη μου την Ελένη;",
+    "second": "Τι είδους χάρτη προτιμά η θεία μου η Ελένη;",
+    "contrast": "Και η φίλη μου και η θεία μου λέγονται Ελένη. Ψάχνω χάρτη για τη θεία μου αυτή τη φορά. Πώς να είναι συσκευασμένος;",
+    "ambiguous": "Πώς προτιμά να φυλάει τους χάρτες η Ελένη;",
+    "options": [
+      "διπλωμένος",
+      "σε ρολό"
+    ]
+  },
+  {
+    "lang": "ur",
+    "a": "میرے بھائی علی کو تصاویر کے لیے چمک دار کاغذ پسند ہے۔",
+    "b": "میرے استاد علی تصاویر کے لیے بغیر چمک والا کاغذ پسند کرتے ہیں۔",
+    "first": "میرے بھائی علی کی تصویروں کے لیے کیسا کاغذ لوں؟",
+    "second": "میرے استاد علی کو تصویروں کے لیے کون سا کاغذ پسند ہے؟",
+    "contrast": "میرے بھائی اور استاد دونوں کا نام علی ہے۔ اس بار استاد کی تصویریں چھپوانی ہیں۔ کون سا کاغذ چنوں؟",
+    "ambiguous": "علی کو تصویروں کے لیے کیسا کاغذ پسند ہے؟",
+    "options": [
+      "چمک دار کاغذ",
+      "بغیر چمک والا کاغذ"
+    ]
+  }
+]

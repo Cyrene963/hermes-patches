@@ -275,7 +275,7 @@ def generator(binary, model, *, context=1024):
 
 
 def record_examples(store, notes):
-    """Recreate the original dated inputs for the two choice benchmarks.
+    """Recreate the original dated inputs for the paired choice and identity benchmarks.
 
     The date is part of the text seen by the generator. Keep the test clock
     inside fixture setup, including the validation of synthetic event dates.
@@ -288,15 +288,52 @@ def record_examples(store, notes):
             assert store.archive_entry(text=line) == i
 
 
-def outgoing(routes, i, task):
+def outgoing(routes, i, task, *, completed=False):
     keys = {"platform": "cli", "session_id": f"new{i}", "turn_id": "once", "model": SOL}
     routes.start(**keys, message=task)
     raw = {"model": SOL, "input": [{"role": "user", "content": task}]}
     result = routes.rewrite(
         raw, **keys, provider="openai-codex", api_mode="codex_responses"
     )
-    routes.finish(**keys, completed=False)
+    routes.finish(
+        **keys,
+        completed=completed,
+        turn_exit_reason="text_response" if completed else "",
+    )
     return result["request"]["input"][-1]["content"] if result else task
+
+
+def deliver(store, query, quotes):
+    """Inspect the actual provider item and the matching local /memo why receipt."""
+    route = TurnRoutes(store)
+    text = outgoing(route, 0, query, completed=True)
+    receipt = route.last_read("cli", "new0")
+    if text == query:
+        assert not receipt.ids
+        return receipt.ids, 0, text
+    if text.startswith(query + "\n\n"):
+        block = text[len(query) + 2 :]
+    else:
+        assert text.endswith("\n\n" + query)
+        block = text[: -len(query) - 2]
+    size = len(block.encode())
+    assert size <= 640 and len(receipt.ids) <= 3
+    # Both probes use flat, dated, unannotated source records only. Check both
+    # directions, including a record that might appear without a receipt.
+    delivered = [
+        int(m[1])
+        for line in block.splitlines()
+        if (m := re.fullmatch(r"d([0-9]+) \d{4}-\d{2}-\d{2} source · .+", line))
+    ]
+    assert tuple(delivered) == tuple(receipt.ids)
+    if receipt.ids:
+        assert size == receipt.size
+        for k in receipt.ids:
+            assert any(
+                line.startswith(f"d{k} ") and line.endswith(" · " + quotes[k])
+                for line in block.split("\n")
+            )
+    return receipt.ids, size, text
 
 
 # These four prompts each contain one explicit weekday. Use a narrow,
