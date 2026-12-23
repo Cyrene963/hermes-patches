@@ -47,7 +47,7 @@ def speaker_examples():
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def fit(positive, negative, *, include_mean=True, events=()):
+def fit(positive, negative, *, include_mean=True, events=(), ridge=0.25):
     """Center on the class means and fit a ridge classifier in sample space."""
     import numpy as np
 
@@ -63,7 +63,7 @@ def fit(positive, negative, *, include_mean=True, events=()):
         # weak reason to keep a source, not evidence of a personal taste.
         dx = np.concatenate((dx, np.asarray(events, dtype=np.float64) - offset))
         labels = np.concatenate((labels, np.full(len(events), 0.25)))
-    weights = dx.T @ np.linalg.solve(dx @ dx.T + 0.25 * np.eye(len(dx)), labels)
+    weights = dx.T @ np.linalg.solve(dx @ dx.T + ridge * np.eye(len(dx)), labels)
     return {
         **({"typical": typical.round(7).tolist()} if include_mean else {}),
         "weights": weights.round(7).tolist(),
