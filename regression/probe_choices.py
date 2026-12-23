@@ -13,7 +13,7 @@ from memory_lite.encoder import LocalEncoder
 from memory_lite.routing import TurnRoutes
 from memory_lite.store import Store
 from regression.choice_transfer import OTHER_PRIORITY, TRANSFER
-from regression.probe_behavior import Unix, generator, outgoing
+from regression.probe_behavior import Unix, generator, outgoing, record_examples
 
 # One question, one independent record for each of two incompatible preferences.
 # The neutral record is topically related but doesn't decide the tradeoff.
@@ -121,8 +121,7 @@ def prepare(root, encoder, pairs=PAIRS, *, distractors=False):
                 )
             if source:
                 notes.insert(i % 3, source)
-            for line in notes:
-                assert db.archive_entry(text=line)
+            record_examples(db, notes)
             prompt = outgoing(TurnRoutes(db), i, task)
             assert prompt.startswith(task)
             assert all(line not in prompt for line in (a, b) if line != source)

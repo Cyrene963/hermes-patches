@@ -16,6 +16,7 @@ import tempfile
 import time
 from contextlib import contextmanager
 from pathlib import Path
+from unittest.mock import patch
 
 from memory_lite.routing import SOL, TurnRoutes
 from memory_lite.store import Store
@@ -271,6 +272,20 @@ def generator(binary, model, *, context=1024):
                 except subprocess.TimeoutExpired:
                     process.kill()
                     process.wait()
+
+
+def record_examples(store, notes):
+    """Recreate the original dated inputs for the two choice benchmarks.
+
+    The date is part of the text seen by the generator. Keep the test clock
+    inside fixture setup, including the validation of synthetic event dates.
+    """
+    with (
+        patch("memory_lite.archive.today", return_value="2026-12-22"),
+        patch("memory_lite.decisions.today", return_value="2026-12-22"),
+    ):
+        for i, line in enumerate(notes, 1):
+            assert store.archive_entry(text=line) == i
 
 
 def outgoing(routes, i, task):

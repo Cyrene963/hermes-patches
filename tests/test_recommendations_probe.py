@@ -181,3 +181,19 @@ def test_audience_counts_owner_and_reported_opinion_separately(monkeypatch, tmp_
         "unrelated": 1,
         "bytes": len((ROOM + unrelated + subject[-1]).encode()),
     }
+
+
+def test_replaying_next_day_changes_neither_arm_and_restores_the_clock(monkeypatch):
+    from memory_lite import archive, decisions
+
+    for today in ("2026-12-23", "2027-04-18"):
+        monkeypatch.setattr(decisions, "today", lambda day=today: day)
+        monkeypatch.setattr(archive, "today", lambda day=today: day)
+        trial = list(experiment.trials(Encoder(), GROUPS, TABLES))
+        for _, _, _, arms, _ in trial:
+            assert all(" 2026-12-22 source " in arms[k] for k in ("given", "plugin"))
+        assert decisions.today() == archive.today() == today
+        if today == "2026-12-23":
+            first = trial
+        else:
+            assert trial == first

@@ -17,7 +17,7 @@ from memory_lite.commands import manage_notes
 from memory_lite.encoder import LocalEncoder
 from memory_lite.routing import TurnRoutes
 from memory_lite.store import Store
-from regression.probe_behavior import outgoing
+from regression.probe_behavior import outgoing, record_examples
 
 REVISION = "1b20e0f944d7665f435e24eb8b76f4d45d83c419"
 SHA256 = "31185e1241fa495f4585ed03bb7adc94dd4b87407246b83be2ada1c0c94787fe"
@@ -113,8 +113,7 @@ def examples(groups):
 
 def notebook(folder, encoder, notes):
     store = Store(folder, encoder=encoder)
-    for i, line in enumerate(notes, 1):
-        assert store.archive_entry(text=line) == i
+    record_examples(store, notes)
     with store.connect() as db:
         assert db.execute("SELECT count(*) FROM archive_vectors").fetchone()[0] == len(
             notes
