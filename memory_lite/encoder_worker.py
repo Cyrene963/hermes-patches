@@ -7,10 +7,52 @@ import os
 import select
 import sqlite3
 import sys
-import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from pathlib import Path
+from typing import NamedTuple
+
+# These three pinned files have the same serialized Unigram model in
+# tokenizers 0.22.2, including f64 scores, IDs and all model settings.
+# Their *normalizers and special tokens* differ. Never infer compatibility
+# from a matching vocabulary size or rounded decimal scores. Update the
+# allowlist only after probe_tokenizers verifies both loading orders.
+SHARED_UNIGRAM = frozenset(
+    (
+        "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39",
+        "8bf8afbfd11306bd872018c53bfdf2e160a56f8edbcf49933324404791c148d3",
+        "48564c5c7d3fa64d85d95e65414a542385f88b0f128fd8d4163fd7a57f2be05c",
+    )
+)
+
+
+class TokenizerState(NamedTuple):
+    tokenizer: object
+    shareable: bool
+
+
+def tokenizer(path, previous=None):
+    """Return a tokenizer and whether its immutable model is safe to reuse."""
+    from tokenizers import Tokenizer, __version__
+
+    raw = path.read_bytes()
+    known = (
+        __version__ == "0.22.2" and hashlib.sha256(raw).hexdigest() in SHARED_UNIGRAM
+    )
+    if not known or previous is None or not previous.shareable:
+        return TokenizerState(Tokenizer.from_buffer(raw), known)
+
+    # The JSON loader expects a model when binding the added tokens. Provide
+    # only those IDs, then attach the certified Unigram before the first encode.
+    spec = json.loads(raw)
+    spec["model"] = {
+        "type": "WordLevel",
+        "vocab": {t["content"]: t["id"] for t in spec["added_tokens"]},
+        "unk_token": "<unk>",
+    }
+    result = Tokenizer.from_str(json.dumps(spec))
+    result.model = previous.tokenizer.model
+    return TokenizerState(result, known)
 
 
 class Model:
@@ -19,9 +61,10 @@ class Model:
         import onnxruntime as ort
 
         self.np = np
-        self.tokenizer_path = assets / (prefix + "tokenizer.json")
-        self.tk = shared or self.tokenizer()
-        self.shared = shared is not None
+        self.state = tokenizer(assets / (prefix + "tokenizer.json"), shared)
+        self.tk = self.state.tokenizer
+        self.tk.enable_padding(pad_id=1, pad_token="<pad>")
+        self.tk.enable_truncation(512)
         opts = ort.SessionOptions()
         opts.intra_op_num_threads = opts.inter_op_num_threads = 1
         opts.enable_cpu_mem_arena = False
@@ -32,22 +75,7 @@ class Model:
             providers=["CPUExecutionProvider"],
         )
 
-    def tokenizer(self):
-        from tokenizers import Tokenizer
-
-        tk = Tokenizer.from_file(str(self.tokenizer_path))
-        tk.enable_padding(pad_id=1, pad_token="<pad>")
-        tk.enable_truncation(512)
-        return tk
-
     def run(self, rows):
-        # The pinned multilingual tokenizers agree on all 250002 IDs.
-        # Only BGE strips leading space and normalizes the special mask token.
-        if self.shared and any(
-            "<mask>" in unicodedata.normalize("NFKC", s) for pair in rows for s in pair
-        ):
-            self.tk = self.tokenizer()
-            self.shared = False
         return self.forward(self.tk.encode_batch(rows))
 
     def forward(self, tokens):
@@ -271,15 +299,13 @@ def _serve(assets, multilingual, workers):
         op, query, docs = json.loads(line)
         if not 1 <= len(docs) <= 16:
             raise ValueError()
+        if embed is None and op in ("query", "passage", "nearest", "attribution"):
+            embed = Model(assets, "", ranker.state if ranker else None)
         if op == "rank":
             if ranker is None:
-                ranker = (
-                    Model(assets, "multi-")
-                    if multilingual
-                    else Model(assets, "rank-", embed.tk if embed else None)
-                )
-            # Preserve the one-pair quantization scale. The multilingual
-            # tokenizer is read-only. The legacy shared tokenizer is not.
+                prefix = "multi-" if multilingual else "rank-"
+                ranker = Model(assets, prefix, embed.state if embed else None)
+            # Preserve the one-pair quantization scale. Both tokenizers are read-only.
             pairs = zip([query] * len(docs), docs)
             if multilingual and len(docs) > 1:
                 out = list(workers.map(ranker.score, pairs))
@@ -287,16 +313,10 @@ def _serve(assets, multilingual, workers):
                 out = list(map(ranker.score, pairs))
             del pairs
         elif op == "attribution" and multilingual:
-            if embed is None:
-                embed = Model(assets, "")
             out = embed.attribution(*query, docs)
         elif op == "nearest":
-            if embed is None:
-                embed = Model(assets, "")
             out = matrix.nearest(embed, query, tuple(docs))
         elif op in ("query", "passage"):
-            if embed is None:
-                embed = Model(assets, "")
             # Dynamic int8 quantization derives scales from the input batch.
             # No other note may affect a document's vector or a pair's logit.
             out = [embed.vectors([op + ": " + d])[0] for d in docs]
