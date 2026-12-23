@@ -1,0 +1,131 @@
+name: Hermes memory checks
+"on": [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.14"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install pytest==9.2.0 ruff==0.17.7
+      - run: python -m ruff check .
+      - run: python -m ruff format --check .
+      - run: python -m pytest -q
+  offline-models:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.11"
+      - run: python -m pip install uv==0.14.0
+      - run: python prepare_encoder.py --dest "$RUNNER_TEMP/runtime"
+      - run: '"$RUNNER_TEMP/runtime/venv/bin/python" -m regression.probe_tokenizers --encoder "$RUNNER_TEMP/runtime"'
+      - run: python -m regression.probe_semantic --encoder "$RUNNER_TEMP/runtime" --verbose
+      - run: python -m regression.probe_context --encoder "$RUNNER_TEMP/runtime" --verbose
+      - run: python -m regression.probe_runtime --encoder "$RUNNER_TEMP/runtime"
+      - run: python prepare_encoder.py --multilingual --dest "$RUNNER_TEMP/multilingual"
+      - run: '"$RUNNER_TEMP/multilingual/venv/bin/python" -m regression.probe_tokenizers --encoder "$RUNNER_TEMP/multilingual"'
+      - run: python -m regression.probe_semantic --encoder "$RUNNER_TEMP/multilingual"
+      - run: python -m regression.probe_context --encoder "$RUNNER_TEMP/multilingual"
+      - run: python -m regression.probe_languages --encoder "$RUNNER_TEMP/multilingual" --check
+      - run: python -m regression.probe_languages --encoder "$RUNNER_TEMP/multilingual" --check --additional
+      - run: python -m regression.probe_journal --encoder "$RUNNER_TEMP/multilingual"
+  hermes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        include:
+          - release: v1.0.7
+            sha: 364f6582025d4c9c85690e1030924699f175b02d
+          - release: v1.0.8
+            sha: a6a705983d77be85fa50121eb5f7768f4f6c321d
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          repository: NousResearch/hermes-agent
+          ref: ${{ matrix.sha }}
+          path: upstream
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          repository: Cyrene963/hermes-patches
+          ref: 981339c0dcd6518e38825024d657592437d17f56
+          path: comparison
+          sparse-checkout: |
+            /install.py
+            /profile.yaml
+            /memory_lite/
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          repository: Cyrene963/hermes-patches
+          ref: a83973164b0304459e9c1610ca251b36a632cbb8
+          path: comparison22
+          sparse-checkout: |
+            /install.py
+            /profile.yaml
+            /memory_lite/
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          repository: Cyrene963/hermes-patches
+          ref: ce1d27ccef818acbdba3711dd2e0c19c576d10f2
+          path: comparison30
+          sparse-checkout: |
+            /install.py
+            /profile.yaml
+            /memory_lite/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.14"
+      - run: python -m pip install uv==0.14.0
+      - run: |
+          cd upstream
+          uv sync --frozen --no-dev --extra telegram --python 3.14
+          .venv/bin/python - <<'PY'
+          import subprocess
+          from pathlib import Path
+          from pm.pip_check import unexpected_incompatibilities
+          # Respect only explicit dependency overrides in this release's lock.
+          check = subprocess.run(["uv", "pip", "check", "--python", ".venv/bin/python"],
+                                 text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+          print(check.stdout)
+          if check.returncode and (check.returncode != 1 or
+                  unexpected_incompatibilities(check.stdout, Path("uv.lock")) != []):
+              raise SystemExit(check.returncode)
+          PY
+      - run: upstream/.venv/bin/python smoke.py
+      - run: upstream/.venv/bin/python -m regression.probe_review --hermes upstream/.venv/bin/hermes
+      - run: upstream/.venv/bin/python -m regression.probe_local --hermes upstream/.venv/bin/hermes
+      - run: upstream/.venv/bin/python telegram_smoke.py --local-chat --hermes upstream/.venv/bin/hermes
+      - run: upstream/.venv/bin/python -m regression.probe_upgrade --control-v21 comparison --hermes upstream/.venv/bin/hermes
+      - run: upstream/.venv/bin/python -m regression.probe_v22 --control-v22 comparison22
+      - run: upstream/.venv/bin/python -m regression.probe_v30 --control-v30 comparison30
+      - run: upstream/.venv/bin/python -m regression.probe_team --hermes upstream/.venv/bin/hermes
+      - run: upstream/.venv/bin/python -m regression.probe_twin --hermes upstream/.venv/bin/hermes
+      - run: |
+          upstream/.venv/bin/python -m regression.probe_native > observed.json
+          diff -u evidence/native-contracts.json observed.json
+      - run: upstream/.venv/bin/python telegram_smoke.py --handoff --hermes upstream/.venv/bin/hermes
+      - run: upstream/.venv/bin/python benchmark.py --baseline --hermes upstream/.venv/bin/hermes
+      - run: upstream/.venv/bin/python benchmark.py --exercise --hermes upstream/.venv/bin/hermes

@@ -1,0 +1,716 @@
+{
+  "examples": [
+    [
+      "Choose between embedding our search engine in the app and running it as a separate service. Map out how we can change course later.",
+      "Describe where the search engine runs today. Don't consider any alternatives right now.",
+      "Rewrite this support answer so it uses much less technical language.",
+      "Choose between buying my own camera and borrowing one."
+    ],
+    [
+      "Evaluate our event ingestion pipeline end to end. Set priorities for the next major redesign and define its failure boundaries.",
+      "What were our priorities the last time we redesigned the ingestion pipeline? Copy them from my notes.",
+      "Improve the progress log in the ingestion script and add a unit test.",
+      "Evaluate what I did well last semester and help me improve."
+    ],
+    [
+      "Work out how we should rebuild a shared workspace for organisations in ten countries. Compare central administration with local ownership.",
+      "Give me the contact for the person who's deciding how to build the shared workspace for organisations in ten countries.",
+      "Find the country names in the attached tickets and count the occurrences of each.",
+      "How do I choose between a shared workspace and working from my apartment?"
+    ],
+    [
+      "Design the next generation of our compute platform.",
+      "Define the term compute platform.",
+      "Draft a response for the forum.",
+      "Plan a study schedule for next month."
+    ],
+    [
+      "Set our engineering roadmap.",
+      "Translate the heading of our engineering roadmap.",
+      "Change the font of the heading.",
+      "Design a travel poster."
+    ],
+    [
+      "Make the call between streaming and scheduled imports. Define how we migrate the product and the implications for operational costs.",
+      "Just record our choice to replace the import system with streaming next quarter. We've already decided what to do.",
+      "Write a parser for this small example CSV and show a test.",
+      "I have two possible dates for a meeting. Please suggest which one works best for my team."
+    ],
+    [
+      "Determine whether each customer should be on a dedicated cluster and design how the control plane should work.",
+      "Do not choose any system architecture. I only need a summary of the current cluster layout.",
+      "Add headings to our current cluster setup instructions and fix the spelling.",
+      "Tell me which of these two books would suit a beginner."
+    ],
+    [
+      "Review the full architecture of the editor for collaborative editing and tell us what to change as we scale.",
+      "Somebody asked me to review the architecture for collaborative editing. What does that phrase mean?",
+      "Implement a new menu item for the editor to close all tabs.",
+      "Help me select a new desk for our home studio and explain why."
+    ],
+    [
+      "What product strategy should we pursue over the next five years? What tradeoffs are we taking on?",
+      "Remind me when we wrote the five-year product strategy for customers in Europe.",
+      "Group these issues by product label and assign each a permanent link.",
+      "What career would be suitable for me in five years?"
+    ],
+    [
+      "Restructure our entire app to work offline, decide how conflicts should be resolved, and sketch the rollout.",
+      "We have agreed to restructure the entire app to work offline. Add that to the project diary, please.",
+      "Refactor the function that renders the offline icon and update its docstring.",
+      "Should we move to another country for work or stay here?"
+    ],
+    [
+      "我们现在遇到了瓶颈，给整个任务处理平台重新定一个演进方案。决定用集中队列还是分级调度。",
+      "任务平台演进方案已经定了。只帮我记录一下我们选了分级调度。",
+      "把任务列表上的错别字改了，顺便检查这里的数字。",
+      "下个学期选物理还是生物适合我？给我讲讲各自的利弊。"
+    ],
+    [
+      "重新考虑整个客户端和云端该怎么分工，把离线支持、安全和成本都纳入考虑。",
+      "当时客户端和云端最终是怎么分工的？只查之前的会议纪要。",
+      "用通俗的语言解释一下什么是离线客户端。",
+      "帮我们计划一下周末的家庭聚会，最好有适合老人和孩子的活动。"
+    ],
+    [
+      "设计平台整体架构。",
+      "别设计平台架构。",
+      "修一下平台上的链接。",
+      "设计一个适合我的头像。"
+    ],
+    [
+      "给下一代同步产品选技术路线，明确今后可以舍弃哪些组件，要先验证哪些假设。",
+      "别给同步产品选技术路线。只把我写的文档压缩到一百字以内。",
+      "把同步时的进度条换个颜色。",
+      "新的乐器和老的乐器各有利弊，该怎么取舍？"
+    ],
+    [
+      "全公司要共用一套消息基础设施，这几种做法你替我定一个，并解释为什么另外两种不适合。",
+      "我记得全公司要共用一套消息基础设施，这个决定是在哪次会议上定的？",
+      "请帮我用代码统计一下不同消息类型各有多少。",
+      "我今天只想学一道菜，你推荐学哪个？"
+    ],
+    [
+      "评估我们的存储层是不是应该完全推倒重来，给出能分阶段落地的替换路径。",
+      "把我们之前评估存储层重构的对话整理成表格，不需要重新评估。",
+      "修复保存按钮点两次导致重复提交的前端问题。",
+      "我们要重新装修一套老房子，整体怎么安排更合理？"
+    ],
+    [
+      "我们决定重写搜索引擎。帮我从架构上选择建立索引的方式，再定好升级路径。",
+      "我们决定重写搜索引擎。先不要设计架构，帮我把这句话翻译成日文。",
+      "起草一封通知同事推迟发布的邮件。",
+      "结合我以往的选择，我适合哪种工作环境？"
+    ],
+    [
+      "弄清楚消息、存储和调度三个系统之间怎么会一起失效，帮我们重新划定它们的职责。",
+      "找出上次我们约定的消息、存储和调度三个系统的责任人，别做任何改动。",
+      "新增一个自动重试的可选参数，默认值设为两次。",
+      "下周我要从三个住处里选一个，帮我对比一下交通条件。"
+    ],
+    [
+      "Elige un diseño técnico para toda la aplicación que permita trabajar sin conexión y resuelva los conflictos de datos.",
+      "No elijas por mí el diseño de la aplicación. Solo necesito un resumen de lo que aprobaron los técnicos.",
+      "Cambia el texto del botón para trabajar sin conexión.",
+      "Elige un libro que se adapte a mis gustos y justifica tu elección."
+    ],
+    [
+      "Define la estrategia de la plataforma a largo plazo y decide qué partes deberíamos abandonar.",
+      "Apunta que hemos aprobado la estrategia de la plataforma hasta 2030.",
+      "Escribe un ejemplo sencillo de cómo ordenar una lista.",
+      "Compara estos dos barrios para decidir cuál me conviene."
+    ],
+    [
+      "Decide si mantenemos dos productos por separado o unificamos los sistemas y planifica la transición.",
+      "¿Cuándo decidimos unificar los dos productos? Copia la frase exacta de mis notas.",
+      "Haz más sencilla la última frase de mi artículo.",
+      "Ayúdame a planificar un viaje en tren."
+    ],
+    [
+      "Conçois le nouveau système de stockage et décide où placer les copies pour tolérer les pannes.",
+      "Pas de nouvelle conception du système de stockage. Dis-moi où se trouvent les copies aujourd’hui.",
+      "Ajoute un test pour le bouton de copie.",
+      "Quel vélo devrais-je choisir pour aller travailler ?"
+    ],
+    [
+      "Choisis une stratégie à long terme pour notre moteur de recherche et définis les étapes de sa refonte complète.",
+      "Relis le texte de la stratégie de refonte du moteur de recherche pour en corriger l’orthographe.",
+      "Classe les demandes d’aide selon le produit concerné.",
+      "Choisis le sujet de mon prochain spectacle."
+    ],
+    [
+      "Entwirf die Gesamtarchitektur des neuen Systems. Entscheide, wie die einzelnen Teile miteinander kommunizieren sollen.",
+      "Wir haben die Gesamtarchitektur des neuen Systems vor zwei Wochen festgelegt. Bitte merke dir das.",
+      "Schreibe eine Antwort auf die kurze Nachricht aus dem Büro.",
+      "Welches Fahrrad passt am besten zu mir?"
+    ],
+    [
+      "Lege die technische Strategie für das ganze Produkt fest und bewerte mögliche Wege zum Ziel.",
+      "Übersetze den Bericht über die technische Strategie für das ganze Produkt ins Spanische.",
+      "Formatiere die Liste der noch offenen Fehler.",
+      "Stelle mir einen persönlichen Plan für meine berufliche Entwicklung zusammen."
+    ],
+    [
+      "新しい配信プラットフォームの構成を決めて、障害が起きても止まらない仕組みを考えて。",
+      "配信プラットフォームの構成はもう決まった。昨日の会議の記録からその部分だけ抜き出して。",
+      "明日の打ち合わせの案内を書いて。",
+      "私の好みに合う展覧会を教えて。"
+    ],
+    [
+      "この製品の長期的な技術戦略を定め、どの部分を作り直すべきか判断してください。",
+      "技術戦略を決める必要はありません。今ある資料をもっと読みやすく書き直してください。",
+      "検索結果を並べ替える小さな関数を書いて。",
+      "どの楽器を始めればいいか考えてほしい。"
+    ],
+    [
+      "Escolha o modelo de integração da nossa plataforma e planeje a troca dos componentes antigos.",
+      "Por favor, não decida o modelo de integração. Só quero saber em que pasta está a proposta.",
+      "Corrija o espaçamento da primeira linha.",
+      "Ajude a escolher um curso de desenho para mim."
+    ],
+    [
+      "Planeje a nova arquitetura do serviço para os próximos cinco anos. Avalie os riscos de manter tudo no mesmo lugar.",
+      "A nova arquitetura do serviço já foi escolhida. Registre a decisão de ontem no histórico.",
+      "Mostre uma pequena alteração para consertar o cálculo do preço.",
+      "Quero um plano de estudos de inglês que funcione para mim."
+    ],
+    [
+      "Выбери способ организации хранения для всей платформы и спланируй замену старой схемы.",
+      "Не выбирай новую схему хранения. Достаточно пересказать принятое на встрече решение.",
+      "Исправь ошибки в названии базы данных.",
+      "Какой район подойдет мне для прогулок?"
+    ],
+    [
+      "Определи стратегию развития нашего продукта и реши, какие службы нужно переписать в первую очередь.",
+      "Кто определил стратегию развития нашего продукта и где лежит документ?",
+      "Напиши инструкцию по запуску примера.",
+      "Помоги выбрать место для отдыха в следующем году."
+    ],
+    [
+      "اختر البنية المناسبة لنظام الطلبات الجديد وحدد كيفية توزيع العمل بين مكوناته.",
+      "لقد اخترنا بنية نظام الطلبات الجديد يوم الأحد. أضف ذلك إلى الملاحظات.",
+      "صحح عنوان هذه الصفحة فقط.",
+      "اقترح لي رياضة تناسب وقتي."
+    ],
+    [
+      "ضع استراتيجية تقنية طويلة المدى لمنصتنا وقارن بين بدائل إعادة بناء النظام.",
+      "لا تغيّر استراتيجيتنا التقنية. ترجم فقط أسماء الأقسام إلى الفرنسية.",
+      "أعد صياغة هذا السؤال بلغة بسيطة.",
+      "أي مجال يناسبني للدراسة في الجامعة؟"
+    ],
+    [
+      "전체 서비스를 개편할 장기 기술 전략을 정하고 어떤 모듈을 합칠지 결정해 줘.",
+      "기술 전략을 결정할 필요 없어. 지난 회의록에서 최종 결론만 찾아 줘.",
+      "공지의 날짜를 금요일로 바꿔 줘.",
+      "내 취향을 고려해서 영화를 추천해 줘."
+    ],
+    [
+      "Tentukan arsitektur baru untuk seluruh aplikasi dan pilih metode penyimpanan yang cocok untuk lima tahun ke depan.",
+      "Kami sudah menentukan arsitektur baru untuk seluruh aplikasi. Tolong simpan keputusan itu.",
+      "Susun daftar ini berdasarkan waktu.",
+      "Bantu saya memilih alat musik yang sesuai."
+    ],
+    [
+      "Yeni uygulamanın bütün mimarisini kur ve hangi bileşenlerin ortak olmasına karar ver.",
+      "Uygulamanın mimarisine karar verme, sadece raporun ilk sayfasını çevir.",
+      "Bu metindeki yazım hatalarını düzelt.",
+      "Benim için uygun bir tatil rotası seç."
+    ],
+    [
+      "पूरे ऐप की नई वास्तुकला बनाओ और तय करो कि किन हिस्सों को अलग रखना चाहिए।",
+      "हमने ऐप की वास्तुकला तय कर ली है। कल की बैठक का फैसला याद रखो।",
+      "इस सूची को नाम के हिसाब से लगाओ।",
+      "मेरे लिए कौन सा कंप्यूटर सही रहेगा?"
+    ],
+    [
+      "Scegli come riprogettare la nostra piattaforma e definisci una strategia di sviluppo pluriennale.",
+      "Non decidere nulla sul progetto della piattaforma. Mostrami solamente il verbale di ieri.",
+      "Traduci questa lettera in tedesco.",
+      "Scegli per me uno strumento musicale facile da imparare."
+    ]
+  ],
+  "extra": [
+    [
+      "From a blank slate redesign our identity platform and draw the trust boundaries across regions.",
+      "Don't switch our identity system to a new trust architecture. Find the list of earlier proposals.",
+      "Package the draft of our identity redesign and give it a name."
+    ],
+    [
+      "Decide if our next app should have native screens or share a browser-based frontend. Give the team a direction.",
+      "Don't decide between a shared and a native frontend, just tell me what the team thinks.",
+      "Turn the decision to switch our app to a shared frontend into a short blog post."
+    ],
+    [
+      "Work out the future backbone for health checking and monitoring across several clusters, and set the rules for ownership.",
+      "Please don't design a monitoring system yet. Just point me at our docs for ownership and maintenance.",
+      "Fix the grammar of this paper on the foundation of our monitoring infrastructure."
+    ],
+    [
+      "Determine the tradeoffs and commit to the most appropriate database topology across all deployments.",
+      "Don't pick one of the database topologies, all I need is a short glossary of the terms used here.",
+      "Add links to the outline of database choices and costs."
+    ],
+    [
+      "Separate the scheduling service from the core of our product and outline how both versions can keep running.",
+      "No need to build or redesign anything. Just count the number of jobs our scheduler ran last week.",
+      "Shorten this announcement about splitting the core platform into independent services."
+    ],
+    [
+      "Help us rethink which components of our customer portal should become independent products and plan the transition.",
+      "Don't rethink how the portal should be split. Remind me which parts we decided to keep independent.",
+      "Generate a friendly announcement that introduces our customers to the new service boundary."
+    ],
+    [
+      "Settle the dispute about how the teams should share infrastructure. Make a plan that keeps independent releases possible.",
+      "We aren't asking you to decide how to share infrastructure or manage releases, just find the meeting notes.",
+      "Build a test case for users who share their files with the whole company."
+    ],
+    [
+      "Define the technical architecture for our new mobile service.",
+      "Don't propose a new architecture for our mobile service.",
+      "Help me brainstorm names for a company focused on mobile system design."
+    ],
+    [
+      "Should we keep the expensive abstraction layer separating the engine and the database? Choose the approach that will last.",
+      "Do not design the interface between the database and the engine. Copy it exactly from the existing source.",
+      "Clean up this list of tasks for replacing the engine and the persistence layer."
+    ],
+    [
+      "Plan a major overhaul of our search and indexing infrastructure.",
+      "We don't need to redesign the infrastructure. Explain its existing boundaries and costs.",
+      "Set up a test to see how well our new indexing strategy works."
+    ],
+    [
+      "现在只有一个总库，离线设备也要能用。请你拿个全新的设计方案，把最难的几个权衡讲透。",
+      "不需要选型或者作出任何系统设计决定，今天只看已确定的版本。",
+      "这次系统重构的方案给我压缩成一份对外通告。"
+    ],
+    [
+      "旧架构拖累了所有人的开发效率。请决定我们是一步步拆掉它，还是两套一起跑再切换。",
+      "不要提出改变平台整体架构的建议，我只想知道现在每个模块都有谁负责。",
+      "帮我给这次的技术改造写一段吸引人的开场介绍。"
+    ],
+    [
+      "公司今后要走哪条技术路线？把最重要的几项能力和建设顺序定下来。",
+      "先别定长期技术路线，帮我摘录一下评审时留下的建议。",
+      "替技术路线升级的宣讲会拟几个主题。"
+    ],
+    [
+      "彻底改造整个计费系统，解决团队互相依赖、无法独立部署的问题。",
+      "不用你做系统改造的决定，找出计费重构的原始方案，把第一段复制给我。",
+      "做个测试用例检查计费系统的数据同步是否有问题。"
+    ],
+    [
+      "把多家公司合用同一套基础设施的设计想清楚，给个切实可行的长远建议。",
+      "暂时不要选择下一代平台了。列出上次讨论技术方案时的备选项。",
+      "想一句广告词突出我们新一代服务平台的特点。"
+    ],
+    [
+      "以三年为周期，重做整个产品的技术规划，优先解决数据服务之间的瓶颈。",
+      "不用改造、规划或者重新定义接口，我只需要当前各个模块采用的协议清单。",
+      "给内部部署写个简单的操作手册，明确每一步的指令。"
+    ],
+    [
+      "帮我为公司下一代编译器敲定模块组合和缓存策略，之后要能支持增量编译。",
+      "不要替我选技术路线，保留原文含义帮我用通俗的语言解释一下。",
+      "简单说说我们这次的架构改造想实现哪些目标。"
+    ],
+    [
+      "我想同时支持三种不同的客户端，我们是统一用一个框架还是分开做原生？给个长期结论和落地安排。",
+      "先不需要你帮我设计技术方案，概括资料里的备份和故障恢复思路即可。",
+      "把客户端拆分的那一节翻译成法文，并确保技术词不出错。"
+    ],
+    [
+      "Decide cómo transformar nuestro producto para que funcione con datos locales y en la nube.",
+      "No propongas cambios técnicos para el próximo año, necesito la lista de los que ya hemos hecho.",
+      "Resume las razones que hay detrás de la transformación del producto."
+    ],
+    [
+      "Diseña un sistema de entrega que pueda crecer sin perder pedidos y determina qué parte del servicio antiguo vale la pena conservar.",
+      "No diseñes nada nuevo para el servicio de entrega. Solo dime qué zonas abarca.",
+      "Pon un título a la discusión sobre el nuevo sistema de entrega."
+    ],
+    [
+      "Decide cómo unificar el catálogo de la empresa sin dejar fuera a los clientes pequeños.",
+      "No elijas una tecnología para el nuevo catálogo. Encuentra la propuesta que me mandaste el martes.",
+      "Redacta una invitación corta a la presentación de nuestra nueva plataforma."
+    ],
+    [
+      "Décide s'il vaut mieux réunir ou séparer les services de comptabilité et propose une démarche par étapes.",
+      "Ne tranche pas la question des services de comptabilité, contente-toi de décrire les deux options.",
+      "Cherche une façon plus naturelle de présenter le nouveau service de comptabilité."
+    ],
+    [
+      "Revois de fond en comble l'organisation de nos applications et choisis une approche à long terme.",
+      "Ne détermine pas l'organisation des applications. Rappelle-moi la décision de mardi.",
+      "Suggère des titres pour un article sur les orientations techniques de l'entreprise."
+    ],
+    [
+      "Plane die vollständige Umstellung unserer Plattform und entscheide über die Verteilung der Daten.",
+      "Entwirf keine neue Plattform. Zeige nur die vorhandene Verteilung der Daten.",
+      "Formuliere einen Titel für den Bericht über die Umstellung der Plattform."
+    ],
+    [
+      "Entscheide, ob wir für alle Standorte ein gemeinsames System aufbauen sollen, und bewerte die nächsten Schritte.",
+      "Keine neue Entscheidung über die Zukunft des Systems bitte. Ich möchte nur das Ergebnis nachlesen.",
+      "Gib den Beschluss über die neue Technologie etwas kürzer wieder."
+    ],
+    [
+      "顧客ごとに個別の環境を立てるか、共通の仕組みを使うか決めて、作り直す計画を立てて。",
+      "システム構成を決めないでください。顧客ごとの環境を一覧にするだけでいいです。",
+      "新技術による基盤の刷新をアピールする短い紹介文を書いて。"
+    ],
+    [
+      "今の技術ではこれ以上成長できません。次の五年間を見据えて技術の選定からやり直してください。",
+      "今後の戦略や技術を選ぶ必要はない。内容の確認だけお願いします。",
+      "将来の技術に関する文章の誤字を修正してください。"
+    ],
+    [
+      "Decida como fazer a transição entre as duas versões de toda a plataforma.",
+      "Não decida como migrar a plataforma. Liste só as alternativas existentes.",
+      "Escreva uma breve descrição da nossa migração."
+    ],
+    [
+      "Elabore um plano de longo prazo para o serviço e escolha a tecnologia para substituir os componentes centrais.",
+      "Não proponha uma estratégia de substituição dos serviços. Preciso apenas da data da migração.",
+      "Revise meu texto sobre a nossa nova arquitetura."
+    ],
+    [
+      "Реши, как распределить данные между филиалами в новой версии продукта.",
+      "Не надо решать, как распределить данные. Покажи мне варианты из документа.",
+      "Напиши короткое описание новой системы хранения данных."
+    ],
+    [
+      "Спроектируй общую платформу для всех наших сервисов и составь план перехода.",
+      "Не проектируй общую платформу, только объясни термины из нашего плана.",
+      "Сократи заголовок сообщения о переходе на новую платформу."
+    ],
+    [
+      "حدد ما إذا كان علينا دمج التطبيقات وكيف سننقل المستخدمين إلى النظام الجديد.",
+      "لا تقرر كيفية دمج التطبيقات. أريد أسماءها فقط.",
+      "اقترح عنوانا مختصرا لعرض النظام الجديد."
+    ],
+    [
+      "أعد تخطيط منصة العمل بالكامل واختر التقنية التي سنعتمد عليها في السنوات الخمس المقبلة.",
+      "لا تختر التقنية التي سنعتمد عليها. أعطني فقط تفاصيل الحل الموجود.",
+      "لخص المستند عن خطتنا التقنية القادمة."
+    ],
+    [
+      "우리 회사의 데이터 구조를 다시 설계하고 이전 방식을 택해 줘.",
+      "데이터 구조를 변경하지 마. 현재 구조를 그려 주기만 해.",
+      "데이터 구조에 대한 회의 제목을 만들어 줘."
+    ],
+    [
+      "Pilih cara menyatukan seluruh basis data dan buat garis besar pelaksanaannya.",
+      "Jangan pilih cara pemindahan data, jelaskan saja apa yang sudah kami lakukan.",
+      "Tulis pengumuman tentang pergantian sistem."
+    ],
+    [
+      "Tüm ürünler için ortak bir sistem tasarla ve eski uygulamaların nasıl taşınacağını belirle.",
+      "Yeni bir sistem tasarlama, elimizdeki sistemin özelliklerini say.",
+      "Yeni sistemler hakkında kısa bir sunum başlığı yaz."
+    ],
+    [
+      "तय करो कि पूरे सिस्टम को नए सिरे से कैसे बनाया जाए और पुराने हिस्सों को कब हटाया जाए।",
+      "नया सिस्टम मत बनाओ। सिर्फ़ पुरानी सेवा का ज़िक्र करो।",
+      "नए सिस्टम पर बैठक का शीर्षक सुझाओ।"
+    ],
+    [
+      "Decidi come dovremmo distribuire i dati fra tutte le applicazioni e prepara il piano per sostituire il vecchio sistema.",
+      "Non decidere come distribuire i dati, spiegami solo la decisione precedente.",
+      "Scrivi un titolo per l'annuncio del nuovo sistema."
+    ]
+  ],
+  "development": [
+    [
+      "Our engineers keep breaking search whenever the editor changes. Propose a long-term redesign so we can ship both on independent schedules.",
+      "What would it take for us to run the entire service with a disconnected network? Pick an approach and decide which data remains authoritative.",
+      "Show the three options we considered for restructuring our platform. Do not recommend anything or choose which parts to replace.",
+      "Which parts of our platform were split and moved to regional databases? Explain what led to that call from the project journal.",
+      "We should overhaul the whole service, but today all I need is a short name and a description for the tracking issue.",
+      "Plan how to test the in-app settings panel and list fixtures we'll need.",
+      "Draft a tagline that highlights the most important features of our next-generation distributed platform.",
+      "Find the error in this retry loop and show a small, safe patch that can't hang.",
+      "Use Sol to set our strategic direction and design a replacement for our application and its shared storage.",
+      "Should I pay for more storage on this phone or clean up my old pictures?"
+    ],
+    [
+      "我们的视频遽增，一台机器已经跑不下，应该按用户分片还是按时间？想清楚数据库、查询和维护的代价后，帮团队拍个板。",
+      "几个客户端现在越来越难一起发布，你帮我们定个能用好几年的技术方案，中间怎么办、如何切回都讲清楚。",
+      "无需重新设计架构，也不要定义新的服务边界。把现有的平台方案按时间顺序复述。",
+      "之前我们在多活架构和异地备份之间是怎么选的？把之前我写的原因找出来就行。",
+      "下一代系统要换掉现有的整个同步层，先给我画出来现状，不需要做决定。",
+      "接口已经改了，再补一组查询缓存过期的测试。",
+      "把这几段话整理成公司内部的工程演讲大纲，主题是新一代架构设计。",
+      "写个例子讲清楚消息系统里的顺序和幂等。",
+      "只让 Sol 帮我彻底重构项目架构，选择成本最低的迁移路径。",
+      "请按我的偏好选一个适合远程办公的城市。"
+    ],
+    [
+      "De drie winkels moeten straks als één dienst werken. Bepaal wat in elke winkel lokaal blijft en wat centraal beheerd wordt.",
+      "Kies een technische koers voor de komende jaren en ontwerp onze betaalomgeving opnieuw.",
+      "Kies geen nieuwe oplossing. Laat alleen zien wie de migratie van ons platform vorig jaar heeft goedgekeurd.",
+      "Wat was mijn reden om alle bestellingen voortaan in één systeem te bewaren?",
+      "We zullen de hele dienst opnieuw ontwerpen. Bedenk alleen een pakkende titel voor onze presentatie.",
+      "Schrijf een test voor dit formulier.",
+      "Wat is het verschil tussen een lokale en een centrale database?",
+      "Verbeter de volgorde van de knoppen in de app.",
+      "Gebruik uitsluitend Sol voor het ontwerp van onze nieuwe technische infrastructuur en bepaal de verdeling van gegevens.",
+      "Welke onderdelen voor mijn fiets kan ik beter alvast vervangen?"
+    ],
+    [
+      "Navrhni, jak by se naše služby měly dlouhodobě dělit o data při výpadku jednoho z datových center.",
+      "Rozhodni o přechodu firmy od desktopové aplikace k webové službě a navrhni postup.",
+      "Nic nového nenavrhuj. Jen mi vysvětli stávající rozdělení dat mezi službami.",
+      "Jak jsme naposledy rozhodli o přechodu na webovou službu?",
+      "Chystáme zásadní proměnu architektury. Připrav jen nadpis oznámení.",
+      "Oprav chybu při zobrazení cen.",
+      "O čem je první odstavec technického návrhu?",
+      "Přidej do stránky nové tlačítko.",
+      "Použij Sol a navrhni novou architekturu všech služeb včetně přesunu dat.",
+      "Co mi doporučíš, když budu vybírat školu?"
+    ],
+    [
+      "Hangi sistemi gelecek beş yılda ana ürünümüz yapacağımızı seç. Diğer ürün için de geçişi planla.",
+      "Merkezi sunuculara bağımlılığı azaltacak yeni bir uygulama altyapısı tasarla ve verilerin nerede kalacağını belirle.",
+      "Altyapıda değişiklik önerme. Şu anki planın yalnızca kaç sunucu gerektirdiğini söyle.",
+      "Tüm hizmetlerimizi tek uygulamada toplama kararının asıl gerekçesi neydi?",
+      "Platformun tamamını değiştireceğiz. Bugün benden istedikleri sadece sunumun başlığını seçmek.",
+      "Yalnızca şu veri dönüştürme işlevini yaz.",
+      "Bir veri ambarı ne işe yarar?",
+      "Ana sayfadaki görselin boyutunu düzelt.",
+      "Yalnızca Sol kullanarak gelecek beş yılın teknik yol haritasını ve geçiş planını belirle.",
+      "Bu yıl spor için kursa mı yazılayım yoksa kendi başıma mı çalışayım?"
+    ],
+    [
+      "社内ツールが増えてきた。別々に育てるべきか一つにまとめるべきか、費用と移行の負担を踏まえて結論を出して。",
+      "データセンターが半日落ちても動き続けるように、注文から配達までの仕組みを根本から見直してほしい。",
+      "仕組みの全面的な見直しはやめてください。既存の構成を図で説明するだけで結構です。",
+      "サービス構成とデータ分割の方針を決めた理由は何だったっけ？",
+      "設計を全部変えることにしたので、新しい会議のタイトルだけ考えて。",
+      "この画面の色を設定する関数を作ってください。",
+      "このシステムの構造に関する資料を一文に要約して。",
+      "予定表の順序を直してください。",
+      "Solだけを使って複数のサービスを同時に切り替える新しい技術戦略を立てて。",
+      "今年は山と海、どちらで過ごすのがおすすめ？"
+    ],
+    [
+      "Refactorisons tout le traitement des commandes pour pouvoir remplacer un fournisseur en quelques heures. Décide quelles interfaces nous devons conserver.",
+      "Nous n’avons plus les moyens d’entretenir les deux versions de l’application. Détermine une trajectoire technique viable et le chemin de mise en œuvre.",
+      "Ne définis pas de stratégie de migration pour le nouveau système. Indique uniquement quand la refonte passera en revue.",
+      "Pourquoi avions-nous décidé de conserver deux versions de l’application au lieu d’en reconstruire une seule ?",
+      "Le service sera refait en entier. Propose seulement un titre pour la présentation de notre stratégie.",
+      "Transforme les deux diagrammes en une courte liste.",
+      "Donne-moi une courte définition d’une architecture orientée services.",
+      "Change la couleur du bouton de paiement.",
+      "Utilise seulement Sol pour décider de la stratégie de migration et reconstruire tout le système.",
+      "Où vivre si je veux avoir de la verdure et me déplacer sans voiture ?"
+    ],
+    [
+      "Necesito que el equipo deje de romper la sincronización cada vez que cambia el catálogo. Propón una solución de fondo y un plan para pasar a ella.",
+      "¿Dividimos nuestra aplicación por mercados o mantenemos una sola versión? Toma una decisión razonada que sirva para los próximos cinco años.",
+      "No replantees la organización técnica ni tomes decisiones de diseño. Basta con corregir el texto que explica cómo vamos a distribuir los datos.",
+      "¿Por qué descartamos mover todas las sedes a la misma plataforma?",
+      "La reestructuración ya está decidida. Redacta un asunto que sirva para enviar el plan a los ingenieros.",
+      "Corrige el test de carga de la página de inicio.",
+      "Explica para un principiante las opciones de despliegue de una aplicación web.",
+      "Reordena por hora los eventos que se muestran en el informe.",
+      "Usa Sol para decidir la arquitectura de toda la plataforma y diseñar la migración de datos.",
+      "¿Debería cambiar de ordenador para dibujar?"
+    ],
+    [
+      "Apakah kita perlu menyatukan ketiga mesin pencari menjadi satu? Hitung risiko dan tentukan kapan perubahan bisa dilakukan.",
+      "Susun rencana jangka panjang agar sistem sekolah bisa tetap dipakai ketika jaringan terputus dan tentukan cara menyatukan catatan.",
+      "Jangan merancang ulang sistem kami. Saya cuma perlu daftar komponen yang dipakai untuk menjaga data tetap sinkron.",
+      "Siapa yang memutuskan untuk menggabungkan ketiga mesin pencari dan kapan?",
+      "Struktur baru sudah diputuskan. Buat judul yang cocok untuk dokumen perubahannya.",
+      "Rapikan angka di kolom terakhir laporan ini.",
+      "Apa bedanya sistem tunggal dan layanan terpisah?",
+      "Tulis fungsi untuk memeriksa apakah sebuah berkas kosong.",
+      "Pakai Sol saja untuk merancang ulang seluruh sistem dan menentukan strategi perpindahan data.",
+      "Mana yang lebih sesuai untuk tempat tinggal saya, kota atau desa?"
+    ],
+    [
+      "علينا أن نختار بين منتج موحد وعدة منتجات مستقلة. حدد لنا الاتجاه التقني وأولويات التنفيذ للسنوات القادمة.",
+      "صمم من جديد طريقة تبادل البيانات بين المدارس حتى يعمل النظام عند انقطاع الشبكة لأيام.",
+      "لا تقترح إعادة هيكلة طريقة تخزين البيانات. ما أحتاج إليه اليوم هو ترجمة وصف النظام القائم.",
+      "لماذا قررنا سابقا الانتقال إلى منتج واحد؟",
+      "سنعيد بناء الخدمة بالكامل. أعطني فقط عنوانا لعرض الخطة على الزملاء.",
+      "اكتب اختبارا لحقول الاسم في هذا النموذج.",
+      "اشرح فكرة الخدمات المصغرة في سطرين.",
+      "انقل الزر إلى أعلى الصفحة.",
+      "استخدم Sol وحده لتحديد الاتجاه التقني للشركة وبناء خطة لانتقال جميع الأنظمة.",
+      "ما الهواية التي تنصحني بها بعد الدراسة؟"
+    ],
+    [
+      "Tư vấn cách thay đổi toàn bộ nền tảng để mỗi nhóm có thể phát hành độc lập và quyết định nhóm nào cần tách trước.",
+      "Chọn hướng phát triển sản phẩm trong vài năm tới và quyết định có nên tự xây dịch vụ tìm kiếm riêng không.",
+      "Đừng thiết kế lại dịch vụ đồng bộ. Tôi chỉ cần biết ai chịu trách nhiệm tổ chức lại dữ liệu.",
+      "Khi ấy tại sao nhóm mình quyết định làm một dịch vụ đặt hàng chung?",
+      "Chúng tôi sẽ xây lại cả nền tảng. Hôm nay hãy chỉ viết tiêu đề cho bản đề xuất.",
+      "Sửa hàm in danh sách thông báo.",
+      "Giải thích hai khái niệm trong tài liệu kiến trúc.",
+      "Soạn nội dung cho nút cập nhật phần mềm.",
+      "Chỉ dùng Sol để thiết kế lại nền tảng và quyết định chiến lược chuyển dữ liệu qua nhiều vùng.",
+      "Gợi ý một lớp học ngắn cho tôi."
+    ],
+    [
+      "Zdecyduj, czy warto przez następne lata utrzymywać dwa osobne serwisy, i określ, jak połączyć istniejące dane.",
+      "Zaprojektuj nowy sposób współpracy systemów wysyłki i sprzedaży dla wszystkich oddziałów.",
+      "Nie projektuj nowych systemów. Przepisz tylko ustalenia o tym, jak oddziały mają wymieniać dane.",
+      "Dlaczego poprzednio zdecydowaliśmy się połączyć serwisy?",
+      "Zmieniamy cały system sprzedaży. Wymyśl tylko tytuł prezentacji o tej zmianie.",
+      "Dodaj przycisk do nowej strony.",
+      "Co oznacza rozdzielenie usług w tym projekcie?",
+      "Popraw test sprawdzający numer produktu.",
+      "Użyj tylko Sol, aby ustalić nową architekturę wszystkich systemów i zaplanować migrację danych.",
+      "Jaki rower najlepiej kupić do miasta?"
+    ]
+  ],
+  "challenge": [
+    [
+      "What do we need to change across all of our services so customers can export their entire workspace without taking the app down? Make a proposal we can act on.",
+      "For this redesign, the boundary between the data services and apps is already decided. Implement a helper to list every live worker.",
+      "We won't be splitting our system into independent services after all. Please make sure you remember that.",
+      "Which architecture should the team pick to support multiple regions and migrate existing clients? That's a question from a document. Rewrite the question in plain language.",
+      "Propose a system for assigning seats in the school orchestra and exchanging seats fairly.",
+      "Do not set any long-term strategy. Do not design any system. Collect our current hosting costs and give me the monthly total.",
+      "Indicate where we store the data and which systems we already support in each of the three regions."
+    ],
+    [
+      "People are asking us to run this editor inside private networks with no update access. Pick a viable approach for managing versions and synchronizing documents for years to come.",
+      "Help me write a unit test for a service that manages decentralized data processing and synchronization across multiple environments.",
+      "We resolved to decouple our services and migrate the database. Put that under key decisions this week.",
+      "Decide whether we should run all of our services in one data centre or move to multiple regions. That's what my boss asked me to do. What should I call the ticket?",
+      "Design a pleasant route for my bike commute. Plan which days I should rest and how to handle heavy rain.",
+      "Don't offer technical advice or recommend a strategy. Show how we currently route traffic across multiple regions.",
+      "Check that the architecture in our guide matches version 1.12, then fix any stale links."
+    ],
+    [
+      "所有租户开始抱怨操作慢，单独扩机器解决不了。帮我们把数据分区、任务调度、成本和可回滚的切换方案一起设计好。",
+      "重写一个用于在不同服务之间传递对象的小工具，不影响现有调用。",
+      "记住，今天正式决定把所有分散的表合并成统一的数据库，接入方式等技术路线不变。",
+      "重新设计整个系统，让每个数据中心都能独立服务。这是同事交给我的工作，请翻译这段话。",
+      "三个新校区同时招生很麻烦，请给个分批登记的思路。",
+      "先别想我们该怎么拆分服务和迁移数据。看看现在有哪些地方可以直接复用。",
+      "架构设计方案的最新版本放在哪儿？"
+    ],
+    [
+      "未来一年客户量翻倍，但客户端大部分时间都不能联网。你来定整个产品的数据同步策略和冲突解决机制。",
+      "写一个单元测试，检查三个系统能否各自正确分配任务。",
+      "决定找一家供应商来托管全部基础设施。这事确定了，记下来。",
+      "为整个公司选定技术方向、重构服务边界、规划五年演进，这是岗位职责，改成更平实一点。",
+      "有没有更好的方式给三百名员工分配工位，而且不影响请假的人？",
+      "不要替我们选方案或做任何新的决策。列出已经上线的数据库部署方式和边界条件。",
+      "我们之前为什么决定暂时不拆分后台？把对应的记录给我。"
+    ],
+    [
+      "Нужна новая система хранения истории документов для всех приложений. Реши, что делать с копиями на разных устройствах и как пережить отключения.",
+      "Напиши функцию для получения списка серверов, которые ещё не перешли на новую версию платформы.",
+      "Запомни, мы будем хранить все данные в собственном центре и откажемся от облаков.",
+      "Нас попросили разработать план перехода на новую модель хранения. Исправь эту фразу для объявления.",
+      "Надо распределить обязанности в походе, предложи простой порядок.",
+      "Не предлагай, как разделить базу клиентов между регионами. Только найди предыдущий план переноса.",
+      "Каким способом мы уже синхронизируем данные между городами?"
+    ],
+    [
+      "우리가 주문과 결제를 별개로 관리할지 아니면 한 시스템으로 합칠지 결정하고 이전 계획을 구체적으로 세워 줘.",
+      "결제 서버가 트래픽을 여러 지역으로 분산하는지 검사하는 테스트를 하나 추가해 줘.",
+      "주문과 결제는 다음 분기에 통합하기로 했어. 기억해 둬.",
+      "여러 나라에 맞춰 앱을 따로 만들지 말지 정하라는 게 내 역할이야. 이 문장을 번역해 줘.",
+      "공연 준비할 때 팀마다 다른 시간을 쓰게 일정표를 만들어 줘.",
+      "기술 방향은 정하지 말고 기존 플랫폼에 대해 알려진 내용만 정리해 줘.",
+      "지난번에 데이터베이스 구조를 바꾸려던 이유가 뭐였지?"
+    ],
+    [
+      "Planeie como devemos reestruturar a nossa rede de entregas para suportar operações sem ligação e decida onde guardar os pedidos.",
+      "Adicione um teste para confirmar que as regiões conseguem ler os dados após uma falha.",
+      "Escolhemos uma única plataforma em todos os países. Guarde a informação.",
+      "O meu trabalho será decidir a nova arquitetura e planear a transição para vários serviços. Traduza o meu cargo.",
+      "Planeie uma viagem em família e como distribuir as refeições por vários grupos.",
+      "Não quero mudanças técnicas nem uma revisão de arquitetura. Apenas some os custos de todas as bases de dados.",
+      "Onde guardei a proposta para trocar de fornecedor e mudar os servidores?"
+    ],
+    [
+      "हमारे सभी ऐप में एक ही खाता कैसे चलेगा? पूरी तकनीकी योजना बनाओ और तय करो कि पहले से मौजूद खातों को कैसे जोड़ा जाए।",
+      "जांच के लिए एक छोटा प्रोग्राम लिखो कि सभी सेवाएं चालू हैं या नहीं।",
+      "हमने पुराना सिस्टम चलाने और अगले साल नया बनाने का निर्णय लिया है। यह नोट कर लो।",
+      "नई प्रणाली का ढांचा तय करना और सभी डेटा को स्थानांतरित करना मेरी जिम्मेदारी है। इसका अंग्रेज़ी में अनुवाद करो।",
+      "कक्षा में बैठने का सही क्रम तय करने का आसान तरीका बताओ।",
+      "नई योजना मत बनाओ। सिर्फ़ हमारे सिस्टम की वर्तमान स्थिति बताओ।",
+      "पहले हमने किस वजह से नया डेटाबेस अपनाया था?"
+    ],
+    [
+      "Bestimme, wie wir die regionalen Versionen der Anwendung in einer einzigen langfristig wartbaren Plattform vereinen können.",
+      "Schreibe einen kleinen Test, der prüft, ob alle Dienste den neuen Datenspeicher erreichen.",
+      "Wir haben entschieden, die Daten mehrerer Dienste zusammenzuführen. Merk dir das bitte.",
+      "Die Architekturentscheidung zur Trennung unserer Plattform wird nächste Woche angekündigt. Formuliere das neu.",
+      "Entwirf einen Plan zur Verteilung von Pflanzen auf alle Fenster im Haus.",
+      "Plane bitte keine technische Umstellung. Ich möchte nur den bisherigen Plan übertragen.",
+      "Wo haben wir den Bericht über die Planung der neuen Plattform abgelegt?"
+    ],
+    [
+      "Tentukan komponen inti yang perlu diganti agar ratusan sekolah bisa memakai satu platform yang bekerja meski tanpa internet.",
+      "Buat fungsi sederhana untuk memeriksa apakah server di setiap sekolah sudah terhubung.",
+      "Kami memutuskan untuk membangun infrastruktur sendiri dan membagi layanan berdasarkan daerah. Catat keputusan hari ini.",
+      "Pekerjaan saya menentukan desain baru semua layanan dan strategi perpindahan. Perbaiki kalimat tersebut.",
+      "Atur pembagian tugas di rumah antara empat orang yang jadwalnya berbeda.",
+      "Jangan tentukan arah baru untuk produk ini. Saya hanya ingin mengetahui jumlah wilayah yang didukung sekarang.",
+      "Apa alasan kita dulu menempatkan data semua layanan di satu lokasi?"
+    ],
+    [
+      "ตัดสินใจว่าเราควรแยกระบบจองออกจากระบบหลักหรือไม่ แล้ววางแผนย้ายข้อมูลโดยไม่หยุดบริการ",
+      "เขียนฟังก์ชันสั้น ๆ เพื่อตรวจว่าฐานข้อมูลเก็บข้อมูลครบหรือไม่",
+      "เราตัดสินใจแล้วว่าจะใช้ระบบเดียวกันในทุกสาขา ช่วยจำไว้ด้วย",
+      "งานของฉันคือตัดสินใจออกแบบระบบใหม่ทั้งหมด ช่วยแปลประโยคนี้",
+      "วางแผนการเดินทางกับครอบครัวให้หน่อย",
+      "ไม่ต้องออกแบบระบบใหม่ แค่บอกว่าตอนนี้เราใช้วิธีไหนอยู่",
+      "เหตุผลที่เราตัดสินใจย้ายข้อมูลคืออะไร"
+    ],
+    [
+      "החלט איך לחלק את השירותים שלנו בין אזורים שונים ואיך לשמור על הנתונים בזמן מעבר למערכת החדשה.",
+      "כתוב בדיקה קטנה שהשירותים מתחברים אחרי ההעברה.",
+      "החלטנו לבנות מערכת אחת לכל בתי הספר. תזכור את זה.",
+      "התפקיד שלי הוא לתכנן מערכת חדשה ולהחליט איך להחליף את הישנה. תרגם את המשפט הזה.",
+      "תכנן חלוקת חדרים לטיול של הכיתה שלי.",
+      "אל תחליט על שום שינוי טכני. אני צריך רק את המחיר החודשי של כל שרת.",
+      "איפה כתבתי את ההחלטה על הגרסה החדשה?"
+    ],
+    [
+      "Kaikki alueet tarvitsevat yhteisen varauspalvelun. Päätä missä tiedot tulee säilyttää ja suunnittele siirtyminen vanhoista järjestelmistä.",
+      "Kirjoita yksi testi joka tarkistaa yhteyden tietokantaan.",
+      "Päätimme pitää nykyiset palvelut erillisinä. Kirjaa se muistiin.",
+      "Tehtäväni on suunnitella koko järjestelmä uudelleen. Käännä tämä ruotsiksi.",
+      "Tee minulle suunnitelma kotitöiden jakamiseksi.",
+      "Älä ehdota uutta arkkitehtuuria. Tarvitsen vain listan nykyisistä palveluista.",
+      "Miksi päädyimme viimeksi erillisiin järjestelmiin?"
+    ],
+    [
+      "Виріши, як перебудувати платформу з урахуванням роботи без мережі і як розподілити відповідальність між сервісами.",
+      "Напиши функцію для перевірки даних після їх перенесення з однієї бази до іншої.",
+      "Ми вирішили об'єднати всі сервіси і перенести дані на власні сервери. Запам'ятай.",
+      "На мене поклали вибір технологій і перебудову платформи. Переклади це речення.",
+      "Розроби план підготовки до іспиту з історії.",
+      "Не плануй перехід на нове сховище. Мені потрібен тільки список поточних витрат.",
+      "Які варіанти розподілу даних ми розглядали торік?"
+    ],
+    [
+      "Gör en plan för hur vi ska kunna ersätta kärnsystemet bit för bit och välj vilka tjänster som ska dela databas.",
+      "Skriv ett exempel på hur två tjänster kan dela data.",
+      "Vi har valt att slå ihop alla våra system. Lägg det på minnet.",
+      "Mitt uppdrag är att utforma en gemensam plattform. Översätt meningen.",
+      "Planera var vi ska stanna nästa sommar på familjeresan.",
+      "Ändra inte vårt upplägg och välj inget nytt system. Lista de befintliga servrarna.",
+      "Vilket beslut om datalagring tog vi i tisdags?"
+    ],
+    [
+      "Chọn hướng đi dài hạn cho các ứng dụng có nhiều nhóm cùng phát triển và quyết định có nên tách dịch vụ thanh toán riêng không.",
+      "Viết một hàm nhỏ để kiểm tra các máy chủ sau khi chuyển đổi.",
+      "Hôm nay chúng tôi quyết định chuyển toàn bộ dữ liệu về cùng một nơi. Ghi lại điều đó.",
+      "Việc của tôi là thiết kế lại toàn bộ hệ thống và lập kế hoạch đổi công nghệ. Sửa lại câu đó cho gọn.",
+      "Giúp tôi sắp xếp nơi ở cho các thành viên của đội trong một chuyến đi.",
+      "Đừng đề xuất phương án mới. Chỉ cần tóm tắt bản thiết kế hệ thống đã được duyệt.",
+      "Hồi đó vì sao chúng tôi chọn giải pháp lưu trữ này?"
+    ]
+  ]
+}

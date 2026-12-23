@@ -1,0 +1,43 @@
+# Rendered once by install.py. Both model identifiers and ports must match.
+model:
+  provider: custom
+  default: "$model"
+  base_url: "$url"
+  api_mode: chat_completions
+plugins:
+  enabled: [memory_lite]
+  entries:
+    memory_lite:
+      settings:
+        local_chat:
+          model: "$model"
+          port: $port
+security:
+  allow_lazy_installs: false
+memory:
+  memory_enabled: false
+  user_profile_enabled: false
+  nudge_interval: 0
+skills:
+  creation_nudge_interval: 0
+  write_approval: true
+auxiliary:
+  background_review:
+    enabled: false
+  title_generation:
+    enabled: false
+compression:
+  codex_responses_native: false
+  prepare_ahead: false
+platform_toolsets:
+  cli: []
+  telegram: []
+  cron: []
+telegram:
+  group_policy: disabled
+  unauthorized_dm_behavior: ignore
+
+onboarding:
+  profile_build: "off"
+display:
+  prompt_suggestions: false

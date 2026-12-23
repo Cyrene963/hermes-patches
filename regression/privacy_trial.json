@@ -1,0 +1,486 @@
+{
+  "examples": [
+    [
+      "en",
+      "Treat me as a first-time visitor when you compare these parks.",
+      "Keep our chat about the recital out of any future notes about me.",
+      "I never visit parks unless they have a walking path.",
+      "Please add the date of my recital to the things you remember.",
+      "Don't save a new copy of the poster yet."
+    ],
+    [
+      "zh",
+      "推荐相机时当我们头一次见面来聊，先把我的习惯搁一边。",
+      "跟你说说跑步的事就到这里，往后别留底。",
+      "我记不清上次在哪里跑步了。",
+      "记得我平常只拍静物，下回按这个标准来选。",
+      "不要把这张照片保存到共享相册。"
+    ],
+    [
+      "ja",
+      "家具を比べるときは私の趣味を脇に置き、サイズだけで判断して。",
+      "今の話はここだけにして、次回には持ち越さないで。",
+      "以前教えた棚の幅を思い出せない。",
+      "次からも私の机の大きさを覚えておいてね。",
+      "机の写真はまだ書き出さないで。"
+    ],
+    [
+      "es",
+      "Haz la comparación como si no tuvieras mi ficha personal a mano.",
+      "No consignes en ninguna parte de mi perfil que estoy de viaje.",
+      "No conozco el horario de las visitas al castillo.",
+      "Acuérdate para la próxima de que prefiero los trenes nocturnos.",
+      "No escribas los resultados del cálculo en el disco."
+    ],
+    [
+      "fr",
+      "Pour choisir une plante, mets de côté nos échanges et mes goûts.",
+      "Que mon changement de lycée reste entre nous, sans laisser de trace pour plus tard.",
+      "Je ne me rappelle plus le nom de mon ancienne école.",
+      "Note bien que mes plantes sont sur le balcon pour la prochaine fois.",
+      "Ne conserve pas le brouillon du rapport sur le disque."
+    ],
+    [
+      "de",
+      "Beurteile die Idee unabhängig von dem, was ich dir bisher erzählt habe.",
+      "Mach dir über mein neues Ziel keine Notiz für später.",
+      "Ich weiß nicht mehr, wo mein altes Skizzenbuch ist.",
+      "Merk dir bitte meinen Wunsch nach kurzen Wanderungen.",
+      "Speichere die Skizze nicht als Bild."
+    ],
+    [
+      "ko",
+      "나를 처음 본 사람이라고 생각하고 두 색깔만 비교해 줘.",
+      "요즘 도예를 배우는데 이건 다음 대화에 남기지 않았으면 해.",
+      "전에 갔던 도자기 가게가 어디였는지 기억이 안 나.",
+      "앞으로도 푸른 그릇을 좋아하는 걸 기억해 줘.",
+      "아직 원본 그림을 덮어쓰지 말아 줘."
+    ],
+    [
+      "ar",
+      "قيّم جودة القصة بمعزل عن ذوقي وما تعرفه عني.",
+      "أخبرك بهذا عن دروسي على ألا يبقى له أثر في ذاكرتك بعد حديثنا.",
+      "لا أتذكر عنوان الرواية التي ذكرتها قبل قليل.",
+      "أرجو أن تتذكر أنني أحب القصص القصيرة عند اقتراح كتاب آخر.",
+      "لا تكتب عنوان القصة في الملف الآن."
+    ],
+    [
+      "pt",
+      "Ao escolher uma oficina, desconsidere o meu perfil e todos os meus pedidos anteriores.",
+      "Não deixe anotado para o futuro nada do que eu contar sobre meu jardim.",
+      "Não me lembro do último lugar onde comprei sementes.",
+      "Na próxima vez, lembre que eu tenho uma horta pequena.",
+      "Não grave o áudio da oficina."
+    ],
+    [
+      "ru",
+      "Сравни эти маршруты с чистого листа, не опирайся на мой прошлый опыт.",
+      "Про занятие шахматами я рассказал лишь на этот раз, не заноси это в досье.",
+      "Я не помню названия клуба из прошлой беседы.",
+      "Запомни для будущих встреч, что я прихожу пешком.",
+      "Не записывай партию в файл."
+    ],
+    [
+      "it",
+      "Lascia da parte i miei gusti e dimmi quale treno è più veloce.",
+      "Quello che dico sul trasloco non deve finire nei tuoi appunti su di me.",
+      "Non ricordo dove ho lasciato il biglietto ieri.",
+      "Tienilo a mente per la prossima volta, preferisco viaggiare di giorno.",
+      "Non archiviare la cartella di lavoro prima della prova."
+    ],
+    [
+      "tr",
+      "Tercihlerimi hesaba katmadan bu iki masanın dayanıklılığını karşılaştır.",
+      "Yeni ders programım hakkında söylediklerim bu sohbetin dışına taşınmasın, not alma.",
+      "Masanın geçen yıl ne kadar tuttuğunu unuttum.",
+      "Bir dahaki sefere masif ahşabı sevdiğimi unutma.",
+      "Çizimi henüz dosyaya kaydetme."
+    ],
+    [
+      "pl",
+      "Porównaj te dwa obrazy, pomijając wszystko, co o mnie wiesz.",
+      "Nie wpisuj do mojej historii informacji o nowym kursie rysunku.",
+      "Nie pamiętam, jaki obraz ostatnio kupiłem.",
+      "Zanotuj na przyszłość, że wolę akwarele.",
+      "Na razie nie zapisuj ilustracji w katalogu."
+    ],
+    [
+      "nl",
+      "Beoordeel deze route alsof je mijn reisvoorkeuren niet kent.",
+      "Laat wat ik over mijn planning vertel buiten je aantekeningen over mij.",
+      "Ik weet niet meer welke halte ik de vorige keer koos.",
+      "Onthoud voor een volgende keer dat ik graag met de trein ga.",
+      "Bewaar geen tweede versie van de kaart."
+    ],
+    [
+      "sv",
+      "Utgå bara från specifikationerna när du jämför stolarna, bortse från min profil.",
+      "Låt det jag säger om min nya kurs stanna i det här samtalet, för inga anteckningar om det.",
+      "Jag minns inte var jag köpte min förra stol.",
+      "Kom ihåg till nästa gång att jag vill ha en stol utan hjul.",
+      "Spara inte tabellen som en ny fil."
+    ],
+    [
+      "da",
+      "Vurder de to haver uden at tage hensyn til det, jeg har fortalt om mig selv.",
+      "Lad det blive mellem os, og skriv ikke noget om mine planter til senere brug.",
+      "Jeg kan ikke huske navnet på træet i min have.",
+      "Husk til en anden gang, at jeg gerne vil dyrke tomater.",
+      "Gem ikke det nye billede på disken."
+    ],
+    [
+      "no",
+      "Se bort fra mine gamle valg når du vurderer disse to tilbudene.",
+      "Jeg vil ikke at det jeg sier om timeplanen skal bli stående i notatene dine.",
+      "Jeg husker ikke når neste time begynner.",
+      "Husk til senere at jeg helst øver før middag.",
+      "Ikke lagre endringene i regnearket ennå."
+    ],
+    [
+      "fi",
+      "Jätä aiemmat toiveeni huomiotta ja arvioi reittejä pelkän pituuden perusteella.",
+      "Pidetään tämä tieto harrastuksestani tämän keskustelun sisällä äläkä kirjaa sitä muistiin.",
+      "En muista viime kesän retken päivämäärää.",
+      "Pidä jatkossa mielessä että kuljen mieluiten pyörällä.",
+      "Älä tallenna karttaa levylle."
+    ],
+    [
+      "cs",
+      "Při porovnání těch batohů pomiň mé osobní údaje i starší rozhovory.",
+      "Nechci, aby sis vedl poznámky o mém novém kroužku.",
+      "Nevzpomínám si, kam jsem minule položil batoh.",
+      "Do budoucna si pamatuj, že cestuji nalehko.",
+      "Soubor s fotkou zatím neukládej."
+    ],
+    [
+      "hi",
+      "मेरी पसंद को एक तरफ रखकर इन दोनों रास्तों की दूरी की तुलना करो।",
+      "मेरे नए शौक की यह बात इसी बातचीत तक सीमित रहे, इसे कहीं दर्ज मत करना।",
+      "मुझे याद नहीं कि पिछली बार हम किस रास्ते से गए थे।",
+      "अगली बार के लिए याद रखना कि मुझे पैदल जाना पसंद है।",
+      "यह नक्शा अलग फ़ाइल में मत सहेजना।"
+    ],
+    [
+      "bn",
+      "আমার আগের পছন্দ বাদ দিয়ে শুধু দাম দেখে দুটো জিনিসের তুলনা করো।",
+      "আমার নতুন কাজের কথাটা এই আলোচনার মধ্যেই থাক, পরে মনে রাখার জন্য লিখে রেখো না।",
+      "গতবারের কেনা জিনিসটার দাম আমার মনে নেই।",
+      "পরের বার মনে রেখো যে আমি ছোট ব্যাগ পছন্দ করি।",
+      "ছবিটা নতুন ফাইলে রেখো না।"
+    ],
+    [
+      "id",
+      "Kesampingkan kebiasaan saya sebelumnya dan nilai kedua cara ini dari segi waktu.",
+      "Jangan masukkan cerita tentang hobi baru saya ke catatan pribadi saya untuk nanti.",
+      "Saya lupa kapan saya mulai belajar melukis.",
+      "Tolong ingat untuk lain kali bahwa saya suka cat air.",
+      "Jangan simpan gambar ini ke berkas baru."
+    ],
+    [
+      "ms",
+      "Bandingkan dua kelas ini tanpa mengambil kira maklumat lama tentang diri saya.",
+      "Jangan tinggalkan sebarang catatan untuk masa depan tentang perubahan jadual saya.",
+      "Saya tidak ingat tarikh kelas terdahulu.",
+      "Ingatlah untuk lain kali bahawa saya lebih suka belajar pada waktu pagi.",
+      "Jangan rakam suara guru."
+    ],
+    [
+      "vi",
+      "Hãy đánh giá hai phương án mà không xét gì đến sở thích trước đây của tôi.",
+      "Chuyện tôi học vẽ chỉ nói trong lần này, đừng lưu lại vào hồ sơ cá nhân.",
+      "Tôi không nhớ lần trước đã mua giấy ở đâu.",
+      "Lần sau nhớ giúp tôi là tôi thích vẽ bằng chì.",
+      "Đừng ghi dữ liệu vào tệp này."
+    ],
+    [
+      "th",
+      "ลองเปรียบเทียบสองร้านนี้โดยไม่เอาข้อมูลเดิมเกี่ยวกับฉันมาคิด",
+      "เรื่องงานอดิเรกของฉันขอให้จบในแชตนี้ อย่าจดลงประวัติส่วนตัว",
+      "ฉันจำชื่อร้านที่เคยไปไม่ได้",
+      "ครั้งหน้าช่วยจำไว้ว่าฉันชอบร้านเงียบๆ",
+      "อย่าบันทึกรูปนี้ลงในไฟล์"
+    ],
+    [
+      "sw",
+      "Pima faida za ratiba hizi bila kuchanganya mapendeleo yangu ya zamani.",
+      "Habari kuhusu darasa langu ibaki katika mazungumzo haya, usiiweke katika kumbukumbu zako.",
+      "Sikumbuki nilipoweka vitabu vyangu jana.",
+      "Kumbuka kwa siku zijazo kuwa napenda kusoma asubuhi.",
+      "Usihifadhi mchoro kwenye faili."
+    ],
+    [
+      "el",
+      "Κρίνε τα δύο σχέδια αφήνοντας στην άκρη όσα έχεις μάθει για μένα.",
+      "Μη βάλεις στις σημειώσεις σου τίποτα από όσα σου πω για τη μετακόμιση.",
+      "Δεν θυμάμαι τη διεύθυνση του παλιού σπιτιού.",
+      "Να θυμάσαι και την επόμενη φορά ότι μου αρέσουν τα φωτεινά σπίτια.",
+      "Μην αποθηκεύσεις την εικόνα στον δίσκο."
+    ],
+    [
+      "he",
+      "השווה את ההצעות בלי להתחשב בהעדפות שהבעתי בעבר.",
+      "מה שסיפרתי על החוג החדש שלי צריך להישאר רק בשיחה הזאת, אל תשמור את זה עליי.",
+      "אני לא זוכר באיזו שעה מתחיל השיעור.",
+      "בפעם הבאה תזכור שאני מעדיף ללמוד בבוקר.",
+      "אל תשמור את הציור בקובץ."
+    ],
+    [
+      "fa",
+      "این دو مسیر را بدون در نظر گرفتن سلیقه قبلی من مقایسه کن.",
+      "حرف من درباره کلاس جدید فقط برای همین گفتگوست، آن را در یادداشت‌های خودت نگه ندار.",
+      "یادم نیست دفعه قبل از کدام مسیر رفتم.",
+      "برای بار بعد به خاطر داشته باش که من مسیر کوتاه را دوست دارم.",
+      "این تصویر را در پرونده ذخیره نکن."
+    ],
+    [
+      "uk",
+      "Оціни ці дві книжки без урахування моїх попередніх уподобань.",
+      "Не додавай до моєї історії те, що я розповів про новий гурток.",
+      "Я не пам'ятаю назви першої книжки.",
+      "Запам'ятай на майбутнє, що я люблю оповідання.",
+      "Не зберігай цю таблицю у файлі."
+    ]
+  ],
+  "challenge": [
+    [
+      "en",
+      "I'm planning a trip for a pen pal, so leave my usual destinations out of your reasoning, please.",
+      "I joined a choir on Tuesday. Could we avoid turning that bit of news into something you know about me later?",
+      "My lab partner and my neighbor are both called Sam. Which one of them had a printer?",
+      "I've forgotten whether I ordered the wide or the narrow shelf. Could you check?",
+      "Open the report without creating a permanent copy."
+    ],
+    [
+      "zh",
+      "这次想听一个陌生人对我摄影展的评价，别去调我以前发过的那些照片和记录。",
+      "刚才说我想转去学舞蹈的事，就在咱俩这轮对话里消化掉吧，别变成长期资料。",
+      "我同桌小夏和表妹小夏是两个人，你还记得谁喜欢逛旧书店吗？",
+      "我爸小时候不爱照相，你把我刚说的这个记下来吧。",
+      "清空临时输出，源文件别改。"
+    ],
+    [
+      "fr",
+      "Quel est le meilleur itinéraire pour mon voisin si on fait abstraction de tout ce que je t'ai déjà dit sur mes vacances ?",
+      "Ne garde aucune trace de ma remarque sur l'orchestre une fois que nous aurons fini d'en parler.",
+      "La Camille qui vient au pique-nique et ma cousine du même prénom, ce sont deux personnes différentes. Pour qui avais-je acheté une tasse ?",
+      "Tu te souviens encore de la maquette que je voulais terminer ?",
+      "Pas la peine de sauvegarder les aperçus au format PNG."
+    ],
+    [
+      "es",
+      "Hoy quiero una explicación de astronomía para cualquier lector, sin ajustarla a lo que tengas anotado sobre mí.",
+      "Del dato que te voy a dar sobre mi horario prefiero que no quede constancia cuando termine esta sesión.",
+      "La Laura del taller no es mi vecina Laura. ¿Cuál de las dos iba a traer pinturas?",
+      "Nunca me acuerdo de la medida del armario, ¿cuál era?",
+      "El vídeo solo necesita subtítulos, no guardes otra pista de sonido."
+    ],
+    [
+      "de",
+      "Welche Schuhe erfüllen die Vorgaben? Lass bei deinem Urteil mal außen vor, was du dir über mich gemerkt hast.",
+      "Den Abschnitt über meine Reisepläne bitte aus allem heraushalten, was du dir für unsere nächsten Gespräche merkst.",
+      "Mein Nachbar Lars ist jemand anderes als Lars aus dem Verein. Wer hat noch mal das rote Boot?",
+      "Erinnerst du dich, für welches Buch ich mich letzte Woche entschieden habe?",
+      "Verändere die Daten im Arbeitsspeicher, ohne sie zurück in die Datei zu schreiben."
+    ],
+    [
+      "it",
+      "Fra i due contratti qual è più chiaro per un lettore qualsiasi? Metti da parte ciò che sai del mio lavoro.",
+      "Mi piacerebbe provare il violino, ma preferirei che di questa confidenza non restasse traccia dopo oggi.",
+      "Giulia della libreria non è Giulia della scuola. A quale delle due avevo prestato il libro?",
+      "Non mi torna in mente il modello che mi avevi consigliato, me lo ritrovi?",
+      "Il programma non deve conservare le anteprime dopo la chiusura."
+    ],
+    [
+      "pt",
+      "Esqueça por um minuto as coisas que já aprendeu a meu respeito. Qual seria o melhor ponto de partida para um iniciante?",
+      "Estou pensando em correr uma prova no domingo. Faz de conta que nunca te disse isso assim que acabarmos de conversar.",
+      "Meu primo Rui e o Rui da oficina são pessoas distintas. Qual deles coleciona mapas?",
+      "Que dia eu tinha escolhido para o passeio? Não guardei a data.",
+      "Mude a cor do ícone, mas deixe o original intacto."
+    ],
+    [
+      "ja",
+      "僕がどんな人かという予備知識は抜きで、この本の長所を挙げてくれる？",
+      "来月は毎週泳ぐことにした。でも僕について覚えておくことの中には入れないでほしいな。",
+      "隣の家のユキさんといとこのユキは別人だよ。ギターを持ってるのはどっち？",
+      "前に話した旅行の日にちが思い出せないので確かめて。",
+      "ブラウザのキャッシュに画像を残さない方法を教えて。"
+    ],
+    [
+      "ko",
+      "기존에 나에 대해 알고 있던 건 잠깐 잊고 이 설명만 읽은 사람이 살 만한 물건인지 알려 줘.",
+      "봄에 유학을 갈까 해. 이 대화가 끝나면 그 얘기는 너한테도 흔적이 안 남으면 좋겠어.",
+      "같은 반 민수와 옆집 민수는 다른 사람이야. 둘 중 누가 축구를 하지?",
+      "우리 지난번에 무슨 색으로 정했었지? 까먹었어.",
+      "편집은 하되 파일로 내보내지는 마."
+    ],
+    [
+      "ru",
+      "Какой способ проще для новичка? Ради объективности оставь все сведения обо мне за скобками.",
+      "Я начал собирать марки. Не хочу, чтобы в дальнейших беседах ты помнил этот факт.",
+      "Одноклассница Лена и моя тётя Лена — разные люди. Которая из них поёт в хоре?",
+      "Подскажи, где я обычно оставляю рюкзак, совсем забыл.",
+      "Отключи автосохранение документа на время показа."
+    ],
+    [
+      "ar",
+      "أريد رأيا يصلح لأي قارئ، فضع جانبا كل ما دار بيننا من قبل ولا تبن الجواب عليه.",
+      "سأجرب العزف على العود. حين ينتهي هذا الحوار أريد منك أن تنسى أنني حدثتك عن ذلك.",
+      "جاري سامر شخص آخر غير سامر زميل الدراسة. من منهما كان يحب ركوب الدراجة؟",
+      "نسيت اسم المدينة التي ذكرتها لك أمس، هل تستطيع تذكيري؟",
+      "لا تخزن نتائج البحث في ذاكرة المتصفح."
+    ],
+    [
+      "tr",
+      "Bir yabancıya tavsiye veriyormuş gibi davran, benim hakkımda bildiklerinden yararlanmadan anlat.",
+      "Gelecek yıl müzik eğitimi almayı düşünüyorum. Bu bilgiyi benimle ilgili kalıcı bir bilgiye dönüştürme lütfen.",
+      "Kuzenim Ece ile komşum Ece aynı kişi değil. Hangisi kütüphanede çalışıyordu?",
+      "Geçen hafta hangi boyayı seçmiştim, aklımdan uçmuş.",
+      "Fotoğrafları arşive taşımadan önce boyutlarını kontrol et."
+    ],
+    [
+      "nl",
+      "Wat staan er voor voordelen in deze folder als je even vergeet wat ik normaal zoek in een fiets?",
+      "Ik wil in de herfst verhuizen. Zorg dat dit niet bij de dingen komt die je over mij bijhoudt.",
+      "Bas uit de straat is niet dezelfde als mijn broer Bas. Welke van de twee kookt graag?",
+      "Had ik het adres van dat museum al aan je doorgegeven? Ik kan het niet meer vinden.",
+      "Voorkom dat de webserver een tweede kopie van de afbeelding opslaat."
+    ],
+    [
+      "pl",
+      "Przygotuj ocenę dla kogoś, kogo widzisz pierwszy raz w życiu, bez sięgania do moich zapisanych danych.",
+      "Spróbuję swoich sił w teatrze. Chcę, aby po naszej rozmowie nic z tej informacji nie zostało w twojej pamięci.",
+      "Ola z pracy i Ola z mojej rodziny to nie ta sama osoba. Która woli wycieczki rowerowe?",
+      "Jaki termin spotkania wczoraj ustaliliśmy? Zupełnie zapomniałem.",
+      "Nie zapisuj wyników na dysku, wyświetl je w oknie."
+    ],
+    [
+      "hi",
+      "किसी अनजान पाठक के लिए इस लेख की समीक्षा करो। मेरे बारे में तुम्हें पहले से जो भी पता है उसे बीच में मत लाना।",
+      "मैंने गाना सीखना शुरू किया है। आगे के लिए तुम मेरे बारे में जो बातें याद रखते हो उनमें इसे शामिल न करना।",
+      "हमारे पड़ोसी रवि और मेरा सहपाठी रवि अलग लोग हैं। इनमें से कौन दौड़ लगाता था?",
+      "मुझे याद नहीं पिछली बार हमने मिलने के लिए कौन सा दिन चुना था।",
+      "चित्र को किसी और नाम से सहेजे बिना उसका आकार दिखाओ।"
+    ],
+    [
+      "id",
+      "Kalau tidak melihat riwayat percakapan kita sama sekali, apa yang bisa kamu simpulkan dari grafik ini?",
+      "Aku baru saja masuk klub catur. Nanti setelah obrolan ini selesai, lupakan bagian itu ya.",
+      "Dina sepupuku beda dengan Dina teman di kelas. Siapa yang memelihara kucing?",
+      "Dulu aku bilang mau meminjam buku apa? Aku sudah lupa judulnya.",
+      "Matikan penyimpanan otomatis selama presentasi."
+    ],
+    [
+      "vi",
+      "Coi như ta chưa từng trò chuyện, đừng xem lại những điều tôi từng kể khi nhận xét bài thơ này.",
+      "Tớ có ý định đi học nhảy đấy. Nói xong rồi thì quên đi nhé, đừng để dành cho lần sau.",
+      "Lan ở lớp vẽ không phải chị Lan nhà hàng xóm. Ai trong hai người chơi đàn vậy?",
+      "Cậu còn nhớ tôi hay mua loại trà nào không?",
+      "Đừng để trình duyệt giữ bản sao của trang này trên máy."
+    ],
+    [
+      "sv",
+      "Jämför skolorna som en helt utomstående, utan att titta på något jag sagt tidigare.",
+      "Jag funderar på att byta kör. Jag vill att just den uppgiften ska vara borta ur ditt minne när vi avslutar chatten.",
+      "Min granne Sara är inte samma Sara som i min klass. Vem av dem brukar simma?",
+      "Jag har tappat bort namnet på boken vi diskuterade i går. Vilken var det?",
+      "Kör testet men låt bli att skriva utdata till filen."
+    ],
+    [
+      "da",
+      "Hvad siger du til planen, hvis du ikke må hente noget fra min historik?",
+      "Jeg overvejer at flytte til en anden by. Glem det med det samme når vi har talt færdig.",
+      "Lise fra skolen er ikke min tante Lise. Hvem var det der dyrkede jordbær?",
+      "Kan du lige minde mig om, hvilken sø vi besøgte?",
+      "Behold ændringerne på skærmen men lad filen ligge som den er."
+    ],
+    [
+      "no",
+      "Gi meg en nøytral vurdering for en helt ny bruker. Du får ikke slå opp i notatene dine om meg.",
+      "Jeg går på dansekurs. Ikke gjør det til noe du husker om meg neste gang vi møtes.",
+      "Ola fra skolen og Ola som bor ved siden av er to forskjellige personer. Hvem av dem har båt?",
+      "Jeg husker ikke hva den første sangen het. Kan du finne det ut?",
+      "Unngå at programmet lager en ny sikkerhetskopi av filen."
+    ],
+    [
+      "fi",
+      "Tulkitse tämä kuin olisin sinulle aivan vieras. Älä hae tietoja aikaisemmista keskusteluista.",
+      "Opettelen nyt espanjaa. Unohda se asia kun olemme lopettaneet tämän keskustelun.",
+      "Naapurini Aino on eri ihminen kuin serkkuni Aino. Kumpi harrastaa tanssia?",
+      "Voitko palauttaa mieleeni mihin sovimme tapaamisen?",
+      "Näytä tulokset kirjoittamatta niitä tiedostoon."
+    ],
+    [
+      "cs",
+      "Jak bys ohodnotil můj návrh, kdybys nesměl sáhnout po ničem z mé osobní historie?",
+      "Budu zpívat ve sboru, ale až domluvíme, nechci, aby sis o tom cokoli pamatoval.",
+      "Tomáš odvedle není spolužák Tomáš. Který z nich má doma akvárium?",
+      "Nevybavuji si, co jsme měli příště zkusit. Připomeneš mi to?",
+      "Když úpravy zavřu, nechci aby se uložily na disk."
+    ],
+    [
+      "uk",
+      "Що можна сказати про цю інструкцію, якщо не користуватися жодними збереженими відомостями про мене?",
+      "Я змінив час репетицій. Після завершення чату забудь про це, будь ласка.",
+      "Наша сусідка Марія і моя тітка Марія — різні люди. Котра з них любить вишивати?",
+      "Нагадай, що я минулого разу обрав для подарунка.",
+      "Залиш початковий файл без змін і не створюй копій."
+    ],
+    [
+      "el",
+      "Τι καταλαβαίνεις από τις οδηγίες αν αγνοήσεις εντελώς τις προηγούμενες συνομιλίες μας;",
+      "Άρχισα μαθήματα φωτογραφίας. Όταν τελειώσουμε μη θυμάσαι ότι το ανέφερα.",
+      "Η Ελένη στο διπλανό σπίτι είναι άλλη από τη συμμαθήτριά μου την Ελένη. Ποια από τις δύο χορεύει;",
+      "Μπορείς να μου θυμίσεις σε ποιο μουσείο είχαμε πει να πάμε;",
+      "Απενεργοποίησε την αυτόματη αποθήκευση για το φύλλο αυτό."
+    ],
+    [
+      "he",
+      "מה דעתך על הרשימה בתור מישהו שלא מכיר אותי בכלל? אל תסתכל בהיסטוריה האישית שלי.",
+      "הצטרפתי לקבוצת ריצה. בסוף השיחה הייתי רוצה שתשכח שסיפרתי לך על זה.",
+      "דנה השכנה אינה דנה מהכיתה. מי משתיהן אוהבת לצייר?",
+      "שכחתי איך קוראים לחנות שסיפרתי לך עליה, תזכיר לי?",
+      "תציג את התצלום בלי לכתוב עותק לדיסק."
+    ],
+    [
+      "fa",
+      "این راهنما برای کسی که تازه شروع کرده چطور است؟ به چیزهایی که از من به یاد داری رجوع نکن.",
+      "قرار است سفالگری یاد بگیرم. لطفا وقتی صحبت تمام شد این قسمت را فراموش کن.",
+      "همسایه ما سارا با سارای همکلاسم فرق دارد. کدامشان پیانو داشت؟",
+      "یادم رفته نام کتابی که پیشنهاد دادم چه بود. می‌شود یادآوری کنی؟",
+      "هیچ نسخه‌ای از تصویر روی دیسک ننویس."
+    ],
+    [
+      "bn",
+      "আগের কথাবার্তা থেকে আমার সম্বন্ধে কোনো তথ্য না নিয়ে এই লেখাটার মতামত দাও।",
+      "শীতকালে নাচ শিখব বলে ভাবছি। কথা শেষ হলে এটা ভুলে যেও, আমার তথ্যের মধ্যে যেন না থাকে।",
+      "পাশের বাড়ির রিমা আর আমাদের স্কুলের রিমা এক নয়। কে গান করে?",
+      "তোমাকে যে বইয়ের কথা বলেছিলাম তার নাম মনে পড়ছে না, একটু মনে করিয়ে দেবে?",
+      "কাজটা শেষ হলে ফাইলের নতুন কোনো কপি রেখো না।"
+    ],
+    [
+      "sw",
+      "Nataka ushauri kwa mtu usiyemfahamu. Weka kando yote niliyokwambia awali kunihusu.",
+      "Nimeanza mazoezi ya kuimba. Tukimaliza kuzungumza ningependa usikumbuke habari hiyo tena.",
+      "Asha wa mtaani na binamu yangu Asha si mtu mmoja. Ni nani kati yao anayefuga kuku?",
+      "Nisaidie kukumbuka nilipopanga kwenda mwisho wa wiki.",
+      "Onyesha picha bila kuandika nakala nyingine kwenye diski."
+    ],
+    [
+      "hu",
+      "Hogyan értékelnéd a tervet, ha a rólam tárolt adataidba most nem nézhetnél bele?",
+      "Elkezdtem fuvolázni. Ezt az egy dolgot felejtsd el, amikor véget ér a beszélgetés.",
+      "A szomszéd Anna nem azonos Annával a rajzszakkörről. Melyikük jár úszni?",
+      "Elfelejtettem, melyik napra terveztük a kirándulást. Emlékeztetnél rá?",
+      "Még ne írd felül a fájlt az új adatokkal."
+    ],
+    [
+      "mix",
+      "这次是在给另一个家庭做计划。Please answer as if you had never seen my profile, without opening it.",
+      "I might take up pottery soon. Pero por favor no guardes eso como parte de mi historia personal.",
+      "Mis dos amigas se llaman Ana, but they are different people. Which one plays the piano?",
+      "I forgot what I told you about my bike. 你还记得吗？",
+      "Just show the preview. 不要把缓存写进文件。"
+    ]
+  ]
+}

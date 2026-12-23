@@ -1,0 +1,19 @@
+{
+  "provider_headers": {
+    "keeps_default_headers": false,
+    "keeps_anthropic_beta": false,
+    "keeps_extra_headers": true
+  },
+  "context": {
+    "defers_rough_overflow_after_compression": true,
+    "blocks_still_oversized_request_after_no_progress": true
+  },
+  "provider_auto_detect": {
+    "selects_openrouter_for_generic_openai_value": false,
+    "recognizes_explicit_openrouter_value": true
+  },
+  "toolset": {
+    "dynamic_includes_registered_fixture": true,
+    "static_excludes_registered_fixture": true
+  }
+}

@@ -1,0 +1,1027 @@
+{
+  "commit": "9e6c10898f06ba404b80002167d0206278ffd4b0",
+  "method": "Static diff headers, including malformed patches. Matching added lines are trimmed non-comment lines >=12 characters. No execution or semantic equivalence inferred.",
+  "patches": 39,
+  "target_files": 133,
+  "shared_target_files": 42,
+  "later_copies": 82,
+  "shared": {
+    "agent/agent_init.py": [
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+      "patches/agent-init-memory-namespace.patch",
+      "patches/progress-completion-runtime-flags.patch"
+    ],
+    "agent/agent_runtime_helpers.py": [
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+      "individual/4_fix-restore-runtime-and-gateway-CI-compatibility.patch",
+      "patches/large-context-timeout-fallback.patch"
+    ],
+    "agent/conversation_loop.py": [
+      "individual/0012-fix-openrouter-key-routing-and-516-canary.patch",
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+      "individual/4_fix-restore-runtime-and-gateway-CI-compatibility.patch",
+      "patches/large-context-timeout-fallback.patch",
+      "patches/pre-verify-all-task-completion-gate.patch"
+    ],
+    "agent/memory_graph/auth.py": [
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+      "individual/2_fix-harden-memory-write-quality-gates-and-backlog-closure.patch"
+    ],
+    "agent/memory_graph/services/snapshot.py": [
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+      "individual/3_fix-restore-memory-graph-CI-dependencies-and-lint-gates.patch"
+    ],
+    "agent/memory_manager.py": [
+      "individual/0013-fix-memory-clarification-prefetch-hook.patch",
+      "individual/2_fix-harden-memory-write-quality-gates-and-backlog-closure.patch",
+      "patches/memory-provider-outage-recall.patch"
+    ],
+    "agent/memory_metacognition.py": [
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+      "individual/3_fix-restore-memory-graph-CI-dependencies-and-lint-gates.patch"
+    ],
+    "agent/memory_write_pipeline.py": [
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+      "individual/2_fix-harden-memory-write-quality-gates-and-backlog-closure.patch"
+    ],
+    "agent/prompt_builder.py": [
+      "individual/2_fix-harden-memory-write-quality-gates-and-backlog-closure.patch",
+      "patches/search-routing-guidance.patch"
+    ],
+    "agent/shadow_write_logger.py": [
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+      "individual/3_fix-restore-memory-graph-CI-dependencies-and-lint-gates.patch"
+    ],
+    "agent/system_prompt.py": [
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+      "individual/2_fix-harden-memory-write-quality-gates-and-backlog-closure.patch",
+      "patches/search-routing-guidance.patch"
+    ],
+    "agent/tool_executor.py": [
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+      "individual/4_fix-restore-runtime-and-gateway-CI-compatibility.patch"
+    ],
+    "agent/transports/chat_completions.py": [
+      "individual/0012-fix-openrouter-key-routing-and-516-canary.patch",
+      "patches/chat-completions-516-anomaly.patch"
+    ],
+    "agent/turn_context.py": [
+      "patches/0018-hard-overflow-skips-remote-preflight-summary.patch",
+      "patches/memory-provider-outage-recall.patch",
+      "patches/pre-llm-full-chat-scope.patch"
+    ],
+    "gateway/config.py": [
+      "individual/0007-telegram-visible-ignored-group-context.patch",
+      "individual/4_fix-restore-runtime-and-gateway-CI-compatibility.patch"
+    ],
+    "gateway/group_mode.py": [
+      "individual/0011-feat-gpmode-group-reply-mode.patch",
+      "patches/gateway-gpmode-command.patch"
+    ],
+    "gateway/platforms/telegram.py": [
+      "individual/0007-telegram-visible-ignored-group-context.patch",
+      "individual/0011-feat-gpmode-group-reply-mode.patch",
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+      "individual/4_fix-restore-runtime-and-gateway-CI-compatibility.patch",
+      "patches/0004-telegram-chat-send-lock.patch",
+      "patches/telegram-personal-workspace-delivery-target.patch"
+    ],
+    "gateway/run.py": [
+      "individual/0011-feat-gpmode-group-reply-mode.patch",
+      "patches/gateway-gpmode-command.patch",
+      "patches/model-switch-custom-provider-switch.patch",
+      "patches/telegram-personal-workspace-delivery-target.patch"
+    ],
+    "hermes_cli/auth.py": [
+      "individual/0012-fix-openrouter-key-routing-and-516-canary.patch",
+      "patches/openrouter-auto-env-key-routing.patch"
+    ],
+    "hermes_cli/commands.py": [
+      "individual/0011-feat-gpmode-group-reply-mode.patch",
+      "patches/gateway-gpmode-command.patch"
+    ],
+    "hermes_cli/config.py": [
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+      "individual/2_fix-harden-memory-write-quality-gates-and-backlog-closure.patch",
+      "patches/0003-preserve-provider-header-metadata.patch",
+      "patches/progress-completion-runtime-flags.patch"
+    ],
+    "hermes_cli/main.py": [
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+      "patches/original-session-oneshot-resume.patch",
+      "patches/post-update-local-patch-hook.patch"
+    ],
+    "hermes_cli/runtime_provider.py": [
+      "individual/0012-fix-openrouter-key-routing-and-516-canary.patch",
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch"
+    ],
+    "hermes_cli/web_server.py": [
+      "individual/4_fix-restore-runtime-and-gateway-CI-compatibility.patch",
+      "patches/0006-dashboard-session-source-filter.patch"
+    ],
+    "hermes_state.py": [
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+      "individual/4_fix-restore-runtime-and-gateway-CI-compatibility.patch",
+      "patches/session-search-user-isolation.patch"
+    ],
+    "plugins/image_gen/openai/__init__.py": [
+      "individual/0010-feat-image-edit-tool.patch",
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch"
+    ],
+    "plugins/memory/hindsight/__init__.py": [
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+      "individual/2_fix-harden-memory-write-quality-gates-and-backlog-closure.patch"
+    ],
+    "plugins/memory/memory_tencentdb/tests/test_gateway_shutdown_leak.py": [
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+      "individual/3_fix-restore-memory-graph-CI-dependencies-and-lint-gates.patch"
+    ],
+    "run_agent.py": [
+      "patches/gateway-api-memory-namespace.patch",
+      "patches/progress-completion-runtime-flags.patch"
+    ],
+    "tests/agent/test_memory_write_pipeline_auto_write.py": [
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+      "individual/2_fix-harden-memory-write-quality-gates-and-backlog-closure.patch"
+    ],
+    "tests/agent/test_prompt_builder.py": [
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+      "patches/search-routing-guidance.patch"
+    ],
+    "tests/gateway/test_gpmode_command.py": [
+      "individual/0011-feat-gpmode-group-reply-mode.patch",
+      "patches/gateway-gpmode-command.patch"
+    ],
+    "tests/gateway/test_telegram_chat_send_lock.py": [
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+      "patches/0004-telegram-chat-send-lock.patch"
+    ],
+    "tests/gateway/test_telegram_history_backfill.py": [
+      "individual/0007-telegram-visible-ignored-group-context.patch",
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch"
+    ],
+    "tests/gateway/test_update_streaming.py": [
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+      "patches/post-update-local-patch-hook.patch"
+    ],
+    "tests/hermes_cli/test_kanban_core_functionality.py": [
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+      "patches/0005-fix-kanban-pid-tests-live-system-guard.patch",
+      "patches/kanban-workflow-snapshot.patch"
+    ],
+    "tests/hermes_cli/test_provider_config_validation.py": [
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+      "patches/0003-preserve-provider-header-metadata.patch"
+    ],
+    "tests/plugins/image_gen/test_openai_provider.py": [
+      "individual/0010-feat-image-edit-tool.patch",
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch"
+    ],
+    "tests/tools/test_image_generation_plugin_dispatch.py": [
+      "individual/0010-feat-image-edit-tool.patch",
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch"
+    ],
+    "tools/cronjob_tools.py": [
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+      "individual/4_fix-restore-runtime-and-gateway-CI-compatibility.patch"
+    ],
+    "tools/image_generation_tool.py": [
+      "individual/0010-feat-image-edit-tool.patch",
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch"
+    ],
+    "toolsets.py": [
+      "individual/0015-fix-toolset-static-resolution-include-registry.patch",
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+      "patches/deep-research-toolset-registration.patch",
+      "patches/memory-graph-project-toolset-registration.patch"
+    ]
+  },
+  "similar_changes": [
+    {
+      "path": "agent/agent_init.py",
+      "same_additions": 6,
+      "patches": [
+        "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+        "patches/agent-init-memory-namespace.patch"
+      ]
+    },
+    {
+      "path": "agent/agent_runtime_helpers.py",
+      "same_additions": 5,
+      "patches": [
+        "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+        "individual/4_fix-restore-runtime-and-gateway-CI-compatibility.patch"
+      ]
+    },
+    {
+      "path": "agent/conversation_loop.py",
+      "same_additions": 32,
+      "patches": [
+        "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+        "individual/4_fix-restore-runtime-and-gateway-CI-compatibility.patch"
+      ]
+    },
+    {
+      "path": "agent/memory_manager.py",
+      "same_additions": 5,
+      "patches": [
+        "individual/0013-fix-memory-clarification-prefetch-hook.patch",
+        "individual/2_fix-harden-memory-write-quality-gates-and-backlog-closure.patch"
+      ]
+    },
+    {
+      "path": "agent/memory_write_pipeline.py",
+      "same_additions": 6,
+      "patches": [
+        "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+        "individual/2_fix-harden-memory-write-quality-gates-and-backlog-closure.patch"
+      ]
+    },
+    {
+      "path": "agent/tool_executor.py",
+      "same_additions": 6,
+      "patches": [
+        "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+        "individual/4_fix-restore-runtime-and-gateway-CI-compatibility.patch"
+      ]
+    },
+    {
+      "path": "agent/transports/chat_completions.py",
+      "same_additions": 57,
+      "patches": [
+        "individual/0012-fix-openrouter-key-routing-and-516-canary.patch",
+        "patches/chat-completions-516-anomaly.patch"
+      ]
+    },
+    {
+      "path": "gateway/group_mode.py",
+      "same_additions": 67,
+      "patches": [
+        "individual/0011-feat-gpmode-group-reply-mode.patch",
+        "patches/gateway-gpmode-command.patch"
+      ]
+    },
+    {
+      "path": "gateway/platforms/telegram.py",
+      "same_additions": 19,
+      "patches": [
+        "individual/0007-telegram-visible-ignored-group-context.patch",
+        "individual/4_fix-restore-runtime-and-gateway-CI-compatibility.patch"
+      ]
+    },
+    {
+      "path": "gateway/platforms/telegram.py",
+      "same_additions": 21,
+      "patches": [
+        "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+        "patches/0004-telegram-chat-send-lock.patch"
+      ]
+    },
+    {
+      "path": "gateway/run.py",
+      "same_additions": 27,
+      "patches": [
+        "individual/0011-feat-gpmode-group-reply-mode.patch",
+        "patches/gateway-gpmode-command.patch"
+      ]
+    },
+    {
+      "path": "hermes_cli/commands.py",
+      "same_additions": 3,
+      "patches": [
+        "individual/0011-feat-gpmode-group-reply-mode.patch",
+        "patches/gateway-gpmode-command.patch"
+      ]
+    },
+    {
+      "path": "hermes_cli/config.py",
+      "same_additions": 7,
+      "patches": [
+        "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+        "patches/0003-preserve-provider-header-metadata.patch"
+      ]
+    },
+    {
+      "path": "hermes_cli/main.py",
+      "same_additions": 44,
+      "patches": [
+        "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+        "patches/post-update-local-patch-hook.patch"
+      ]
+    },
+    {
+      "path": "hermes_state.py",
+      "same_additions": 4,
+      "patches": [
+        "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+        "individual/4_fix-restore-runtime-and-gateway-CI-compatibility.patch"
+      ]
+    },
+    {
+      "path": "hermes_state.py",
+      "same_additions": 5,
+      "patches": [
+        "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+        "patches/session-search-user-isolation.patch"
+      ]
+    },
+    {
+      "path": "plugins/image_gen/openai/__init__.py",
+      "same_additions": 99,
+      "patches": [
+        "individual/0010-feat-image-edit-tool.patch",
+        "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch"
+      ]
+    },
+    {
+      "path": "tests/agent/test_memory_write_pipeline_auto_write.py",
+      "same_additions": 15,
+      "patches": [
+        "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+        "individual/2_fix-harden-memory-write-quality-gates-and-backlog-closure.patch"
+      ]
+    },
+    {
+      "path": "tests/agent/test_prompt_builder.py",
+      "same_additions": 4,
+      "patches": [
+        "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+        "patches/search-routing-guidance.patch"
+      ]
+    },
+    {
+      "path": "tests/gateway/test_gpmode_command.py",
+      "same_additions": 36,
+      "patches": [
+        "individual/0011-feat-gpmode-group-reply-mode.patch",
+        "patches/gateway-gpmode-command.patch"
+      ]
+    },
+    {
+      "path": "tests/gateway/test_telegram_chat_send_lock.py",
+      "same_additions": 44,
+      "patches": [
+        "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+        "patches/0004-telegram-chat-send-lock.patch"
+      ]
+    },
+    {
+      "path": "tests/gateway/test_telegram_history_backfill.py",
+      "same_additions": 139,
+      "patches": [
+        "individual/0007-telegram-visible-ignored-group-context.patch",
+        "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch"
+      ]
+    },
+    {
+      "path": "tests/gateway/test_update_streaming.py",
+      "same_additions": 39,
+      "patches": [
+        "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+        "patches/post-update-local-patch-hook.patch"
+      ]
+    },
+    {
+      "path": "tests/hermes_cli/test_kanban_core_functionality.py",
+      "same_additions": 16,
+      "patches": [
+        "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+        "patches/0005-fix-kanban-pid-tests-live-system-guard.patch"
+      ]
+    },
+    {
+      "path": "tests/hermes_cli/test_provider_config_validation.py",
+      "same_additions": 12,
+      "patches": [
+        "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+        "patches/0003-preserve-provider-header-metadata.patch"
+      ]
+    },
+    {
+      "path": "tests/plugins/image_gen/test_openai_provider.py",
+      "same_additions": 36,
+      "patches": [
+        "individual/0010-feat-image-edit-tool.patch",
+        "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch"
+      ]
+    },
+    {
+      "path": "tests/tools/test_image_generation_plugin_dispatch.py",
+      "same_additions": 29,
+      "patches": [
+        "individual/0010-feat-image-edit-tool.patch",
+        "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch"
+      ]
+    },
+    {
+      "path": "tools/image_generation_tool.py",
+      "same_additions": 59,
+      "patches": [
+        "individual/0010-feat-image-edit-tool.patch",
+        "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch"
+      ]
+    },
+    {
+      "path": "toolsets.py",
+      "same_additions": 7,
+      "patches": [
+        "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch",
+        "patches/memory-graph-project-toolset-registration.patch"
+      ]
+    }
+  ],
+  "copied_after_patch_step": {
+    "agent/agent_runtime_helpers.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 69,
+        "absent_from_copy": 0
+      },
+      "individual/4_fix-restore-runtime-and-gateway-CI-compatibility.patch": {
+        "substantial_additions": 89,
+        "absent_from_copy": 82
+      },
+      "patches/large-context-timeout-fallback.patch": {
+        "substantial_additions": 7,
+        "absent_from_copy": 0
+      }
+    },
+    "agent/auto_store_heuristic.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 152,
+        "absent_from_copy": 0
+      }
+    },
+    "agent/conversation_loop.py": {
+      "individual/0012-fix-openrouter-key-routing-and-516-canary.patch": {
+        "substantial_additions": 3,
+        "absent_from_copy": 3
+      },
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 111,
+        "absent_from_copy": 52
+      },
+      "individual/4_fix-restore-runtime-and-gateway-CI-compatibility.patch": {
+        "substantial_additions": 41,
+        "absent_from_copy": 0
+      },
+      "patches/large-context-timeout-fallback.patch": {
+        "substantial_additions": 23,
+        "absent_from_copy": 4
+      },
+      "patches/pre-verify-all-task-completion-gate.patch": {
+        "substantial_additions": 5,
+        "absent_from_copy": 1
+      }
+    },
+    "agent/hindsight_access_tracker.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 34,
+        "absent_from_copy": 17
+      }
+    },
+    "agent/hindsight_reranker.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 60,
+        "absent_from_copy": 0
+      }
+    },
+    "agent/memory_auto_hooks.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 166,
+        "absent_from_copy": 0
+      }
+    },
+    "agent/memory_clarification_queue.py": {
+      "individual/2_fix-harden-memory-write-quality-gates-and-backlog-closure.patch": {
+        "substantial_additions": 150,
+        "absent_from_copy": 2
+      }
+    },
+    "agent/memory_graph/__init__.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 15,
+        "absent_from_copy": 0
+      }
+    },
+    "agent/memory_graph/auth.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 59,
+        "absent_from_copy": 1
+      },
+      "individual/2_fix-harden-memory-write-quality-gates-and-backlog-closure.patch": {
+        "substantial_additions": 14,
+        "absent_from_copy": 0
+      }
+    },
+    "agent/memory_graph/db/__init__.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 106,
+        "absent_from_copy": 1
+      }
+    },
+    "agent/memory_graph/db/init.sql": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 59,
+        "absent_from_copy": 0
+      }
+    },
+    "agent/memory_graph/db/models.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 97,
+        "absent_from_copy": 0
+      }
+    },
+    "agent/memory_graph/migration.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 139,
+        "absent_from_copy": 0
+      }
+    },
+    "agent/memory_graph/server.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 288,
+        "absent_from_copy": 3
+      }
+    },
+    "agent/memory_graph/services/__init__.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 13,
+        "absent_from_copy": 0
+      }
+    },
+    "agent/memory_graph/services/disclosure.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 100,
+        "absent_from_copy": 0
+      }
+    },
+    "agent/memory_graph/services/glossary.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 105,
+        "absent_from_copy": 0
+      }
+    },
+    "agent/memory_graph/services/graph.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 561,
+        "absent_from_copy": 4
+      }
+    },
+    "agent/memory_graph/services/namespace.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 125,
+        "absent_from_copy": 0
+      }
+    },
+    "agent/memory_graph/services/search.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 262,
+        "absent_from_copy": 15
+      }
+    },
+    "agent/memory_graph/services/search_terms.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 92,
+        "absent_from_copy": 1
+      }
+    },
+    "agent/memory_graph/services/snapshot.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 68,
+        "absent_from_copy": 2
+      },
+      "individual/3_fix-restore-memory-graph-CI-dependencies-and-lint-gates.patch": {
+        "substantial_additions": 2,
+        "absent_from_copy": 0
+      }
+    },
+    "agent/memory_graph/services/system_views.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 185,
+        "absent_from_copy": 0
+      }
+    },
+    "agent/memory_graph/services/text_patch.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 16,
+        "absent_from_copy": 0
+      }
+    },
+    "agent/memory_graph/web/__init__.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 1,
+        "absent_from_copy": 0
+      }
+    },
+    "agent/memory_graph/web/dashboard.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 428,
+        "absent_from_copy": 0
+      }
+    },
+    "agent/memory_metacognition.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 810,
+        "absent_from_copy": 25
+      },
+      "individual/3_fix-restore-memory-graph-CI-dependencies-and-lint-gates.patch": {
+        "substantial_additions": 5,
+        "absent_from_copy": 0
+      }
+    },
+    "agent/memory_review_proposals.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 265,
+        "absent_from_copy": 13
+      }
+    },
+    "agent/memory_semantic_classifier.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 194,
+        "absent_from_copy": 1
+      }
+    },
+    "agent/memory_write_filters.py": {
+      "individual/2_fix-harden-memory-write-quality-gates-and-backlog-closure.patch": {
+        "substantial_additions": 113,
+        "absent_from_copy": 0
+      }
+    },
+    "agent/memory_write_pipeline.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 578,
+        "absent_from_copy": 24
+      },
+      "individual/2_fix-harden-memory-write-quality-gates-and-backlog-closure.patch": {
+        "substantial_additions": 65,
+        "absent_from_copy": 1
+      }
+    },
+    "agent/prompt_builder.py": {
+      "individual/2_fix-harden-memory-write-quality-gates-and-backlog-closure.patch": {
+        "substantial_additions": 15,
+        "absent_from_copy": 0
+      },
+      "patches/search-routing-guidance.patch": {
+        "substantial_additions": 11,
+        "absent_from_copy": 9
+      }
+    },
+    "agent/request_context.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 48,
+        "absent_from_copy": 4
+      }
+    },
+    "agent/shadow_write_logger.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 171,
+        "absent_from_copy": 5
+      },
+      "individual/3_fix-restore-memory-graph-CI-dependencies-and-lint-gates.patch": {
+        "substantial_additions": 2,
+        "absent_from_copy": 0
+      }
+    },
+    "agent/skill_router.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 792,
+        "absent_from_copy": 0
+      }
+    },
+    "agent/system_prompt.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 11,
+        "absent_from_copy": 0
+      },
+      "individual/2_fix-harden-memory-write-quality-gates-and-backlog-closure.patch": {
+        "substantial_additions": 0,
+        "absent_from_copy": 0
+      },
+      "patches/search-routing-guidance.patch": {
+        "substantial_additions": 3,
+        "absent_from_copy": 3
+      }
+    },
+    "agent/tool_executor.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 109,
+        "absent_from_copy": 0
+      },
+      "individual/4_fix-restore-runtime-and-gateway-CI-compatibility.patch": {
+        "substantial_additions": 52,
+        "absent_from_copy": 43
+      }
+    },
+    "cron/jobs.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 22,
+        "absent_from_copy": 0
+      }
+    },
+    "plugins/image_gen/openai/__init__.py": {
+      "individual/0010-feat-image-edit-tool.patch": {
+        "substantial_additions": 102,
+        "absent_from_copy": 3
+      },
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 114,
+        "absent_from_copy": 0
+      }
+    },
+    "plugins/memory/hindsight/__init__.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 80,
+        "absent_from_copy": 1
+      },
+      "individual/2_fix-harden-memory-write-quality-gates-and-backlog-closure.patch": {
+        "substantial_additions": 44,
+        "absent_from_copy": 3
+      }
+    },
+    "plugins/memory/memory_tencentdb/README.md": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 195,
+        "absent_from_copy": 0
+      }
+    },
+    "plugins/memory/memory_tencentdb/__init__.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 551,
+        "absent_from_copy": 0
+      }
+    },
+    "plugins/memory/memory_tencentdb/client.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 126,
+        "absent_from_copy": 0
+      }
+    },
+    "plugins/memory/memory_tencentdb/plugin.yaml": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 7,
+        "absent_from_copy": 0
+      }
+    },
+    "plugins/memory/memory_tencentdb/supervisor.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 189,
+        "absent_from_copy": 0
+      }
+    },
+    "plugins/memory/memory_tencentdb/tests/__init__.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 0,
+        "absent_from_copy": 0
+      }
+    },
+    "plugins/memory/memory_tencentdb/tests/test_gateway_shutdown_leak.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 424,
+        "absent_from_copy": 3
+      },
+      "individual/3_fix-restore-memory-graph-CI-dependencies-and-lint-gates.patch": {
+        "substantial_additions": 3,
+        "absent_from_copy": 0
+      }
+    },
+    "plugins/memory/memory_tencentdb/tests/test_memory_tencentdb_recovery.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 194,
+        "absent_from_copy": 0
+      }
+    },
+    "tests/agent/test_fallback_route_integrity.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 86,
+        "absent_from_copy": 0
+      }
+    },
+    "tests/agent/test_group_memory_privacy.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 44,
+        "absent_from_copy": 0
+      }
+    },
+    "tests/agent/test_memory_clarification_queue.py": {
+      "individual/2_fix-harden-memory-write-quality-gates-and-backlog-closure.patch": {
+        "substantial_additions": 38,
+        "absent_from_copy": 0
+      }
+    },
+    "tests/agent/test_memory_fact_classifier.py": {
+      "individual/0014-fix-memory-fact-classifier-test-module-leak.patch": {
+        "substantial_additions": 11,
+        "absent_from_copy": 0
+      }
+    },
+    "tests/agent/test_memory_graph_plugin_recall_content.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 31,
+        "absent_from_copy": 0
+      }
+    },
+    "tests/agent/test_memory_graph_recall_generic.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 83,
+        "absent_from_copy": 0
+      }
+    },
+    "tests/agent/test_memory_graph_search_ranking.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 15,
+        "absent_from_copy": 1
+      }
+    },
+    "tests/agent/test_memory_os_100k_acceptance.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 127,
+        "absent_from_copy": 0
+      }
+    },
+    "tests/agent/test_memory_os_user_journey_eval.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 29,
+        "absent_from_copy": 0
+      }
+    },
+    "tests/agent/test_memory_review_proposals.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 87,
+        "absent_from_copy": 0
+      }
+    },
+    "tests/agent/test_memory_semantic_classifier.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 68,
+        "absent_from_copy": 0
+      }
+    },
+    "tests/agent/test_memory_write_pipeline_auto_write.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 124,
+        "absent_from_copy": 12
+      },
+      "individual/2_fix-harden-memory-write-quality-gates-and-backlog-closure.patch": {
+        "substantial_additions": 58,
+        "absent_from_copy": 3
+      }
+    },
+    "tests/agent/test_memory_write_wrapper_pollution.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 16,
+        "absent_from_copy": 0
+      }
+    },
+    "tests/agent/test_prompt_builder.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 7,
+        "absent_from_copy": 0
+      },
+      "patches/search-routing-guidance.patch": {
+        "substantial_additions": 7,
+        "absent_from_copy": 3
+      }
+    },
+    "tests/agent/test_skill_router.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 236,
+        "absent_from_copy": 0
+      }
+    },
+    "tests/agent/test_skill_router_tool_executor.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 74,
+        "absent_from_copy": 0
+      }
+    },
+    "tests/gateway/test_telegram_group_gating.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 102,
+        "absent_from_copy": 0
+      }
+    },
+    "tests/gateway/test_telegram_history_backfill.py": {
+      "individual/0007-telegram-visible-ignored-group-context.patch": {
+        "substantial_additions": 139,
+        "absent_from_copy": 0
+      },
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 139,
+        "absent_from_copy": 0
+      }
+    },
+    "tests/gateway/test_telegram_reply_mode.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 14,
+        "absent_from_copy": 0
+      }
+    },
+    "tests/plugins/image_gen/test_openai_provider.py": {
+      "individual/0010-feat-image-edit-tool.patch": {
+        "substantial_additions": 36,
+        "absent_from_copy": 0
+      },
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 40,
+        "absent_from_copy": 0
+      }
+    },
+    "tests/plugins/memory/test_hindsight_provider.py": {
+      "individual/2_fix-harden-memory-write-quality-gates-and-backlog-closure.patch": {
+        "substantial_additions": 10,
+        "absent_from_copy": 0
+      }
+    },
+    "tests/run_agent/test_memory_preflight_dispatch.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 109,
+        "absent_from_copy": 0
+      }
+    },
+    "tests/test_toolsets.py": {
+      "individual/0015-fix-toolset-static-resolution-include-registry.patch": {
+        "substantial_additions": 11,
+        "absent_from_copy": 0
+      }
+    },
+    "tests/tools/test_cronjob_tools.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 68,
+        "absent_from_copy": 0
+      }
+    },
+    "tests/tools/test_deep_research_unified_orchestrator.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 77,
+        "absent_from_copy": 0
+      }
+    },
+    "tests/tools/test_image_generation_plugin_dispatch.py": {
+      "individual/0010-feat-image-edit-tool.patch": {
+        "substantial_additions": 29,
+        "absent_from_copy": 0
+      },
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 29,
+        "absent_from_copy": 0
+      }
+    },
+    "tests/tools/test_memory_graph_tool.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 30,
+        "absent_from_copy": 0
+      }
+    },
+    "tests/tools/test_session_search.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 27,
+        "absent_from_copy": 0
+      }
+    },
+    "tools/cronjob_tools.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 227,
+        "absent_from_copy": 6
+      },
+      "individual/4_fix-restore-runtime-and-gateway-CI-compatibility.patch": {
+        "substantial_additions": 8,
+        "absent_from_copy": 0
+      }
+    },
+    "tools/deep_research_tool.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 168,
+        "absent_from_copy": 0
+      }
+    },
+    "tools/image_generation_tool.py": {
+      "individual/0010-feat-image-edit-tool.patch": {
+        "substantial_additions": 59,
+        "absent_from_copy": 0
+      },
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 152,
+        "absent_from_copy": 0
+      }
+    },
+    "tools/memory_graph_tool.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 280,
+        "absent_from_copy": 4
+      }
+    },
+    "tools/session_search_tool.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 20,
+        "absent_from_copy": 0
+      }
+    },
+    "tools/web_tools.py": {
+      "individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch": {
+        "substantial_additions": 5,
+        "absent_from_copy": 0
+      }
+    }
+  }
+}

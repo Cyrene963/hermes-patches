@@ -1,0 +1,40 @@
+V1 文件,3.0 处理,涉及同路径补丁的文件数,涉及后续整文件复制的文件数,实测或未覆盖边界,代码或证据
+patches/0003-preserve-provider-header-metadata.patch,上游差异,2,0,只认 extra_headers，忽略旧字段。未对自定义供应商发送请求,evidence/native-contracts.json
+patches/0004-telegram-chat-send-lock.patch,上游处理,2,0,私聊顺序收发和消息重投已测。未验证并发编辑锁,telegram_smoke.py
+patches/0005-fix-kanban-pid-tests-live-system-guard.patch,不加载,1,0,不改看板进程探测,
+patches/0006-dashboard-session-source-filter.patch,不加载,1,0,不接入 Web 仪表盘,
+patches/0017-hard-overflow-never-defers-preflight.patch,上游差异,0,0,压缩后粗估可延后，无法缩小且实际超窗则中止,regression/probe_native.py
+patches/0018-hard-overflow-skips-remote-preflight-summary.patch,上游处理,1,0,已核对无进展时的拦截。远程摘要成本未验收,regression/probe_native.py
+patches/agent-init-memory-namespace.patch,插件实现,1,0,每人独立私有库。本人 CLI 与私聊双向读写，团队按平台 ID 选择库和显式授权。,tests/test_team.py
+patches/chat-completions-516-anomaly.patch,不加载,1,0,采用 Responses。未验收旧 Chat Completions 516 处理,
+patches/deep-research-toolset-registration.patch,不加载,1,0,工具集未开启独立联网研究,profile.yaml
+patches/gateway-api-memory-namespace.patch,不加载,1,0,不提供对外网关 API 身份映射,
+patches/gateway-gpmode-command.patch,不加载,4,0,旧群回复命令和 0011 重叠。只接受已通过身份核对的私聊。,memory_lite/access.py
+patches/kanban-workflow-snapshot.patch,不加载,1,0,不保存旧看板工作流快照,
+patches/large-context-timeout-fallback.patch,上游处理,2,2,采用上游压缩和超时路径。真实长上下文超时未验收,profile.yaml
+patches/memory-graph-project-toolset-registration.patch,插件实现,1,0,本地项目图谱、别名、依赖追溯和受限 V1 分人导入。旧项目工具集未注册。,tests/test_persona.py
+patches/memory-provider-outage-recall.patch,插件实现,2,0,本机 E5 与 BGE 可选。缺少推理能力时保留图谱与触发词。库不可读时跳过记忆。,tests/test_vector.py
+patches/model-switch-custom-provider-switch.patch,插件实现,1,0,只在同一 openai-codex 路径按轮换模型，保留显式选择，不做跨提供方切换,tests/test_turns.py
+patches/openrouter-auto-env-key-routing.patch,上游处理,1,0,普通 OpenAI 值不触发 OpenRouter，显式 OpenRouter 值触发识别,evidence/native-contracts.json
+patches/original-session-oneshot-resume.patch,适配修复,1,0,同一会话连续恢复两次，插件组出站 SDK 校验无告警。另测 2.1 跨版本恢复,benchmark.py
+patches/post-update-local-patch-hook.patch,移除,2,0,上游更新前后都不自动重打源码补丁,install.py
+patches/pre-llm-full-chat-scope.patch,插件实现,1,0,平台、绑定身份、会话和轮次独立核对。排除群、机器人、共享会话和中继。,memory_lite/access.py
+patches/pre-verify-all-task-completion-gate.patch,上游处理,1,1,写入以正常返回文本为条件。没有额外的全任务完成证明机制,tests/test_turns.py
+patches/progress-completion-runtime-flags.patch,上游处理,3,0,正常文本结束才允许写入。项目交接来自本人明确陈述，未恢复旧进度开关。,memory_lite/persona.py
+patches/search-routing-guidance.patch,不加载,3,3,本地只判断主模型，不决定研究工具的使用,
+patches/session-search-user-isolation.patch,插件实现,1,0,团队 Telegram 限文字和备忘管理。实际检查出站历史隔离。多名用户共用系统账户时管理员仍可访问宿主历史。,regression/probe_team.py
+patches/telegram-personal-workspace-delivery-target.patch,插件实现,2,0,三个模拟账号分别私聊，按收件人只读共享。未开放群或其他工作区转发。,regression/probe_team.py
+patches/telegram-plugin-gpmode-admission.patch,插件实现,0,0,默认一人，显式团队 2 至 8 人。名单与平台 ID 全部匹配，群聊和陌生人拒绝。,tests/test_team.py
+patches/temporary-installer-smoke-launcher-guard.patch,移除,0,0,新装只用空目录。离线升级核对原版 2.1 和 2.2 摘要，检查备份和原表一致性。,migration/upgrade.py
+individual/0007-telegram-visible-ignored-group-context.patch,不加载,3,1,不读取已忽略的群聊上下文,
+individual/0010-feat-image-edit-tool.patch,不加载,4,4,默认不加载旧图片编辑工具,profile.yaml
+individual/0011-feat-gpmode-group-reply-mode.patch,不加载,5,0,与 gateway-gpmode-command 重叠，均停用,memory_lite/access.py
+individual/0012-fix-openrouter-key-routing-and-516-canary.patch,上游处理,4,1,只验收 OpenRouter 识别样例。未启用与 chat-completions-516-anomaly 重叠的异常代码,regression/probe_native.py
+individual/0013-fix-memory-clarification-prefetch-hook.patch,插件实现,1,0,同字段冲突和跨项目推断先待确认。更正、放弃和删除使旧候选失效。,tests/test_persona.py
+individual/0014-fix-memory-fact-classifier-test-module-leak.patch,插件实现,0,1,运行时使用本地规则和可选 Sol 归类。旧分类器仅在离线回归目录,tests/test_review.py
+individual/0015-fix-toolset-static-resolution-include-registry.patch,上游处理,1,1,新增临时工具在动态解析中出现，静态解析时排除,regression/probe_native.py
+individual/0016-fix-messaging-configurable-toolset.patch,插件实现,0,0,沿用官方 platform_toolsets。团队私聊另以请求和调用钩子限制工具。,memory_lite/__init__.py
+individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch,归档,30,75,旧补丁在 2526 行附近损坏，整包无法应用,evidence/v1-on-v1.0.8.csv
+individual/2_fix-harden-memory-write-quality-gates-and-backlog-closure.patch,插件实现,8,10,事务回读、冲突核对、待确认、撤回一版和按版本清理索引、来源和授权。未搬运历史积压。,memory_lite/store.py
+individual/3_fix-restore-memory-graph-CI-dependencies-and-lint-gates.patch,归档,4,4,V1 图谱服务不加载。另测 SQLite、PostgreSQL 快照导入、分人落库和真实权重。,tests/test_migration.py
+individual/4_fix-restore-runtime-and-gateway-CI-compatibility.patch,插件实现,8,4,官方 CLI 和网关接本机模拟服务，验证跨端接续、多人会话、权限撤销和旧版本恢复。长期在线与真实模型另验。,regression/probe_twin.py
