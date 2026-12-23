@@ -16,11 +16,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from memory_lite import archive, decisions, manage_notes, reflection
-from memory_lite.encoder import LocalEncoder
 from memory_lite.routing import TurnRoutes
 from memory_lite.store import Store
 from regression.probe_behavior import outgoing
 from regression.probe_changes import day
+from regression.probe_scale import Trace
 
 SOURCE = "https://huggingface.co/datasets/bowen-upenn/PersonaMem-v2"
 REVISION = "ed956dea41521fc4499acbc63f966e0fd3c053ba"
@@ -102,7 +102,41 @@ def examples(rows):
             yield Example(False, control, notes, None)
 
 
+def stages(encoder, case, ids):
+    """Measure the pre-withdrawal shortlist. No new queries or model calls.
+
+    Keep the encoder's document order for ties, just as the library does.
+    No labels enter selection. This runs after observing the outgoing message.
+    """
+    assert len(encoder.scored) == len(encoder.scores)
+    ranked = sorted(
+        zip(encoder.scored, encoder.scores, strict=True),
+        key=lambda pair: pair[1],
+        reverse=True,
+    )
+    summary = {"ranked_any": int(bool(ranked))}
+    if not case.owner:
+        return summary
+    target = case.notes[case.pos]
+    key = case.pos + 1
+    scores = dict(ranked)
+    first = bool(ranked) and ranked[0][0] == target
+    return {
+        **summary,
+        "vector_top32": int(key in encoder.dense),
+        "vector_first": int(key in encoder.dense[:1]),
+        "reranked": int(target in scores),
+        "rank_first": int(first),
+        "first_not_sent": int(first and key not in ids),
+        "below_weak": int(
+            target in scores and scores[target] < reflection.MULTILINGUAL_WEAK
+        ),
+    }
+
+
 def check_turn(store, case):
+    if isinstance(store.encoder, Trace):
+        store.encoder.clear()
     routes = TurnRoutes(store)
     query = case.question
     text = outgoing(routes, 0, query, completed=True)
@@ -152,6 +186,8 @@ def run_one(root, encoder, case, *, typed):
             "after": 0,
             "after_bytes": 0,
         }
+        if isinstance(encoder, Trace):
+            output.update(stages(encoder, case, ids))
         if case.owner:
             assert "Withdrawn" in manage_notes(store, f"forget d{marked}")
             later, after_bytes = check_turn(store, case)
@@ -185,7 +221,7 @@ def main():
     args = parser.parse_args()
     if not __debug__:
         parser.error("Keep assertions enabled.")
-    encoder = LocalEncoder(args.encoder.resolve(strict=True))
+    encoder = Trace(args.encoder.resolve(strict=True))
     try:
         cases = examples(read(args.benchmark))
         print(json.dumps(aggregate(observe(encoder, cases)), indent=2))

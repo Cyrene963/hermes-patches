@@ -71,6 +71,7 @@ class Trace(LocalEncoder):
     def clear(self):
         self.dense = []
         self.scored = []
+        self.scores = []
 
     def nearest(self, *args):
         hits = super().nearest(*args)
@@ -80,6 +81,7 @@ class Trace(LocalEncoder):
     def rank(self, query, docs):
         result = super().rank(query, docs)
         self.scored.extend(docs)
+        self.scores.extend(result)
         return result
 
 

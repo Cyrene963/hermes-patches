@@ -110,3 +110,52 @@ def test_aggregate_covers_each_representation_and_checks_real_withdrawal():
         assert control["sent"] == control["extra"] == 1
     encoded = json.dumps(summary)
     assert "notebook" not in encoded and prompt not in encoded
+
+
+def test_first_ranked_record_can_still_be_withheld_and_missing_ranks_are_distinct():
+    from types import SimpleNamespace
+
+    case = check.Example(True, "Which would I choose?", ("a", "b", "c"), 1)
+    other = check.Example(False, "Which would they choose?", case.notes, None)
+    trace = SimpleNamespace(dense=[1, 2, 3], scored=["b", "a"], scores=[-6.0, -6.0])
+    assert check.stages(trace, case, ()) == {
+        "ranked_any": 1,
+        "vector_top32": 1,
+        "vector_first": 0,
+        "reranked": 1,
+        "rank_first": 1,
+        "first_not_sent": 1,
+        "below_weak": 1,
+    }
+    assert check.stages(trace, other, (2,)) == {"ranked_any": 1}
+    assert not check.stages(trace, case, (2,))["first_not_sent"]
+    trace.scores[:] = [-5.0, -2.0]
+    assert not check.stages(trace, case, ())["rank_first"]
+    trace.scored.clear()
+    trace.scores.clear()
+    stats = check.stages(trace, case, ())
+    assert stats["vector_top32"] and sum(stats.values()) == 1
+
+
+def test_delivery_is_separate_from_rank_and_withdrawal_resets_trace(
+    tmp_path, monkeypatch
+):
+    from memory_lite.encoder import LocalEncoder
+    from tests.test_decisions import Enc
+
+    # Trace gets the same candidates and logits used for the actual turn.
+    monkeypatch.setattr(LocalEncoder, "passages", Enc.passages)
+    monkeypatch.setattr(LocalEncoder, "nearest", Enc.nearest)
+    monkeypatch.setattr(LocalEncoder, "rank", Enc.rank)
+    model = check.Trace(tmp_path / "empty")
+    model.state = "正常"
+    notes = (
+        "My first choice for rehearsal is the small studio.",
+        "The notebooks are at home.",
+        "I like to sketch in charcoal.",
+    )
+    case = check.Example(True, "Where do I prefer to rehearse?", notes, 0)
+    seen = check.run_one(tmp_path, model, case, typed=False)
+    assert seen["target"] == seen["rank_first"] == seen["vector_first"] == 1
+    assert seen["reranked"] and not seen["first_not_sent"]
+    assert notes[0] not in model.scored and model.scored
