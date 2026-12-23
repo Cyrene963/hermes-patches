@@ -249,8 +249,12 @@ class Matrix:
 
     def nearest(self, model, query, spec):
         np = model.np
-        automatic = spec[3] == "automatic"
-        if automatic:
+        exclusions = []
+        if spec[3] in ("automatic", "automatic-current"):
+            exclusions.append("SELECT id FROM archive_manual")
+        if spec[3] in ("current", "automatic-current"):
+            exclusions.append("SELECT id FROM archive_superseded")
+        if exclusions:
             # Visibility can change without rebuilding or copying the owner matrix.
             spec = (*spec[:3], "owner")
         if self.key != spec:
@@ -273,7 +277,7 @@ class Matrix:
             vec = np.frombuffer(raw, dtype="<f4")
         scores = self.values @ vec
         order = np.argsort(-scores, kind="stable")
-        if automatic:
+        if exclusions:
             # Omit restricted IDs before the top-32 cutoff, even when more
             # than 32 near-duplicates outrank the first eligible observation.
             # The parent independently checks the generation and IDs in SQL.
@@ -282,7 +286,7 @@ class Matrix:
                     Path(spec[0]).as_uri() + "?mode=ro", uri=True, timeout=0.25
                 )
             ) as db:
-                cursor = db.execute("SELECT id FROM archive_manual")
+                cursor = db.execute(" UNION ALL ".join(exclusions))
                 excluded = np.fromiter((r[0] for r in cursor), dtype=np.int64)
             order = order[np.isin(self.ids[order], excluded, invert=True)]
         best = order[:32]

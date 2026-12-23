@@ -11,6 +11,15 @@ CREATE TABLE IF NOT EXISTS decisions(
  id INTEGER PRIMARY KEY, kind TEXT NOT NULL, parent INTEGER, learned TEXT, ended TEXT, end_known TEXT
 );
 CREATE INDEX IF NOT EXISTS decision_parent ON decisions(parent);
+CREATE INDEX IF NOT EXISTS decision_ended ON decisions(id) WHERE ended IS NOT NULL;
+-- A correction supersedes its predecessor, not the rest of the revision chain.
+-- A result or counterexample follows its actual decision, never a replacement.
+CREATE VIEW IF NOT EXISTS archive_superseded AS
+ SELECT id FROM decisions WHERE ended IS NOT NULL
+ UNION ALL
+ SELECT child.id FROM decisions prior
+ CROSS JOIN decisions child ON child.parent=prior.id
+ WHERE prior.ended IS NOT NULL AND child.ended IS NULL;
 CREATE TABLE IF NOT EXISTS decision_revisions(
  revision INTEGER PRIMARY KEY, prior INTEGER NOT NULL UNIQUE
 );

@@ -81,7 +81,7 @@ def related(db, row, when="", *, hindsight=False):
     return group
 
 
-def _sparse(db, role, query, restricted=False):
+def _sparse(db, role, query, restricted=False, current=False):
     expr = keywords(query)
     if not expr:
         return []
@@ -90,6 +90,7 @@ def _sparse(db, role, query, restricted=False):
            CROSS JOIN documents d INDEXED BY document_access ON d.id=t.rowid
            WHERE archive_terms MATCH ? AND d.speaker=?"""
         + (" AND d.id NOT IN (SELECT id FROM archive_manual)" if restricted else "")
+        + (" AND d.id NOT IN (SELECT id FROM archive_superseded)" if current else "")
         + " ORDER BY rank LIMIT 32",
         (expr, role),
     )
@@ -169,7 +170,18 @@ def search(
             and role == "owner"
             and bool(db.execute("SELECT 1 FROM archive_manual LIMIT 1").fetchone())
         )
-        lexical = _sparse(db, role, query, restricted)
+        # Reject old versions before either top-32 cutoff. Otherwise a
+        # frequently corrected fact can crowd its own replacement out.
+        current = (
+            recent
+            and role == "owner"
+            and bool(
+                db.execute(
+                    "SELECT 1 FROM decisions WHERE ended IS NOT NULL LIMIT 1"
+                ).fetchone()
+            )
+        )
+        lexical = _sparse(db, role, query, restricted, current)
         ready = db.execute("SELECT 1 FROM archive_vectors LIMIT 1").fetchone()
     dense = {}
     model = store.encoder
@@ -182,9 +194,12 @@ def search(
                 if vector is not None and isinstance(model, LocalEncoder)
                 else query
             )
-            scope = (
-                "automatic" if restricted and isinstance(model, LocalEncoder) else role
-            )
+            scope = role
+            if isinstance(model, LocalEncoder):
+                if current:
+                    scope = "automatic-current" if restricted else "current"
+                elif restricted:
+                    scope = "automatic"
             dense = dict(model.nearest(store.path, stamp, scope, prompt))
         except (Unavailable, sqlite3.Error, OSError, ValueError):
             model = None

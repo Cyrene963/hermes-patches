@@ -110,6 +110,67 @@ def visibility(store):
     return {"manual_ahead": 32, "visibility_restored": True}
 
 
+def corrected_notebook(store):
+    """Build a case where near-duplicate old versions dominate both rankings."""
+    from memory_lite import archive, decisions
+
+    with store.connect(write=True) as db:
+        archive.prepare(db)
+
+        def add(kind, text, parent=None):
+            s = decisions.Statement(kind, text, "2026-11-01", parent)
+            key = decisions.record(db, s, approved=True)
+            assert key
+            return key
+
+        parent = None
+        for i in range(36):
+            parent = add(
+                "correction" if parent else "fact",
+                f"My notebook with the blue cover is in drawer {i}.",
+                parent,
+            )
+        current = add(
+            "correction", "My notebook is now on the top shelf in the study.", parent
+        )
+        manual = add("fact", "A second notebook with the blue cover is in the garage.")
+        archive.invalidate(db)
+        archive.manual_only(db, manual, True)
+    return "Where is my notebook with the blue cover?", current, manual
+
+
+def versions(store):
+    from memory_lite import archive, decisions, library
+
+    q, latest, manual = corrected_notebook(store)
+    assert archive.index(store) == 38
+    with store.connect() as db:
+        stamp = db.execute("SELECT stamp FROM archive_state").fetchone()[0]
+        generation = decisions.controls(db).generation
+        lexical = library._sparse(db, "owner", q, True)
+        assert len(lexical) == 32 and latest not in lexical
+        assert library._sparse(db, "owner", q, True, True) == [latest]
+
+    def ids(scope):
+        return [k for k, _ in store.encoder.nearest(store.path, stamp, scope, q)]
+
+    history = ids("automatic")
+    assert len(history) == 32 and latest not in history and manual not in history
+    assert ids("automatic-current") == [latest]
+    assert set(ids("current")) == {latest, manual}
+    assert ids("automatic") == history
+    sources = library.search(store, q, generation)
+    assert [s.hit.key for s in sources] == [latest]
+    assert sources[0].hit.cosine is not None and sources[0].hit.rank is not None
+    with store.connect(write=True) as db:
+        archive.manual_only(db, latest, True)
+        generation = decisions.controls(db).generation
+    assert ids("automatic-current") == []
+    assert library.search(store, q, generation) == []
+    assert set(ids("current")) == {latest, manual}
+    return {"superseded_ahead": 32, "current_only": True, "manual_separate": True}
+
+
 def verify(home, encoder, limit):
     db = Store(home, encoder=encoder)
     start = time.monotonic()
@@ -161,6 +222,7 @@ def verify(home, encoder, limit):
     assert personal["id"] not in snapshot(db)
     assert not db.recall("银杏项目的数据库是什么？")
     archive_checks = growth(db)
+    archive_checks.update(versions(Store(Path(home) / "versions", encoder=encoder)))
     archive_checks.update(visibility(Store(Path(home) / "mask", encoder=encoder)))
     rss = Path(f"/proc/{encoder._child.pid}/status").read_text()
 
