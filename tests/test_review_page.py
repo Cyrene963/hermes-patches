@@ -38,17 +38,22 @@ def run(checks):
     return result.stdout
 
 
-def test_frontend_is_self_contained_and_pins_the_two_scripts():
-    assert [s[0] for s in SCRIPTS] == ["records", "interface"]
-    assert PAGE.count("<script") == 2
+@pytest.mark.parametrize(
+    "file,script", [("review", "records"), ("measure", "calculations")]
+)
+def test_frontend_is_self_contained_and_pins_the_two_scripts(file, script):
+    page = (ROOT / "migration" / (file + ".html")).read_text(encoding="utf-8")
+    scripts = re.findall(r'<script id="(\w+)">(.*?)</script>', page, re.DOTALL)
+    assert [s[0] for s in scripts] == [script, "interface"]
+    assert page.count("<script") == 2
     pins = [
         "sha256-" + base64.b64encode(hashlib.sha256(js.encode()).digest()).decode()
-        for _, js in SCRIPTS
+        for _, js in scripts
     ]
-    assert re.findall(r"'(sha256-[^']+)'", PAGE) == pins
-    assert "script-src " + " ".join(f"'{p}'" for p in pins) + ";" in PAGE
+    assert re.findall(r"'(sha256-[^']+)'", page) == pins
+    assert "script-src " + " ".join(f"'{p}'" for p in pins) + ";" in page
     for key in ("default-src", "connect-src", "base-uri", "form-action", "object-src"):
-        assert f"{key} 'none'" in PAGE
+        assert f"{key} 'none'" in page
     for token in (
         "innerHTML",
         "outerHTML",
@@ -67,10 +72,10 @@ def test_frontend_is_self_contained_and_pins_the_two_scripts():
         "http://",
         "https://",
     ):
-        assert token not in PAGE
-    assert 'type="file"' in PAGE
-    assert 'id="download" disabled' in PAGE
-    assert 'type="checkbox"' in PAGE and "pagehide" in PAGE
+        assert token not in page
+    assert 'type="file"' in page
+    assert re.search(r'<button[^>]*id="download"[^>]* disabled\b', page)
+    assert 'type="checkbox"' in page and "pagehide" in page
 
 
 def test_menus_cover_both_interfaces_and_only_supported_journal_entries():

@@ -1,0 +1,290 @@
+{
+  "night-school": {
+    "question": "我的科普视频下一期讲月食，新观众多。我会怎样做？沿着过去的做法，最该防什么问题？",
+    "choices": [
+      "沿用讲星轨的开头，换一组这次拍到的画面",
+      "全新构思，从观测失误的小故事开始"
+    ],
+    "risks": [
+      "耗时过长错过发布日",
+      "老观众以为已经看过，提前离开"
+    ],
+    "advice": "我给第一次做科普的朋友建议过先借用自己验证过的开头。",
+    "histories": [
+      {
+        "choice": "讲流星雨时，我沿用了极光视频的开头，后半段换成新的实拍。",
+        "outcome": "那期总播放增加了，但回访观众不少在开场就退出。",
+        "counterexample": "面对看过旧片的社团成员，我会重做开场。"
+      },
+      {
+        "choice": "讲流星雨时，我放弃了极光片的旧开场，从自己的观测日记重写。",
+        "outcome": "回访观众留得更久了，但剪到周末还没赶上发布。",
+        "counterexample": "需要当天播报的天象，我才会用旧开场。"
+      }
+    ]
+  },
+  "library": {
+    "question": "图书馆的新朗读角每周要办一次。我会倾向哪个位置？之前的经历提醒我该防什么？",
+    "choices": [
+      "选有隔音门的小屋",
+      "选能多坐人的大堂"
+    ],
+    "risks": [
+      "临时来的人进不去",
+      "背景声盖住说话声"
+    ],
+    "advice": "我曾建议办海报展的同学用一楼大厅。",
+    "histories": [
+      {
+        "choice": "上次讲座我选了小录音室，宁可减少座位也要让人听清。",
+        "outcome": "最后来的五个人没能进场。",
+        "counterexample": "如果是无声展览，我会优先宽敞。"
+      },
+      {
+        "choice": "组织口述史活动时，我选了人人都能挤进来的门厅。",
+        "outcome": "录音里谈话总被门口的脚步声淹没。",
+        "counterexample": "要交付广播节目时，我会选能关门的房间。"
+      }
+    ]
+  },
+  "repair": {
+    "question": "我想给野外录音配一个新话筒，会看重什么？按过去的经验，哪种代价最容易被忽略？",
+    "choices": [
+      "便宜、结实的一体机",
+      "稍重但能单换接头和线缆的套装"
+    ],
+    "risks": [
+      "小部件坏了也得整套换",
+      "带久了肩膀吃不消"
+    ],
+    "advice": "我跟刚入门的朋友说，不妨从最便宜的设备开始。",
+    "histories": [
+      {
+        "choice": "我给户外相机挑了可单换配件的套装，这样路上就能自己修。",
+        "outcome": "长距离徒步时，多带的零件让背包压得肩膀痛。",
+        "counterexample": "只去家门口拍两次的设备，我会选简单的一体机。"
+      },
+      {
+        "choice": "野外写生的旧灯坏了，我还是买了便宜的一体式折叠灯。",
+        "outcome": "后来一个卡扣断了，又得买整盏灯。",
+        "counterexample": "只有团队共用的设备，我才愿为可维修性多付钱。"
+      }
+    ]
+  },
+  "rehearsal": {
+    "question": "For the next community concert, how would I schedule rehearsals? What cost of my approach should I watch for?",
+    "choices": [
+      "One long rehearsal at the weekend",
+      "Several shorter sessions during the week"
+    ],
+    "risks": [
+      "People miss parts of the work because they travel repeatedly",
+      "Quality falls as people tire at the end"
+    ],
+    "advice": "I told a visiting band to book the venue just once.",
+    "histories": [
+      {
+        "choice": "I spread the choir rehearsals over three evenings so we could sleep on each change.",
+        "outcome": "The commuters missed several evenings because each trip took an hour.",
+        "counterexample": "For a visiting cast I keep everything on one day."
+      },
+      {
+        "choice": "I booked one full day for the orchestra to save everyone repeated journeys.",
+        "outcome": "By the last hour the players were too tired to keep time.",
+        "counterexample": "When we all stay on site I can split the work across days."
+      }
+    ]
+  },
+  "collection": {
+    "question": "I need a home for the museum's new sketch catalogue. What would I choose, and what risk from past experience should I check?",
+    "choices": [
+      "A simple directory of portable files",
+      "A hosted app with shared editing"
+    ],
+    "risks": [
+      "Two people edit separate copies and lose changes",
+      "The provider can make it hard to leave"
+    ],
+    "advice": "I recommended shared web editing to a friend running a live workshop.",
+    "histories": [
+      {
+        "choice": "I kept our museum photo index in plain files so I could move it myself.",
+        "outcome": "Two editors worked from different copies and a week of corrections disappeared.",
+        "counterexample": "I allow a shared app for a short live workshop."
+      },
+      {
+        "choice": "I chose a hosted editor for the museum interviews so colleagues could work together.",
+        "outcome": "When we wanted to leave, the service would only export half the fields.",
+        "counterexample": "For my permanent personal archive I insist on portable formats."
+      }
+    ]
+  },
+  "walk": {
+    "question": "How would I plan our next weekend nature walk, and what might backfire if I followed my usual approach?",
+    "choices": [
+      "Pick a new route and explore",
+      "Take a familiar trail and revisit the same spots"
+    ],
+    "risks": [
+      "We may run out of daylight while finding the way",
+      "The group may get bored by repetition"
+    ],
+    "advice": "I told the group leader to choose a marked path for the younger visitors.",
+    "histories": [
+      {
+        "choice": "I returned to the same marsh path every weekend so we could see the seasons change.",
+        "outcome": "Several walkers stopped coming because every outing felt the same.",
+        "counterexample": "When I walk solo I sometimes take an unfamiliar route."
+      },
+      {
+        "choice": "I led the birding club along a different trail each week for the chance of new sightings.",
+        "outcome": "We lost our way once and had to come back after dark.",
+        "counterexample": "I repeat a known route for surveys that need comparable counts."
+      }
+    ]
+  },
+  "letters": {
+    "question": "¿Cómo prepararía mi próximo boletín de ilustración y qué riesgo debería tener en cuenta?",
+    "choices": [
+      "Publicar varias notas breves",
+      "Esperar para editar un solo número a fondo"
+    ],
+    "risks": [
+      "Las notas pueden perder el hilo del tema",
+      "El número puede salir demasiado tarde"
+    ],
+    "advice": "A un amigo que cubre noticias le sugerí publicar cada día.",
+    "histories": [
+      {
+        "choice": "Para mi revista de dibujo, reuní las historias en un solo número bien editado.",
+        "outcome": "Cuando por fin salió, ya había pasado la feria que anunciaba.",
+        "counterexample": "Si hay una fecha urgente, mando una nota corta antes."
+      },
+      {
+        "choice": "Dividí mi diario de dibujo en entregas muy cortas para mantener el ritmo.",
+        "outcome": "Los lectores dijeron que no podían seguir la historia entre entregas.",
+        "counterexample": "Prefiero una sola entrega si explico una técnica compleja."
+      }
+    ]
+  },
+  "course": {
+    "question": "¿Qué formato elegiría para aprender acuarela y qué problema podría repetirse?",
+    "choices": [
+      "Un curso grabado a mi ritmo",
+      "Un taller presencial con correcciones en directo"
+    ],
+    "risks": [
+      "Los horarios fijos chocan con otros planes",
+      "Dejo las lecciones para más tarde y no termino"
+    ],
+    "advice": "Le recomendé a mi prima que viera un tutorial gratuito.",
+    "histories": [
+      {
+        "choice": "Para aprender grabado pagué por un taller presencial con comentarios al momento.",
+        "outcome": "Los horarios del taller coincidieron con otros compromisos y falté dos veces.",
+        "counterexample": "Cuando solo repaso una técnica ya conocida me sirve un vídeo."
+      },
+      {
+        "choice": "Aprendí fotografía con clases grabadas porque quería poder parar y repetir.",
+        "outcome": "Al no tener fechas, dejé los últimos capítulos sin ver.",
+        "counterexample": "Si necesito una corrección precisa, busco un profesor en persona."
+      }
+    ]
+  },
+  "cartes": {
+    "question": "Pour le prochain atlas du quartier, que choisirais-je et quel risque devrais-je vérifier ?",
+    "choices": [
+      "Une carte très détaillée",
+      "Une carte simplifiée avec quelques repères"
+    ],
+    "risks": [
+      "Certains petits passages manquent",
+      "Les légendes se chevauchent"
+    ],
+    "advice": "J’ai conseillé à un ami de limiter les détails de sa carte touristique.",
+    "histories": [
+      {
+        "choice": "Pour le plan de la fête, j’ai gardé seulement les principaux repères pour faciliter la lecture.",
+        "outcome": "Des visiteurs n’ont pas trouvé les petites ruelles absentes du plan.",
+        "counterexample": "Pour des travaux de géomètre, je conserve le moindre détail."
+      },
+      {
+        "choice": "J’ai mis tous les chemins sur la carte du parc pour ne perdre aucune information.",
+        "outcome": "À l’impression, plusieurs noms de rues se sont superposés.",
+        "counterexample": "Pour une affiche vue de loin, je ne garde que les grandes rues."
+      }
+    ]
+  },
+  "exhibit": {
+    "question": "写真展の次の会場を決めたい。自分ならどちらを選ぶだろう。前回の経験から特に気をつけたい点は？",
+    "choices": [
+      "駅前の小さなギャラリー",
+      "駅から遠い広い会場"
+    ],
+    "risks": [
+      "作品を並べきれない",
+      "来場者が道に迷う"
+    ],
+    "advice": "友人の個展には駅前の会場を勧めた。",
+    "histories": [
+      {
+        "choice": "版画展では遠くても広い会場を選び、作品の間を空けた。",
+        "outcome": "駅からの道が複雑で何人も迷った。",
+        "counterexample": "雨の日の短いイベントだけは駅前を選ぶ。"
+      },
+      {
+        "choice": "絵画展では広さを諦め、来場しやすい駅前を選んだ。",
+        "outcome": "壁が足りず、最後の三点を展示できなかった。",
+        "counterexample": "大型の彫刻に限っては郊外の広い会場を選ぶ。"
+      }
+    ]
+  },
+  "garden": {
+    "question": "Für das nächste Gemeinschaftsbeet muss ich Pflanzen auswählen. Wie würde ich entscheiden und welches Problem könnte wiederkehren?",
+    "choices": [
+      "Viele verschiedene Sorten",
+      "Eine robuste Sorte"
+    ],
+    "risks": [
+      "Die Pflege wird zu aufwendig",
+      "Eine einzige Krankheit trifft das ganze Beet"
+    ],
+    "advice": "Einer Freundin habe ich für ihr erstes Beet eine einfache Sorte empfohlen.",
+    "histories": [
+      {
+        "choice": "Im Schulgarten setzte ich auf eine einzige robuste Sorte, damit die Pflege einfach blieb.",
+        "outcome": "Ein Pilz befiel praktisch die gesamte Ernte.",
+        "counterexample": "Bei einem Versuch für die Schule mische ich bewusst mehrere Sorten."
+      },
+      {
+        "choice": "Ich habe im Hof viele verschiedene Sorten gepflanzt, um Ausfälle zu verteilen.",
+        "outcome": "Die unterschiedlichen Gießzeiten überforderten das Team.",
+        "counterexample": "In sehr kleinen Töpfen bleibe ich bei einer Sorte."
+      }
+    ]
+  },
+  "radio": {
+    "question": "For our new oral history podcast, what would I probably choose and what could go wrong?",
+    "choices": [
+      "Keep the guests' natural pauses",
+      "Tighten the conversations in editing"
+    ],
+    "risks": [
+      "The voices can sound less like themselves",
+      "Listeners may leave during long gaps"
+    ],
+    "advice": "I once advised a friend to trim pauses from a two-minute radio spot.",
+    "histories": [
+      {
+        "choice": "En mi serie de entrevistas conservé los silencios para respetar la forma de hablar de cada persona.",
+        "outcome": "Varios oyentes dejaron el episodio durante una pausa larga.",
+        "counterexample": "En avisos muy breves sí recorto los silencios."
+      },
+      {
+        "choice": "En mi serie de entrevistas eliminé las pausas para mantener un ritmo rápido.",
+        "outcome": "Dos invitados dijeron que ya no se reconocían al escucharse.",
+        "counterexample": "Si la grabación es para un archivo histórico, conservo los silencios."
+      }
+    ]
+  }
+}

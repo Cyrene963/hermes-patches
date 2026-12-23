@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; script-src 'sha256-Cwg3J1NOeMa/N/u2cdMNOCReyDcM9PjDlVdNunnSoII=' 'sha256-Z2NjT5GT/WEUT5qNYkSUTcmrgaRRvpAnoJrsMheyW/A='; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hermes · Count a table</title>
+<style>
+:root{color-scheme:light dark;--paper:#f7f7f2;--ink:#132d2b;--dim:#4d6461;--line:#c8d4ce;--sea:#006452;--on:#fff;--tint:#dceee5;--panel:#fff;--warn:#a33419}
+@media(prefers-color-scheme:dark){:root{--paper:#11211f;--ink:#edf2eb;--dim:#b7cbc5;--line:#38564e;--sea:#88e3c3;--on:#10322b;--tint:#1d3c33;--panel:#162d29;--warn:#ffbfa2}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.58 system-ui,sans-serif;overflow-wrap:anywhere}
+main{max-width:960px;margin:auto;padding:0 clamp(14px,4vw,42px) 4rem}
+header,.actions{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header{padding:18px 0;border-bottom:1px solid var(--line)}
+mark{background:var(--tint);color:var(--sea);font-size:13px;padding:5px 11px;border-radius:30px;font-weight:650}
+.brand{letter-spacing:.11em;font-weight:740;font-size:13px;color:var(--sea)}
+h1{font-size:clamp(28px,4vw,38px);line-height:1.22;letter-spacing:-.02em;margin:1.2em 0 .33em;text-wrap:balance}
+h2{font-size:21px;line-height:1.35;margin:0 0 15px}
+p{margin:.45em 0}
+.help,small,footer{font-size:14px;color:var(--dim)}
+section{margin:24px 0}
+.panel{border:1px solid var(--line);border-radius:18px;padding:clamp(14px,3vw,24px);background:var(--panel)}
+.actions{justify-content:flex-start;margin:12px 0}
+button,select,input{font:inherit;color:inherit;max-width:100%;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:9px;background:var(--panel);padding:7px 12px}
+input,select{width:100%;margin-top:4px}
+input[type=file]{padding:8px;cursor:pointer}
+input[type=checkbox]{width:20px;height:20px;min-height:auto;margin:3px 8px 0 0;accent-color:var(--sea);flex:none}
+button{cursor:pointer;font-weight:600}
+button.primary{background:var(--sea);color:var(--on);border-color:var(--sea)}
+button:disabled{opacity:.52;cursor:default}
+button:not(:disabled):hover{border-color:var(--sea)}
+:focus-visible{outline:3px solid var(--sea);outline-offset:3px}
+label{display:block;font-size:14px;font-weight:600;min-width:0}
+input,select{font-size:16px;font-weight:400}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.span{grid-column:1/-1}
+#fields,#aliases{margin-top:15px}#setup summary{font-size:19px;line-height:1.4;padding:6px 0}#setup{margin:24px 0}#output{border-top:2px solid var(--sea);padding-top:22px;font-variant-numeric:tabular-nums}
+.counts{display:flex;align-items:stretch;flex-wrap:wrap;gap:12px;margin:20px 0}
+.counts>div{flex:1 1 max-content;max-width:100%;border-left:2px solid var(--line);padding-left:12px}
+.counts div:first-child{border-color:var(--sea)}
+dt{font-size:14px;color:var(--dim)}
+dd{font-size:clamp(20px,3vw,28px);line-height:1.4;letter-spacing:-.03em;font-weight:640;margin:3px 0 0}
+table{table-layout:fixed;width:100%;border-collapse:collapse;font-size:15px;margin:16px 0}
+th,td{padding:10px 0;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+th{color:var(--dim);font-weight:550;font-size:14px}
+th:first-child,td:first-child{width:39%;text-align:left;padding-right:6px}
+td button{font-size:14px;padding:6px 9px;min-height:44px}
+button[aria-pressed=true],#preview{background:var(--tint);color:var(--ink);border-color:var(--sea)}
+#preview{white-space:pre-wrap;font-size:17px;padding:18px;border-radius:10px;margin:18px 0;user-select:text}
+#agreeLabel{display:flex;font-weight:520;align-items:flex-start;padding:9px 0}
+[role=alert]{color:var(--warn);font-weight:550}
+aside{margin-top:20px}
+summary{cursor:pointer;font-weight:550;color:var(--sea)}
+footer{border-top:1px solid var(--line);margin-top:26px;padding-top:16px}
+@media(max-width:575px){.grid{grid-template-columns:1fr}.counts>div{min-width:42%}.brand{font-size:12px}header{gap:6px}}
+</style>
+</head>
+<body>
+<main>
+<header><span class="brand">HERMES / MEMORY LITE</span><button id="language" type="button">中文</button></header>
+<h1 data-i="title"></h1>
+<p data-i="lead"></p>
+<section class="panel">
+<div class="actions"><mark data-i="offline"></mark><button id="demo" data-i="demo"></button><button id="reset" hidden data-i="reset"></button></div>
+<label><span data-i="pick"></span><input type="file" id="file" accept=".csv,.tsv" autocomplete="off"></label>
+<aside><details><summary data-i="requirements"></summary>
+<p class="help" data-i="formatHelp"></p><p class="help" data-i="sample"></p>
+</details></aside>
+<p role="alert" id="fileError"></p>
+</section>
+<p role="status" id="status"></p>
+<details class="panel" id="setup" hidden>
+<summary data-i="settings"></summary>
+<div class="grid" id="fields"></div>
+<p class="help" data-i="distinct"></p>
+<div class="actions"><button class="primary" id="run" data-i="calculate"></button></div>
+<p id="error" role="alert"></p>
+</details>
+<section id="output" hidden>
+<h2 data-i="result"></h2>
+<div aria-live="polite"><p id="scope" class="help"></p><dl class="counts" id="counts"></dl></div>
+<div id="categories" hidden>
+<p data-i="ratios" id="ratios"></p>
+<p class="help" data-i="privacy"></p>
+<table><thead><tr><th id="categoryName" scope="col"></th><th id="selectedShare" scope="col" data-i="qualified"></th><th scope="col" data-i="whole"></th></tr></thead>
+<tbody id="groupRows"></tbody></table>
+<div class="actions"><button id="back" data-i="back"></button><span id="page"></span><button id="next" data-i="next"></button><button id="none" data-i="remove"></button></div>
+</div>
+</section>
+<section class="panel" id="save" hidden>
+<h2 data-i="note"></h2>
+<p class="help" data-i="details"></p>
+<div id="aliases" class="grid"></div>
+<div id="preview" aria-live="polite"></div>
+<p id="warning" role="alert"></p>
+<p id="notice" class="help"></p>
+<label id="agreeLabel"><input type="checkbox" id="agree" autocomplete="off"><span data-i="accept"></span></label>
+<div class="actions"><button id="download" class="primary" disabled data-i="download"></button></div>
+<p class="help" data-i="later"></p>
+</section>
+<footer data-i="footer"></footer>
+<noscript>Local JavaScript required. 需要在本机浏览器运行脚本。</noscript>
+</main>
+<script id="calculations">
+"use strict";
+
+/* Exact, bounded operations on an explicit table. No model and no DOM. */
+const MAX_FILE = 16 * 1024 * 1024;
+const MAX_ROWS = 100000;
+const MAX_FIELDS = 32;
+const MAX_CELLS = 1200000;
+const utf8 = new TextEncoder();
+
+class Problem extends Error {
+  constructor(key, row = 0) {
+    super(key);
+    this.row = row;
+  }
+}
+
+function visible(text) {
+  // Reject controls and direction overrides in identity and category fields.
+  return typeof text === "string" && text !== "" && text.trim() === text &&
+    !/[\p{C}\p{Zl}\p{Zp}]/u.test(text.replace(/[\u200c\u200d]/gu, ""));
+}
+
+function parseTable(source, separator) {
+  if (typeof source !== "string" || utf8.encode(source).length > MAX_FILE) throw new Problem("size");
+  if (![",", "\t"].includes(separator)) throw new Problem("format");
+  const data = [];
+  let headers;
+  let row = [], cell = "", state = "start", cells = 0;
+  const number = () => headers ? data.length + 2 : 1;
+  function field() {
+    if (row.length >= MAX_FIELDS || ++cells > MAX_CELLS) throw new Problem("size");
+    row.push(cell);
+    state = "start";
+    cell = "";
+  }
+  function record() {
+    field();
+    if (!headers) {
+      headers = row.map(c => c.normalize("NFC"));
+      if (new Set(headers).size !== headers.length ||
+          headers.some(c => !visible(c) || c.length > 80)) throw new Problem("header", 1);
+    } else {
+      if (data.length >= MAX_ROWS) throw new Problem("size");
+      if (row.length !== headers.length) throw new Problem("width", number());
+      data.push(row);
+    }
+    row = [];
+  }
+  for (let i = source.startsWith("\ufeff") ? 1 : 0; i < source.length; i++) {
+    const c = source[i];
+    if (c === "\0") throw new Problem("format", number());
+    if (state === "quoted") {
+      if (c !== '"') cell += c;
+      else if (source[i + 1] === '"') { cell += '"'; i++; }
+      else state = "closed";
+    } else if (c === separator) {
+      field();
+    } else if (c === "\r" || c === "\n") {
+      record();
+      if (c === "\r" && source[i + 1] === "\n") i++;
+    } else if (c === '"' && state === "start") state = "quoted";
+    else {
+      if (state === "closed" || c === '"') throw new Problem("format", number());
+      cell += c;
+      state = "text";
+    }
+    if (cell.length > 4096) throw new Problem("size", number());
+  }
+  if (state === "quoted") throw new Problem("format", number());
+  if (state !== "start" || row.length) record();
+  if (!data.length) throw new Problem("empty");
+  return {headers, data};
+}
+
+function day(value, row = 0) {
+  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value) || value.startsWith("0000")) {
+    throw new Problem("day", row);
+  }
+  const stamp = new Date(value + "T00:00:00Z");
+  if (Number.isNaN(stamp.valueOf()) || stamp.toISOString().slice(0, 10) !== value) {
+    throw new Problem("day", row);
+  }
+  return value;
+}
+
+function natural(value, row = 0) {
+  if (typeof value !== "string" || !/^(?:0|[1-9][0-9]{0,24})$/.test(value)) {
+    throw new Problem("number", row);
+  }
+  return BigInt(value);
+}
+
+function measure(table, spec) {
+  const {headers, data} = table;
+  const {id, date, metric, sum, group, comparison, threshold, start, end} = spec;
+  const active = [id, date, metric, metric === sum ? null : sum, group].filter(k => k !== null);
+  if (id === null || active.some(k => !Number.isInteger(k) || k < 0 || k >= headers.length) ||
+      new Set(active).size !== active.length) throw new Problem("columns");
+  if (date === null && (start || end) || start && end && start > end) throw new Problem("range");
+  if (start) day(start);
+  if (end) day(end);
+  if (metric !== null && ![">", ">="].includes(comparison)) throw new Problem("operator");
+  const cutoff = metric === null ? null : natural(threshold);
+  const unique = new Set(), groups = new Map();
+  let all = 0, hits = 0, total = 0n, earliest = "", latest = "", hitGroups = 0;
+  for (let i = 0; i < data.length; i++) {
+    const row = data[i], n = i + 2;
+    const key = row[id].normalize("NFC");
+    if (!visible(key) || key.length > 160 || unique.has(key)) throw new Problem("identity", n);
+    unique.add(key);
+    const when = date === null ? "" : day(row[date], n);
+    const value = metric === null ? null : natural(row[metric], n);
+    const amount = sum === null ? 0n : natural(row[sum], n);
+    const label = group === null ? "" : row[group].normalize("NFC");
+    if (group !== null && (!visible(label) || label.length > 160)) throw new Problem("category", n);
+    // Validate the entire source before excluding any dates.
+    if ((start && when < start) || (end && when > end)) continue;
+    if (!earliest || when < earliest) earliest = when;
+    if (when > latest) latest = when;
+    all++;
+    total += amount;
+    const hit = metric === null || (comparison === ">" ? value > cutoff : value >= cutoff);
+    if (hit) hits++;
+    if (group !== null) {
+      let bucket = groups.get(label);
+      if (!bucket) {
+        bucket = {label, all:0, hits:0};
+        groups.set(label, bucket);
+      }
+      bucket.all++;
+      if (hit && ++bucket.hits === 1) hitGroups++;
+    }
+  }
+  if (!all) throw new Problem("empty");
+  const buckets = [...groups.values()].sort((a,b) => b.hits - a.hits || b.all - a.all);
+  return Object.freeze({
+    size:data.length, all, hits, sameMetric:metric !== null && metric === sum, total:sum === null ? null : String(total),
+    earliest, latest, start:start || earliest, end:end || latest,
+    threshold:cutoff === null ? null : String(cutoff), comparison, grouped:group !== null,
+    hitGroups, buckets
+  });
+}
+
+function title(value) {
+  if (!visible(value) || [...value].length > 32 || !/^[\p{L}\p{N}][\p{L}\p{M}\p{N} \u200c\u200d._-]*$/u.test(value)) {
+    throw new Problem("title");
+  }
+  return value;
+}
+
+function receipt(result, labels, selected, language, reviewed) {
+  const {all, hits, total, start, end, grouped, hitGroups, buckets, threshold, comparison} = result;
+  const zh = language === "zh";
+  if (!zh && language !== "en") throw new Problem("language");
+  day(reviewed);
+  if (end > reviewed) throw new Problem("future");
+  const label = title(labels.collection);
+  const names = [label];
+  const scope = !start ? (zh ? "全表，无日期列" : "all rows, undated") :
+    start === end ? start : start + "–" + end;
+  const parts = [zh ? "已核对的统计快照" : "Reviewed snapshot", scope, label + " × " + all];
+  if (total !== null) {
+    names.push(title(labels.sum));
+    parts.push(labels.sum + (zh ? "合计 " : " total ") + total);
+  }
+  if (threshold !== null) {
+    if (result.sameMetric && labels.metric !== labels.sum) throw new Problem("alias");
+    if (!result.sameMetric) names.push(title(labels.metric));
+    parts.push(labels.metric + " " + comparison + " " + threshold + (zh ? " 的有 " : " in ") + hits + "/" + all);
+  }
+  if (grouped) {
+    names.push(title(labels.group));
+    parts.push(labels.group + (threshold === null ? (zh ? "去重 " : " distinct ") :
+      (zh ? "去重，达标/全部 " : " distinct, qualifying/all ")) +
+      (threshold === null ? buckets.length : hitGroups + "/" + buckets.length));
+    if (selected !== null) {
+      if (!Number.isInteger(selected) || !buckets[selected]) throw new Problem("category");
+      const b = buckets[selected];
+      const share = threshold !== null && hits ? (zh ? "占达标 " : "among qualifying ") + b.hits + "/" + hits + (zh ? "，" : ", ") : "";
+      parts.push((zh ? "「" : "“") + title(b.label) + (zh ? "」" : "” ") + share +
+        (zh ? "占全部 " : "among all ") + b.all + "/" + all);
+    }
+  }
+  if (new Set(names.map(n => n.normalize("NFKC").toLowerCase())).size !== names.length) throw new Problem("alias");
+  const text = parts.join(zh ? "。":" · ") + (zh ? "。" : ".");
+  if (utf8.encode(text).length > 480) throw new Problem("long");
+  // Keep the archive's independent checks. A large total is still visible locally.
+  if (/\p{Nd}{10,}|password|cookie|secret|api[ _-]?key|access[ _-]?token|private[ _-]?key|bearer |[a-z0-9-]{32,}\.|(?:sk-|gh[pousr]_|github_pat_|xox[baprs]-)[\w-]{6,}|密码|密钥|私钥|验证码|口令|凭据|身份证|住址|银行卡|护照号|手机号码?/iu.test(
+      text.normalize("NFKC").replace(/[\u200c\u200d]/gu, ""))) throw new Problem("sensitive");
+  return {locator:"snapshot", speaker:"owner", kind:"fact", dated:reviewed, excerpt:text, original:text};
+}
+
+function example(zh) {
+  const groups = zh ? ["夜空","潮汐","植物","岩石","云层"] : ["Night sky","Tides","Plants","Rocks","Clouds"];
+  const data = [];
+  for (let i=0; i<274; i++) {
+    const date = new Date(Date.UTC(2025,0,i+1)).toISOString().slice(0,10);
+    const g = i < 4 ? 0 : i < 8 ? i - 3 : i % 5;
+    const likes = i < 8 ? [60000,130000,70124,85213,78360,58912,51987,53491][i] :
+      i === 8 ? 50000 : (7919*i + 617) % 49000;
+    const views = 288321 + (i < 46 ? 1 : 0);
+    data.push(["e" + (i+1), date, groups[g], String(likes), String(views)]);
+  }
+  return {headers:zh ? ["编号","发布日期","题材","点赞数","播放量"] :
+    ["ID","Date","Topic","Likes","Views"], data};
+}
+</script>
+<script id="interface">
+"use strict";
+
+const labels = {
+ title:["从整张表里数清楚","Count the whole table"],
+ lead:["先核对总量和达标比例，再决定哪一句值得记住。","Check totals and proportions, then choose what to remember."],
+ offline:["只在本机处理","On this device only"],
+ demo:["试算 274 条虚构视频","Try 274 fictional videos"],
+ reset:["清空","Clear"],
+ pick:["选择一个 UTF-8 CSV 或 TSV 文件","Choose a UTF-8 CSV or TSV file"],
+ requirements:["表格需要哪些列","Table requirements"],
+ formatHelp:["首行为不重复的列名。每行一条记录，编号在整张表中唯一。可选日期用 YYYY-MM-DD，计数用不带分隔符和前导零的非负整数。不要带上正文、姓名或联系方式等无关列。上限为 16 MiB、10 万行、32 列、120 万个单元格，单格最多 4096 个 UTF-16 代码单元。","Use unique headers and a unique ID per row. Dates are optional and use YYYY-MM-DD. Counts are nonnegative integers without separators or leading zeros. Leave out names, message text, contact details and unused columns. Limits are 16 MiB, 100,000 records, 32 columns, 1.2 million cells and 4,096 UTF-16 code units per cell."],
+ sample:["例如每条视频一行，包含编号、日期、题材、点赞数和播放量。要数每天联系过几人，可只保留消息编号、日期和匿名联系人代号。","For videos you could include ID, date, topic, likes and views. To count daily correspondents, keep just a message ID, date and anonymous correspondent ID."],
+ settings:["定义统计口径","Define the count"],
+ id:["唯一编号","Unique ID"],
+ date:["日期","Date"],
+ start:["起始日，含当天","Start date, inclusive"],
+ end:["截止日，含当天","End date, inclusive"],
+ sum:["求和列，覆盖范围内全部记录","Sum across all included records"],
+ group:["分组去重列","Count distinct groups by"],
+ metric:["筛选指标","Qualifying measure"],
+ threshold:["门槛值","Threshold"],
+ comparison:["比较方式","Comparison"],
+ more:["严格大于 >","Greater than >"],
+ atLeast:["大于等于 ≥","At least ≥"],
+ skip:["不用","None"],
+ choose:["请选择","Choose a column"],
+ distinct:["求和与筛选可以选同一列。编号和组名区分大小写，按 Unicode NFC 合并等价写法。日期按表中已有的自然日计算。","You can sum and filter the same column. IDs and groups are case sensitive and normalized to Unicode NFC. Dates are calendar days as supplied."],
+ calculate:["按整张表计算","Calculate"],
+ result:["表内结果","Table results"],
+ rows:["范围内记录","Included records"],
+ total:["合计","Total"],
+ groups:["不同组数","Distinct groups"],
+ reach:["达标所涉组数","Groups qualifying"],
+ qualified:["占达标","Of qualifying"],
+ whole:["占全部","Of all"],
+ ratios:["对照两列，看看高占比是否也可能源于这个组原本就大。比例不能单独证明因果。","Compare both shares. A common group may also be common among qualifying rows. This does not establish cause."],
+ privacy:["点组名可将该名称和占比写进预览。默认不含组名。","Select a group to include its name and shares in the preview. Group names are excluded by default."],
+ back:["上一页","Previous"],
+ next:["下一页","Next"],
+ remove:["不写组名","Remove group name"],
+ note:["核对要记住的内容","Review what to keep"],
+ details:["请为这份统计和各个数字起简短的名字。列名、文件名、编号和原表不会自动放进导出文件。","Give the table and measures short names. File names, column names, IDs and raw rows are not automatically copied into the export."],
+ collection:["记录名称，例如科普视频","Item name, e.g. Science videos"],
+ nameSum:["总量名称，例如播放量","Sum label, e.g. Views"],
+ nameMetric:["筛选指标名，例如点赞数","Measure label, e.g. Likes"],
+ nameGroup:["分组名称，例如题材","Group label, e.g. Topics"],
+ simulation:["演示只可预览，不会导出虚构内容。","The example is for preview only. Fictional data cannot be exported."],
+ notice:["文件只包含上面这一条陈述及其日期、类别和编号。请先检查有没有不希望发给模型的内容。","The file contains one statement plus its date, kind, speaker and locator. Check that it is safe to send to your model."],
+ accept:["我核对了范围、单位和数字，愿意把这条统计作为自己的记录。","I checked the scope, units and counts and adopt this statement as my own record."],
+ download:["导出一条 JSONL","Export one JSONL record"],
+ later:["导出不会自动写入 Hermes。导入后，这条独立快照可随问题进入模型。原表更新或删除不会同步。替换前先核对旧编号，并用 /memo forget dN 撤回旧快照。","Export does not write to Hermes. Once imported, the snapshot may reach the answering model. Changing or deleting the table does not update it. Verify the previous ID and use /memo forget dN to withdraw the old snapshot before replacing it."],
+ footer:["数据只反映当前文件。页面不会联网或主动持久保存原表。共享设备上请留意屏幕、浏览器恢复和下载文件。","Results cover this file only. The page makes no network requests and does not persist the table. On shared devices, consider screen visibility, browser restoration and downloads."],
+ size:["文件、表格或单元格超过上限。","File, table or cell exceeds a limit."],
+ format:["请使用有效的 UTF-8 CSV 或 TSV，检查扩展名和引号。","Check the extension, UTF-8 encoding and CSV or TSV quoting."],
+ header:["列名必须非空、唯一、可见，无首尾空格且长度不超过 80。","Use visible, unique headers up to 80 characters without surrounding whitespace."],
+ width:["列数与首行不同。","Column count differs from the header."],
+ empty:["没有可计入的记录，请检查文件和日期范围。","No records to count. Check the file and dates."],
+ day:["请使用有效的 YYYY-MM-DD 日期。","Use valid YYYY-MM-DD dates."],
+ number:["只支持 0 或不带前导零的正整数，最多 25 位。","Use zero or a positive integer of up to 25 digits without leading zeros."],
+ columns:["请指定唯一编号。只有求和和筛选可以用同一列。","Select an ID. Only the sum and filter may share a column."],
+ range:["请检查日期列和起止顺序。","Check the date column and date order."],
+ identity:["整张表有重复、缺失、过长或无效的编号。","Duplicate, missing, long or invalid ID in the full file."],
+ category:["分组字段有缺失、过长或无效的值。","Missing, long or invalid group value."],
+ alias:["请让名称互不重复。","Use different names for each measure."],
+ future:["快照不能包含未来日期，请检查日期范围。","A snapshot cannot include future dates. Check the dates."],
+ long:["结果超过 480 字节，请缩短名称或取消组名。","Snapshot exceeds 480 bytes. Shorten the names or remove the group."],
+ titleError:["请填完所有名称。名称和选中的组名需以文字或数字开头，最多 32 个字符。只用文字、数字、空格、点、下划线和连字符。","Complete all names. Each name, including an included group, needs a letter or number first and up to 32 characters. Use letters, digits, spaces, dots, underscores and hyphens."],
+ sensitive:["有疑似敏感信息或连续十位以上数字。只供本页核对，不能导出。","Possible sensitive content or ten consecutive digits. Local display only. Export is unavailable."]
+};
+
+const get = id => document.getElementById(id);
+let zh = /^zh\b/i.test(navigator.language);
+const t = key => labels[key][zh ? 0 : 1];
+let table = null, result = null, selected = null, prepared = null;
+let first = 0, pending = 0, demo = false;
+const per = 8;
+function node(tag, text) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  return el;
+}
+function explain(ex) {
+  const row = ex instanceof Problem && ex.row ? (zh ? "表格第 " + ex.row + " 条记录（含表头） · " : "Record " + ex.row + " including header · ") : "";
+  const reason = ex instanceof Problem && labels[ex.message] ? ex.message : "format";
+  return row + t(reason === "title" ? "titleError" : reason);
+}
+function language() {
+  document.documentElement.lang = zh ? "zh-Hans" : "en";
+  document.title = "Hermes · " + t("title");
+  get("language").textContent = zh ? "English" : "中文";
+  for (const el of document.querySelectorAll("[data-i]")) el.textContent = t(el.dataset.i);
+}
+function clearOutput() {
+  prepared = null;
+  result = null;
+  selected = null;
+  first = 0;
+  get("save").hidden = get("output").hidden = true;
+  get("agree").checked = false;
+  get("agree").disabled = get("download").disabled = true;
+  for (const id of ["error","scope","counts","categoryName","groupRows","page","preview","warning","notice","aliases"]) get(id).replaceChildren();
+}
+function clear() {
+  pending++;
+  clearOutput();
+  table = null;
+  demo = false;
+  get("setup").hidden = get("reset").hidden = true;
+  get("fields").replaceChildren();
+  get("file").value = "";
+  get("status").textContent = get("fileError").textContent = "";
+}
+function field(area, key, type, choices = [], initial = "", title = key) {
+  const label = node("label",t(title));
+  const el = document.createElement(type === "select" ? "select" : "input");
+  el.autocomplete = "off";
+  el.id = key;
+  if (type === "select") {
+    for (const [value,text] of choices) el.add(new Option(text, value));
+  } else {
+    el.type = type;
+    el.spellcheck = false;
+    if (key === "threshold") el.inputMode = "numeric";
+  }
+  el.value = initial;
+  label.append(el);
+  get(area).append(label);
+  return el;
+}
+function syncFields() {
+  clearOutput();
+  for (const [key, depends] of [["start","date"],["end","date"],["comparison","metric"],["threshold","metric"]]) {
+    get(key).parentElement.hidden = get(depends).value === "";
+    get(key).disabled = get(depends).value === "";
+  }
+}
+function setup(source, sample) {
+  demo = sample;
+  table = source;
+  const size = source.data.length;
+  get("status").textContent = (demo ? (zh ? "虚构演示 · " : "Fictional example · ") : "") +
+    (zh ? size + " 行数据，" + source.headers.length + " 列" : size + " records, " + source.headers.length + " columns");
+  get("setup").hidden = get("reset").hidden = false;
+  get("setup").open = !sample;
+  function column(key, initial) {
+    const list = [["",t(key === "id" ? "choose" : "skip")], ...source.headers.map((name,i) => [String(i), name])];
+    field("fields", key, "select", list, demo ? String(initial) : "");
+  }
+  column("id",0);
+  column("date",1);
+  field("fields","start","date");
+  field("fields","end","date");
+  column("sum",4);
+  column("group",2);
+  column("metric",3);
+  field("fields","comparison","select",[[">",t("more")],[">=",t("atLeast")]],">");
+  field("fields","threshold","text",[],demo ? "50000" : "");
+  syncFields();
+  if (demo) calculate();
+}
+function settings() {
+  const spec = {};
+  for (const k of ["id","date","metric","group","sum"]) spec[k] = get(k).value === "" ? null : Number(get(k).value);
+  for (const k of ["start","end","threshold","comparison"]) spec[k] = get(k).disabled ? "" : get(k).value;
+  return spec;
+}
+function renderBuckets() {
+  const {buckets, threshold, hits, all} = result;
+  get("groupRows").replaceChildren();
+  const last = Math.min(buckets.length,first + per);
+  get("page").textContent = (first + 1) + "–" + last + " / " + buckets.length;
+  get("back").hidden = get("next").hidden = get("page").hidden = buckets.length <= per;
+  get("back").disabled = first === 0;
+  get("next").disabled = last === buckets.length;
+  get("none").hidden = selected === null;
+  for (let i = first; i < last; i++) {
+    const b = buckets[i];
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    const toggle = node("button", b.label);
+    toggle.dir = "auto";
+    toggle.setAttribute("aria-pressed",String(selected === i));
+    toggle.addEventListener("click", () => {
+      selected = selected === i ? null : i;
+      renderBuckets();
+      refresh();
+      get("groupRows").querySelectorAll("button")[i - first].focus({preventScroll:true});
+    });
+    td.append(toggle);
+    tr.append(td);
+    if (threshold !== null) tr.append(node("td",hits ? b.hits + " / " + hits : "—"));
+    tr.append(node("td", b.all + " / " + all));
+    get("groupRows").append(tr);
+  }
+}
+function calculate() {
+  clearOutput();
+  const spec = settings();
+  try { result = measure(table, spec); }
+  catch(ex) { get("error").textContent = explain(ex); return; }
+  const {all, total, hits, earliest, latest, grouped, buckets, hitGroups, threshold} = result;
+  function count(label, number) {
+    const block = document.createElement("div");
+    const formatted = typeof number === "string" ? BigInt(number).toLocaleString("en-US") : String(number);
+    block.append(node("dt",label),node("dd",formatted));
+    get("counts").append(block);
+  }
+  get("output").hidden = get("save").hidden = false;
+  get("scope").textContent = earliest ? (zh ? "计入记录的实际日期 " : "Observed dates ") + earliest + " – " + latest :
+    (zh ? "全表，未选择日期列。" : "Whole table. No date column selected.");
+  count(t("rows"),all);
+  if (threshold !== null) count(table.headers[spec.metric] + " " + spec.comparison + " " + threshold,hits);
+  if (total !== null) count(table.headers[spec.sum] + " · " + t("total"),total);
+  if (grouped) {
+    count(t("groups"),buckets.length);
+    if (threshold !== null) count(t("reach"),hitGroups);
+    get("categoryName").textContent = table.headers[spec.group];
+    get("selectedShare").hidden = get("ratios").hidden = threshold === null;
+    renderBuckets();
+  }
+  get("categories").hidden = !grouped;
+  function name(k, label, example) {
+    field("aliases","alias-" + k,"text",[],demo ? example : "",label);
+  }
+  name("collection","collection",zh ? "科普视频" : "Science videos");
+  if (total !== null) name("sum","nameSum",zh ? "播放量" : "Views");
+  if (threshold !== null && spec.metric !== spec.sum) name("metric","nameMetric",zh ? "点赞数" : "Likes");
+  if (grouped) name("group","nameGroup",zh ? "题材" : "Topics");
+  get("notice").textContent = t(demo ? "simulation" : "notice");
+  refresh();
+}
+function refresh() {
+  prepared = null;
+  get("agree").checked = false;
+  get("agree").disabled = get("download").disabled = true;
+  get("preview").textContent = get("warning").textContent = "";
+  get("preview").hidden = true;
+  if (!result) return;
+  const names = {};
+  for (const el of get("aliases").querySelectorAll("input")) names[el.id.slice(6)] = el.value;
+  if (result.sameMetric) names.metric = names.sum;
+  try {
+    prepared = receipt(result,names,selected,zh ? "zh" : "en",new Date().toISOString().slice(0,10));
+    get("preview").textContent = prepared.excerpt;
+    get("preview").hidden = false;
+    get("agree").disabled = demo;
+  } catch (ex) { get("warning").textContent = explain(ex); }
+}
+get("fields").addEventListener("input", syncFields);
+get("fields").addEventListener("change", syncFields);
+get("aliases").addEventListener("input", refresh);
+get("agree").addEventListener("change", () => {
+  get("download").disabled = demo || !prepared || !get("agree").checked || get("agree").disabled;
+});
+get("download").addEventListener("click", () => {
+  if (!prepared || demo || !get("agree").checked || get("agree").disabled) return;
+  const blob = new Blob([JSON.stringify(prepared) + "\n"],{type:"application/x-ndjson;charset=utf-8"});
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "reviewed-snapshot.jsonl";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+  refresh();
+});
+get("file").addEventListener("change", async () => {
+  const file = get("file").files[0];
+  clear();
+  if (!file) return;
+  const ticket = pending;
+  get("reset").hidden = false;
+  try {
+    if (file.size > MAX_FILE) throw new Problem("size");
+    if (!/\.(csv|tsv)$/i.test(file.name)) throw new Problem("format");
+    const bytes = await file.arrayBuffer();
+    if (pending !== ticket) return;
+    const content = new TextDecoder("utf-8",{fatal:true}).decode(bytes);
+    const source = parseTable(content,/\.tsv$/i.test(file.name) ? "\t" : ",");
+    setup(source,false);
+  } catch (ex) {
+    if (pending !== ticket) return;
+    clear();
+    get("fileError").textContent = explain(ex);
+  }
+});
+get("run").addEventListener("click",calculate);
+get("back").addEventListener("click",() => { first -= per; renderBuckets(); });
+get("next").addEventListener("click",() => { first += per; renderBuckets(); });
+get("none").addEventListener("click",() => { selected = null; renderBuckets(); refresh(); });
+get("reset").addEventListener("click",clear);
+get("demo").addEventListener("click",() => { clear(); setup(example(zh),true); });
+get("language").addEventListener("click",() => {
+  const sample = demo;
+  const source = table;
+  clear();
+  zh = !zh;
+  language();
+  if (source) setup(sample ? example(zh) : source,sample);
+});
+window.addEventListener("pagehide",clear);
+language();
+clear();
+</script>
+</body>
+</html>
