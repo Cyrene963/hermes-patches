@@ -232,7 +232,12 @@ class Directory:
                 else "Local sessions or verified direct messages only."
             )
         try:
-            return manage_notes(routes.store, raw_args)
+            last = (
+                routes.last_read(platform, session_id)
+                if raw_args.strip() == "why"
+                else None
+            )
+            return manage_notes(routes.store, raw_args, recent=last)
         except ValueError as exc:
             return str(exc)
         except (OSError, sqlite3.Error, RuntimeError):

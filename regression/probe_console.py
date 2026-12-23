@@ -1,8 +1,9 @@
 """Run the official interactive Hermes in an isolated Linux pseudo-terminal.
 
-No encoder, live account, real Telegram bot, or existing profile. These ten
+No live account, real Telegram bot, or existing profile. The default ten
 management commands should be handled locally. --once exercises native routing
-against a scripted provider instead. No terminal capture is saved.
+against a scripted provider. --encoder compares last-turn receipts with the
+actual synthetic requests. No terminal capture is saved.
 """
 
 import argparse
@@ -20,7 +21,7 @@ from pathlib import Path
 from install import init
 from memory_lite.policy import ASTRA, SOL
 from memory_lite.store import Store
-from regression.loopback import checkout, fake_login, idle, sandbox
+from regression.loopback import archive_replies, checkout, fake_login, idle, sandbox
 
 STEPS = (
     ("lang en", "Command language"),
@@ -52,6 +53,40 @@ ONCE = (
 )
 
 
+SOURCE = "Dejé el afinador de guitarra en el bolsillo exterior de la funda."
+QUERY = "Where did I put the guitar tuner?"
+PROOF = (
+    ("/memo lang en", "Command language"),
+    ("/memo save " + SOURCE, "Quote saved as d1"),
+    (QUERY, "WITHTUNER"),
+    ("/memo why", "/memo source d1"),
+    ("/memo source d1 manual", "manual only"),
+    ("/memo why", "No current receipt"),
+    (QUERY, "WITHOUTTUNER"),
+    ("/memo why", "No archive quotes"),
+    ("/memo source d1 restore", "existing memory settings"),
+    (QUERY, "BACKAGAIN"),
+    ("/memo why", "/memo source d1"),
+    ("/memo forget d1", "Withdrawn from recall"),
+    ("/memo why", "No current receipt"),
+)
+
+
+def check_proof(server):
+    assert len(server.requests) == 3
+    for record, attached in zip(server.requests, (True, False, True), strict=True):
+        assert record["invalid"] is None
+        body = record["body"]
+        items = body["input"]
+        full = json.dumps(items, ensure_ascii=False)
+        last = json.dumps(items[-1], ensure_ascii=False)
+        assert body["model"] == SOL and QUERY in last
+        assert full.count(SOURCE) == int(attached)
+        assert (SOURCE in last) == attached
+        assert bool(body.get("tools")) != attached
+    return {"requests": 3, "attached": [1, 0, 1], "receipts_checked": 5}
+
+
 def wait_for(master, expected, step, timeout=65):
     window = bytearray()
     cutoff = time.monotonic() + timeout
@@ -72,9 +107,14 @@ def wait_for(master, expected, step, timeout=65):
     raise RuntimeError(f"Hermes console did not finish step {step}")
 
 
-def check_console(binary, home, server, *, once=False):
+def check_console(binary, home, server, *, once=False, encoder=None):
     assert server.base_url.startswith("http://127.0.0.1:")
     init(home)
+    if encoder:
+        (home / "plugin-data/memory_lite/encoder").symlink_to(
+            encoder.resolve(strict=True), target_is_directory=True
+        )
+        archive_replies(server, QUERY)
     config = home / "config.yaml"
     text = config.read_text().replace(
         "model:\n", f"model:\n  base_url: {server.base_url}\n", 1
@@ -119,16 +159,18 @@ def check_console(binary, home, server, *, once=False):
         try:
             # Both pinned builds turn on bracketed paste at the first prompt.
             wait_for(master, b"\x1b[?2004h", 0, 100)
-            for step, (command, expected) in enumerate(ONCE if once else STEPS, 1):
-                payload = (("" if once else "/memo ") + command + "\r").encode()
+            actions = PROOF if encoder else ONCE if once else STEPS
+            count = 0
+            for step, (command, expected) in enumerate(actions, 1):
+                line = command if once or encoder else "/memo " + command
+                payload = (line + "\r").encode()
                 assert os.write(master, payload) == len(payload)
                 wait_for(master, expected.encode(), step)
-                if once:
-                    assert len(server.requests) == step - 1
+                if not line.startswith("/"):
+                    count += 1
                     # Let the status display finish redrawing after streamed replies.
                     time.sleep(1.0)
-                else:
-                    assert not server.requests
+                assert len(server.requests) == count
             os.write(master, b"/exit\r")
             proc.wait(timeout=35)
             assert proc.returncode == 0
@@ -143,6 +185,8 @@ def check_console(binary, home, server, *, once=False):
     finally:
         os.close(master)
         idle(home)
+    if encoder:
+        return check_proof(server)
     if once:
         assert not any(r.get("invalid") for r in server.requests)
         routes = [
@@ -165,7 +209,11 @@ def check_console(binary, home, server, *, once=False):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--hermes", type=Path, required=True)
-    p.add_argument(
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--encoder", type=Path, help="Check receipts with the multilingual runtime"
+    )
+    mode.add_argument(
         "--once",
         action="store_true",
         help="Use the official one-turn model selection with automatic routing off",
@@ -178,7 +226,10 @@ if __name__ == "__main__":
         Turn,
     )
 
-    steps = [Turn([Message(reply)]) for _, reply in ONCE[1:]] if args.once else []
+    actions = PROOF if args.encoder else ONCE if args.once else ()
+    steps = [
+        Turn([Message(reply)]) for line, reply in actions if not line.startswith("/")
+    ]
 
     with (
         tempfile.TemporaryDirectory() as temp,
@@ -187,6 +238,12 @@ if __name__ == "__main__":
         server._server.RequestHandlerClass.protocol_version = "HTTP/1.0"
         print(
             json.dumps(
-                check_console(binary, Path(temp) / "profile", server, once=args.once)
+                check_console(
+                    binary,
+                    Path(temp) / "profile",
+                    server,
+                    once=args.once,
+                    encoder=args.encoder,
+                )
             )
         )

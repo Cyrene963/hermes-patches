@@ -24,6 +24,39 @@ HELP = (
 )
 
 
+def receipt(store, recent):
+    """Owner-only local inspection. Never re-run a search or quote the answer."""
+    missing = tx(
+        "No current receipt in this session. Preview a question with /memo why question.",
+        "当前会话没有可核对的上轮记录。可用 /memo why 问题 预览。",
+    )
+    if store.member is not None or recent is None or recent.generation < 0:
+        return missing
+    with store.connect() as db:
+        db.execute("BEGIN")
+        state = decisions.controls(db)
+        if state.paused or state.generation != recent.generation:
+            return missing
+        if not recent.ids:
+            return tx(
+                "No archive quotes added last turn. Notes, prior chat and auxiliary calls are separate.",
+                "插件上一轮没有附加档案原话。小备忘、会话历史和辅助调用另计。",
+            )
+        rows = library.read(db, recent.ids)
+        if any(k not in rows or rows[k]["manual"] for k in recent.ids):
+            return missing
+    ids = ", ".join(f"d{k}" for k in recent.ids)
+    return (
+        tx(
+            f"Last turn · archive quotes added to the main request · {ids} · {recent.size} bytes\n"
+            "This does not verify the answer. Check the original with",
+            f"上轮主请求附加的档案原话 · {ids} · {recent.size} 字节\n"
+            "这不能证明回答正确。查看原文用",
+        )
+        + f" /memo source d{recent.ids[0]}"
+    )
+
+
 def configuration(store, args, positive):
     if len(args) > 2 or (args and args[0] not in {"off", "read", "on", "auto"}):
         return tx(EN_HELP, HELP)

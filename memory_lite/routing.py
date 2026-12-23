@@ -109,6 +109,26 @@ def _replay(items):
     ]
 
 
+def _receipt_scope(platform, session_id):
+    # The local gateway labels the interactive CLI's slash commands
+    # "local" and model hooks "cli". Use its exact session ID for both.
+    # Active tool and completion keys remain specific to their hook.
+    return ("cli" if platform == "local" else platform), session_id
+
+
+@dataclass(frozen=True, repr=False)
+class Receipt:
+    """Archive references inserted by this middleware. No chat or answer text."""
+
+    generation: int = -1
+    ids: tuple = ()
+    size: int = 0
+    reusable: bool = False
+
+    def follow_up(self):
+        return (self.generation, self.ids[:2]) if self.ids and self.reusable else ()
+
+
 @dataclass
 class Turn:
     route: Route
@@ -117,6 +137,8 @@ class Turn:
     review: tuple | None = field(default=None, repr=False)
     sent: bool = False
     text_only: bool = False
+    slot: Receipt | None = field(default=None, repr=False)
+    archive_bytes: int = 0
 
 
 class TurnRoutes:
@@ -138,7 +160,13 @@ class TurnRoutes:
             return
         with self._lock:
             self._active.pop(key, None)
-            previous = self._recent.pop(key[:2], ())
+            # The newest start invalidates the previous receipt, even on
+            # failure or opt-out. A late completion cannot claim its slot.
+            scope = _receipt_scope(platform, session_id)
+            previous = self._recent.pop(scope, Receipt()).follow_up()
+            slot = self._recent[scope] = Receipt()
+            if len(self._recent) > 128:
+                self._recent.popitem(last=False)
         text = normalize(message[:8192]) if isinstance(message, str) else ""
         restricted = False
         supported = (self.local_chat.model,) if self.local_chat else (SOL, ASTRA)
@@ -197,6 +225,7 @@ class TurnRoutes:
                     plan,
                     legacy_spans(history),
                     review,
+                    slot=slot,
                     text_only=restricted
                     or bool(
                         plan
@@ -214,6 +243,12 @@ class TurnRoutes:
         self._active[key] = turn
         if len(self._active) > 128:
             self._active.popitem(last=False)
+
+    def last_read(self, platform, session_id):
+        if not _key(platform, session_id, "read"):
+            return None
+        with self._lock:
+            return self._recent.get(_receipt_scope(platform, session_id))
 
     def restricted(self, session_id, turn_id, *, team=False):
         """Hermes tool hooks supply task IDs but omit the platform."""
@@ -250,16 +285,19 @@ class TurnRoutes:
             return
         try:
             self.store.commit(turn.plan)
-            if turn.plan and turn.plan.decision and not turn.plan.draft:
-                view = turn.plan.decision
-                if view.ids and not view.cutoff:
-                    with self._lock:
-                        scope = (platform, session_id)
-                        self._recent[scope] = (turn.plan.generation, view.ids[:2])
-                        self._recent.move_to_end(scope)
-                        if len(self._recent) > 128:
-                            self._recent.popitem(last=False)
-            if turn.plan and turn.plan.decision and turn.plan.decision.passive:
+            view = turn.plan.decision if turn.plan else None
+            if turn.plan and turn.plan.generation >= 0 and turn.slot is not None:
+                receipt = Receipt(
+                    turn.plan.generation,
+                    view.ids if turn.archive_bytes else (),
+                    turn.archive_bytes,
+                    bool(view and not turn.plan.draft and not view.cutoff),
+                )
+                with self._lock:
+                    scope = _receipt_scope(platform, session_id)
+                    if self._recent.get(scope) is turn.slot:
+                        self._recent[scope] = receipt
+            if view and view.passive and turn.archive_bytes:
                 with self._lock:
                     key = (platform, session_id, turn.plan.decision.ids)
                     self._reminded[key] = True
@@ -341,11 +379,23 @@ class TurnRoutes:
             output[field] = attach(
                 items, turn.spans, context, first=bool(turn.plan and turn.plan.draft)
             )
-            if any(
-                isinstance(item, dict) and item.get("role") == "user" for item in items
-            ):
+            # attach() copies the current user item only when it adds context.
+            # Cleaning an older replay or seeing a preexisting identical suffix
+            # is not an insertion. One turn may involve several provider calls.
+            for i in reversed(range(len(items))):
+                if not isinstance(items[i], dict) or items[i].get("role") != "user":
+                    continue
                 with self._lock:
                     turn.sent = True
+                    if (
+                        context
+                        and turn.plan
+                        and turn.plan.decision
+                        and turn.plan.decision.ids
+                        and output[field][i] is not items[i]
+                    ):
+                        turn.archive_bytes = len(context.encode())
+                break
         if not self.local_chat and "tools" in request:
             output["tools"] = compact(request["tools"])
         if automatic and turn.route.model == ASTRA:

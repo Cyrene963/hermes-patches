@@ -11,6 +11,27 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 
+def archive_replies(server, question):
+    # The upstream stand-in treats every tool-free request as a title
+    # request. Our evidence turns intentionally have no tools. Let those
+    # exact user questions consume their scripted reply, without changing
+    # the body, validation result, or the stand-in's recorded classification.
+    class ArchiveReply(server._server.RequestHandlerClass):
+        def _render(self, step):
+            record = server.requests[-1]
+            items = record["body"].get("input")
+            if (
+                record["kind"] == "aux"
+                and isinstance(items, list)
+                and items
+                and question in json.dumps(items[-1], ensure_ascii=False)
+            ):
+                step = server.next_step(record)
+            super()._render(step)
+
+    server._server.RequestHandlerClass = ArchiveReply
+
+
 def checkout(binary):
     binary = Path(binary).resolve(strict=True)
     upstream = binary.parents[2]

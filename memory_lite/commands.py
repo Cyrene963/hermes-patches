@@ -49,7 +49,7 @@ def _graph(store, subject, page):
     return _page(sorted(lines), "graph " + subject if label else "graph", page)
 
 
-def manage_notes(store, raw_args):
+def manage_notes(store, raw_args, *, recent=None):
     """Plugin command shared by the official Hermes surfaces. No model call."""
     parts = raw_args.strip().split()
     choice = (
@@ -64,6 +64,8 @@ def manage_notes(store, raw_args):
                 + " · /memo lang en|zh|auto"
             )
         try:
+            if parts == ["why"]:
+                return archive_commands.receipt(store, recent)
             return _manage(store, raw_args)
         except ValueError as exc:
             raise ValueError(i18n.error(str(exc))) from None
@@ -76,14 +78,14 @@ def _manage(store, raw_args):
         return tx(
             "/memo lang en|zh|auto · /memo pause | resume\n/memo name term1,term2 text\n/memo list [page]\n"
             "/memo replace name revision terms text\n/memo forget name revision\n/memo undo name revision\n"
-            "/memo find question · /memo why question\n/memo auto [on|off] · /memo status\n"
+            "/memo find question · /memo why [question]\n/memo auto [on|off] · /memo status\n"
             "/memo profile | work | reindex | graph [subject] [page]\n"
             "/memo share project member · /memo unshare project member · /memo shared\n"
             + archive_commands.EN_HELP
             + "\n/memo pending [page] · /memo accept id · /memo reject id · /memo usage",
             "/memo lang en|zh|auto · /memo pause | resume\n/memo 名称 触发词1,触发词2 正文\n/memo list [页码]\n"
             "/memo replace 名称 原版本 触发词 正文\n/memo forget 名称 版本\n"
-            "/memo undo 名称 版本\n/memo find 问题\n/memo why 问题\n/memo auto [on|off]\n"
+            "/memo undo 名称 版本\n/memo find 问题\n/memo why [问题]\n/memo auto [on|off]\n"
             "/memo status | profile | work | reindex\n/memo graph [主体] [页码]\n"
             "/memo share 项目名 成员名\n/memo unshare 项目名 成员名\n/memo shared\n"
             + archive_commands.HELP

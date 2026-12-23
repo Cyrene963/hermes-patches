@@ -11,7 +11,7 @@ from install import Store, init
 from memory_lite.encoder import LocalEncoder
 from memory_lite.policy import SOL, LocalChat
 from regression.dialogue import MESSAGES, NEW, OLD, inspect
-from regression.loopback import checkout, fake_login, init_v21, sandbox
+from regression.loopback import archive_replies, checkout, fake_login, init_v21, sandbox
 
 ARCHIVE_SOURCE = "Dejé el afinador de guitarra en el bolsillo exterior de la funda."
 ARCHIVE_QUESTION = "Where did I put the guitar tuner?"
@@ -39,24 +39,7 @@ def archive_flow(drv, server, home, reply, *, encoder, local_chat=None):
 
         server._server.RequestHandlerClass = ChatReply
     elif semantic:
-        # The upstream stand-in treats every tool-free request as a title
-        # request. Our evidence turns intentionally have no tools. Let those
-        # exact user questions consume their scripted reply, without changing
-        # the body, validation result, or the stand-in's recorded classification.
-        class ArchiveReply(server._server.RequestHandlerClass):
-            def _render(self, step):
-                record = server.requests[-1]
-                items = record["body"].get("input")
-                if (
-                    record["kind"] == "aux"
-                    and isinstance(items, list)
-                    and items
-                    and question in json.dumps(items[-1], ensure_ascii=False)
-                ):
-                    step = server.next_step(record)
-                super()._render(step)
-
-        server._server.RequestHandlerClass = ArchiveReply
+        archive_replies(server, question)
 
     def command(line, expected):
         before = len(server.requests)
@@ -93,11 +76,20 @@ def archive_flow(drv, server, home, reply, *, encoder, local_chat=None):
         "Archive read preview" if semantic else "No local encoder",
     )
     ask(0, True)
+    if semantic:
+        command("why", "/memo source d1")
+        command("source d1 manual", "manual only")
+        command("why", "No current receipt")
+        command("source d1 restore", "existing memory settings")
     command("pause", "learning paused")
     ask(1, False)
     command("resume", "settings restored")
     ask(2, True)
+    if semantic:
+        command("why", "/memo source d1")
     command("forget d1", "Withdrawn from recall")
+    if semantic:
+        command("why", "No current receipt")
     ask(3, False)
     command(
         "cases choice Elegí la sala amplia a pesar del ruido.", "Choice saved as d2"
@@ -125,6 +117,7 @@ def archive_flow(drv, server, home, reply, *, encoder, local_chat=None):
     return {
         "additional_requests": len(ARCHIVE_REPLIES),
         "command_requests": 0,
+        "archive_receipts_checked": semantic,
         "linked_decision_and_revision": True,
         "english_commands": True,
         "automatic_attachments": [int(semantic), 0, int(semantic), 0],
