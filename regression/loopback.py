@@ -10,6 +10,16 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
+SUGGESTION = "Prefiero las butacas del pasillo cuando voy al teatro."
+
+
+def unsaved(home):
+    from memory_lite.store import Store
+
+    with Store(home).connect() as db:
+        for table in ("documents", "archive_vectors", "proposals"):
+            assert not db.execute(f"SELECT 1 FROM {table}").fetchone()
+
 
 def archive_replies(server, question):
     # The upstream stand-in treats every tool-free request as a title

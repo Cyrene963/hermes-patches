@@ -92,17 +92,21 @@ class Model:
         return self.net.run(None, inputs)[0], data["attention_mask"]
 
     def vectors(self, rows):
-        hidden, mask = self.run(rows)
+        return self.pool(*self.run(rows))
+
+    def pool(self, hidden, mask):
         weights = mask[:, :, None].astype(self.np.float32)
         pooled = (hidden * weights).sum(axis=1) / weights.sum(axis=1)
         unit = pooled / self.np.linalg.norm(pooled, axis=1, keepdims=True)
+        return self.pack(unit)
+
+    @staticmethod
+    def pack(rows):
         return [
-            base64.b64encode(v.astype("<f4").tobytes()).decode("ascii") for v in unit
+            base64.b64encode(v.astype("<f4").tobytes()).decode("ascii") for v in rows
         ]
 
-    def token_vectors(self, text, *, passage):
-        """Aligned E5 token features for the local veto and its calibration."""
-        np = self.np
+    def aligned(self, text, *, passage):
         prefix = "passage: " if passage else "query: "
         full = prefix + text
         edges = []
@@ -114,12 +118,36 @@ class Model:
             if b > len(prefix) and full[a:b].strip():
                 indices.append(i)
                 edges.append((max(a - len(prefix), 0), b - len(prefix)))
+        return tokens, indices, edges
+
+    def units(self, hidden, indices):
+        np = self.np
+        h = hidden[0, indices].astype(np.float64)
+        h /= np.linalg.norm(h, axis=1, keepdims=True)
+        return h.astype(np.float32).astype(np.float64)
+
+    def token_vectors(self, text, *, passage):
+        """Aligned E5 token features for the local veto and its calibration."""
+        tokens, indices, edges = self.aligned(text, passage=passage)
         if not indices:
             return None, []
         hidden, _ = self.forward(tokens)
-        h = hidden[0, indices].astype(np.float64)
-        h /= np.linalg.norm(h, axis=1, keepdims=True)
-        return h.astype(np.float32).astype(np.float64), edges
+        return self.units(hidden, indices), edges
+
+    def screen(self, docs):
+        """Compute retrieval and nomination features in one pass per input."""
+        np = self.np
+        tokens, indices, _ = self.aligned(docs[0], passage=False)
+        hidden, mask = self.forward(tokens)
+        pooled = self.pool(hidden, mask)
+        pooled.extend(self.vectors(["query: " + s])[0] for s in docs[1:])
+        if indices:
+            units = self.units(hidden, indices)
+            # Keep order at the two boundaries and pool strong interior cues.
+            features = np.stack((units[0], units[-1], units.max(axis=0)))
+            features /= np.linalg.norm(features, axis=1, keepdims=True)
+            pooled.extend(self.pack(features))
+        return pooled
 
     def attribution(self, query, weights, typical, docs):
         """Return scores only. A token is never a verified person identifier."""
@@ -303,7 +331,13 @@ def _serve(assets, multilingual, workers):
         op, query, docs = json.loads(line)
         if not 1 <= len(docs) <= 16:
             raise ValueError()
-        if embed is None and op in ("query", "passage", "nearest", "attribution"):
+        if embed is None and op in (
+            "query",
+            "passage",
+            "nearest",
+            "attribution",
+            "screen",
+        ):
             embed = Model(assets, "", ranker.state if ranker else None)
         if op == "rank":
             if ranker is None:
@@ -316,6 +350,8 @@ def _serve(assets, multilingual, workers):
             else:
                 out = list(map(ranker.score, pairs))
             del pairs
+        elif op == "screen" and multilingual:
+            out = embed.screen(docs)
         elif op == "attribution" and multilingual:
             out = embed.attribution(*query, docs)
         elif op == "nearest":

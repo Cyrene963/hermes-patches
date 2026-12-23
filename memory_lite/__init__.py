@@ -237,7 +237,12 @@ class Directory:
                 if raw_args.strip() == "why"
                 else None
             )
-            return manage_notes(routes.store, raw_args, recent=last)
+            return manage_notes(
+                routes.store,
+                raw_args,
+                recent=last,
+                review=routes.review(platform, session_id),
+            )
         except ValueError as exc:
             return str(exc)
         except (OSError, sqlite3.Error, RuntimeError):

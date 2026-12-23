@@ -49,7 +49,7 @@ def _graph(store, subject, page):
     return _page(sorted(lines), "graph " + subject if label else "graph", page)
 
 
-def manage_notes(store, raw_args, *, recent=None):
+def manage_notes(store, raw_args, *, recent=None, review=None):
     """Plugin command shared by the official Hermes surfaces. No model call."""
     parts = raw_args.strip().split()
     choice = (
@@ -65,13 +65,23 @@ def manage_notes(store, raw_args, *, recent=None):
             )
         try:
             if parts == ["why"]:
-                return archive_commands.receipt(store, recent)
-            return _manage(store, raw_args)
+                result = archive_commands.receipt(store, recent)
+            else:
+                result = _manage(store, raw_args, review=review)
+            if review and parts in (["why"], ["status"]):
+                result += review.notice(store)
+            if review and (
+                parts in (["pause"], ["auto", "off"])
+                or len(parts) > 1
+                and parts[0] == "deep"
+            ):
+                review.reset_if_inactive(store)
+            return result
         except ValueError as exc:
             raise ValueError(i18n.error(str(exc))) from None
 
 
-def _manage(store, raw_args):
+def _manage(store, raw_args, *, review=None):
     text = raw_args.strip()
     parts = text.split()
     if not parts or text == "help":
@@ -197,11 +207,15 @@ def _manage(store, raw_args):
                 )
             )
         if store.member is None:
+            if review and page == 1:
+                lines[:0] = review.lines(store)
             lines.extend(archive_commands.proposals(store, page))
         return "\n".join(lines) or tx(
             "No pending notes on this page.", "本页没有待核对的备忘。"
         )
     if parts[0] in {"accept", "reject"} and len(parts) == 2:
+        if review and parts[1].startswith("s"):
+            return review.resolve(store, parts[1], parts[0] == "accept")
         store.decide(positive(parts[1]), parts[0] == "accept")
         return (
             tx("Update accepted.", "已确认更新。")

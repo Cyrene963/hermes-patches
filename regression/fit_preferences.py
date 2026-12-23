@@ -1,4 +1,4 @@
-"""Refit seven small linear classifiers from original fictional examples.
+"""Refit eight small linear classifiers from original fictional examples.
 
 Run this optional calibration with the same Python and NumPy used by the E5
 worker. There are no chat histories, third-party preferences or labels from
@@ -110,6 +110,55 @@ def fit_mentions(assets):
     return {"weights": weights.round(7).tolist(), "typical": typical.round(7).tolist()}
 
 
+def suggestion_examples():
+    """Short owner preferences vs requests, reports, instructions and opt-outs."""
+    positive, negative = [], []
+    for item in examples():
+        positive.append(item["preference"])
+        negative.extend(item[k] for k in ("request", "contrast", "control"))
+    for item in speaker_examples():
+        positive.append(item["own"])
+        negative.extend(
+            item[k]
+            for k in (
+                "request",
+                "other",
+                "recall",
+                "reported",
+                "event",
+                "past",
+                "routine",
+            )
+        )
+    negative.extend(privacy_examples()[0])
+    path = Path(__file__).with_name("intake_examples.json")
+    for _, own, once, scenario, draft, private in json.loads(
+        path.read_text(encoding="utf-8")
+    ):
+        positive.append(own)
+        negative.extend((once, scenario, draft, private))
+    return positive, negative
+
+
+def fit_suggestions(encoder):
+    """Balance the classes and reuse three token summaries of the query."""
+    import numpy as np
+
+    p, n = (
+        np.asarray([encoder.screen_queries([s])[1] for s in rows], dtype=np.float64)
+        for rows in suggestion_examples()
+    )
+    center = (p.mean(0) + n.mean(0)) / 2
+    x = np.concatenate((p, n)) - center
+    y = np.repeat([1.0, -1.0], [len(p), len(n)])
+    scale = np.sqrt(np.repeat([len(n) / len(p), 1.0], [len(p), len(n)]))
+    weighted = x * scale[:, None]
+    w = weighted.T @ np.linalg.solve(
+        weighted @ weighted.T + 0.25 * np.eye(len(x)), scale * y
+    )
+    return {"weights": w.round(7).tolist(), "intercept": round(float(-center @ w), 7)}
+
+
 def fit_encoder(encoder):
     def passage(text):
         return unpack(encoder.passages([text])[0])
@@ -158,6 +207,7 @@ def fit_encoder(encoder):
             include_mean=False,
         ),
         "mention": fit_mentions(encoder.root / "assets"),
+        "suggest": fit_suggestions(encoder),
     }
 
 

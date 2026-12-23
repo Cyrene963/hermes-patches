@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -11,7 +12,15 @@ from install import Store, init
 from memory_lite.encoder import LocalEncoder
 from memory_lite.policy import SOL, LocalChat
 from regression.dialogue import MESSAGES, NEW, OLD, inspect
-from regression.loopback import archive_replies, checkout, fake_login, init_v21, sandbox
+from regression.loopback import (
+    SUGGESTION,
+    archive_replies,
+    checkout,
+    fake_login,
+    init_v21,
+    sandbox,
+    unsaved,
+)
 
 ARCHIVE_SOURCE = "Dejé el afinador de guitarra en el bolsillo exterior de la funda."
 ARCHIVE_QUESTION = "Where did I put the guitar tuner?"
@@ -108,14 +117,32 @@ def archive_flow(drv, server, home, reply, *, encoder, local_chat=None):
     command("source d5", "Revises d3")
     command("forget d2", "Withdrawn from recall")
     command("source d5", "No matching record")
+    approval = bool(encoder and not local_chat and LocalEncoder(encoder).multilingual)
+    if approval:
+        command("deep suggest", "Deep memory suggest")
+        drv.dm(SUGGESTION)
+        reply("THEATER")
+        command("why", "Unsaved session suggestion")
+        drv.dm("/memo pending", user_id=drv.other_user_id)
+        drv.group("/memo pending", mention=True)
+        offset = len(drv.visible(drv.user_id))
+        command("pending", "butacas del pasillo")
+        shown = " ".join(m.text for m in drv.visible(drv.user_id)[offset:])
+        code = re.search(r"/memo accept (s[0-9a-f]{8})", shown)
+        assert code
+        unsaved(home)
+        command("accept " + code[1], "Quote saved as d6")
+        command("source d6", "butacas del pasillo")
+        command("forget d6", "Withdrawn from recall")
     assert not drv.sends(drv.other_user_id) and not drv.sends(drv.group_chat_id)
     assert not server.invalid_requests()
-    assert len(server.requests) == start + len(ARCHIVE_REPLIES)
+    assert len(server.requests) == start + len(ARCHIVE_REPLIES) + int(approval)
     with Store(home).connect() as db:
         assert not db.execute("SELECT 1 FROM documents").fetchone()
         assert not db.execute("SELECT 1 FROM archive_vectors").fetchone()
     return {
-        "additional_requests": len(ARCHIVE_REPLIES),
+        "additional_requests": len(ARCHIVE_REPLIES) + int(approval),
+        "local_approval": approval,
         "command_requests": 0,
         "archive_receipts_checked": semantic,
         "linked_decision_and_revision": True,
@@ -335,6 +362,12 @@ def main():
             )
         if not args.control_v21:
             steps.extend(Turn([Message(s)]) for s in ARCHIVE_REPLIES)
+            if (
+                args.encoder
+                and not args.local_chat
+                and LocalEncoder(args.encoder).multilingual
+            ):
+                steps.append(Turn([Message("THEATER")]))
         with (
             tempfile.TemporaryDirectory() as tmp,
             (

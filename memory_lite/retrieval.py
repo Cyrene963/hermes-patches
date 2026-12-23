@@ -32,6 +32,7 @@ class Plan:
     decision: reflection.View | None = None
     preferences_only: bool = False
     language: str = "zh"
+    offer: decisions.Statement | None = None
 
     @property
     def candidate(self):
@@ -73,7 +74,13 @@ class Retrieval:
         return [dict(r) for r in db.execute(ROWS + " LIMIT ?", (MAX_ROWS,))]
 
     def _lookup(
-        self, query, *, recent=(), training=False, has_history=False, vector=None
+        self,
+        query,
+        *,
+        recent=(),
+        training=False,
+        has_history=False,
+        screen,
     ):
         text = normalize(query[:8192]) if isinstance(query, str) else ""
         intent = classify(text)
@@ -82,7 +89,11 @@ class Retrieval:
             state = decisions.controls(db)
             generation, epoch = state.generation, state.epoch
             language = i18n.selected(db, self.language)
-            if training and state.paused:
+            # A change in permission during the unlocked inference cannot
+            # switch this message into a different learner or paid reviewer.
+            if (training and state.paused) or (
+                screen.epoch is not None and screen.epoch != epoch
+            ):
                 return Plan(
                     -1, -1, draft=intent.compose or intent.outbound, language=language
                 )
@@ -137,7 +148,7 @@ class Retrieval:
                 excluded,
                 within,
                 children,
-                vector=vector,
+                vector=screen.vector,
             )
             if hint:
                 # On a broad trigger the reranker selects the relevant note.
@@ -181,6 +192,9 @@ class Retrieval:
             details,
             preferences_only=preferences_only,
             language=language,
+            offer=reflection.offer(query, screen)
+            if training and state.suggesting and self.member is None and not draft
+            else None,
         )
 
     def _check(self, plan):
@@ -335,9 +349,15 @@ class Retrieval:
         # Respect pause without sending the message even to the local worker.
         # Check again inside _lookup after inference, before reading any notes.
         with self.connect() as db:
-            if decisions.controls(db).paused:
+            state = decisions.controls(db)
+            if state.paused:
                 return signals.Screen(withhold=True)
-        return signals.screen(self.encoder, query)
+        return replace(
+            signals.screen(
+                self.encoder, query, suggest=state.suggesting and self.member is None
+            ),
+            epoch=state.epoch,
+        )
 
     def recall(self, query, history=(), *, why=False):
         check = self._screen(query) if why else signals.Screen()
@@ -352,7 +372,7 @@ class Retrieval:
                 wire = msg.get("api_content") or msg.get("content")
                 if isinstance(wire, str):
                     recent.append(wire)
-        plan = self._lookup(query, recent=recent, vector=check.vector)
+        plan = self._lookup(query, recent=recent, screen=check)
         rows = self._check(plan)
         if why:
             notes = [
@@ -376,9 +396,7 @@ class Retrieval:
             return Plan(
                 -1, -1, draft=intent.compose or intent.outbound, language=self.language
             )
-        plan = self._lookup(
-            query, training=True, has_history=has_history, vector=check.vector
-        )
+        plan = self._lookup(query, training=True, has_history=has_history, screen=check)
         if (
             self.member is not None
             or plan.generation < 0
@@ -393,7 +411,12 @@ class Retrieval:
             # Opt-outs cover the legacy notebook too. An unsolicited nudge
             # must never appear in a draft or erase its tool restrictions.
             return replace(
-                plan, ids=(), evidence=(), hint=False, preferences_only=False
+                plan,
+                ids=(),
+                evidence=(),
+                hint=False,
+                preferences_only=False,
+                offer=None,
             )
         if not insight or (
             insight.mode == "unknown" and plan.ids and not plan.preferences_only

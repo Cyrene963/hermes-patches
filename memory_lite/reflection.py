@@ -330,6 +330,30 @@ def safe(text):
     )
 
 
+def offer(text, screen):
+    """Nominate one whole owner utterance for local review. Never infer a rule."""
+    if screen.withhold or not screen.nominated or not safe(text):
+        return None
+    quote = text.strip()
+    if (
+        len(quote) < 6
+        or len(quote.encode()) > 320
+        or len(quote.splitlines()) != 1
+        or _has_question_mark(quote)
+        or any(
+            c in '"`「」『』' or unicodedata.category(c) in {"Pi", "Pf"} and c != "’"
+            for c in quote
+        )
+    ):
+        return None
+    try:
+        day = decisions.today()
+        archive.spoken(quote, day)
+        return decisions.Statement("source", quote, day)
+    except ValueError:
+        return None
+
+
 def direct_matches(sources, multilingual):
     """Reranking can find a source across scripts without lexical overlap.
     A weak v2-m3 score needs a real runner-up and a clear lead. Never promote

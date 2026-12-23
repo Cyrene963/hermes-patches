@@ -36,6 +36,7 @@ PLUGIN_FILES = (
     "retrieval.py",
     "persona.py",
     "intent.py",
+    "intake.py",
     "semantic.py",
     "sharing.py",
     "encoder.py",

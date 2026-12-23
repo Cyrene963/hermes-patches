@@ -112,6 +112,10 @@ class Controls:
         return self.learning and not self.paused and self.mode in ("read", "off")
 
     @property
+    def suggesting(self):
+        return self.learning and not self.paused and self.mode == "suggest"
+
+    @property
     def review_allowed(self):
         return not self.paused and self.mode in ("on", "auto") and self.used < self.cap
 

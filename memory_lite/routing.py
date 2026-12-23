@@ -4,10 +4,11 @@ import logging
 import re
 import sqlite3
 from collections import OrderedDict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from threading import Lock
 
 from .facts import normalize
+from .intake import Inbox, Review, exact_message
 from .intent import classify
 from .policy import ASTRA, SOL
 from .review import suggest, unresolved_rule
@@ -153,6 +154,7 @@ class TurnRoutes:
         self._active = OrderedDict()
         self._reminded = OrderedDict()
         self._recent = OrderedDict()
+        self._inbox = Inbox()
 
     def start(self, platform, session_id, turn_id, model, message, history=()):
         key = _key(platform, session_id, turn_id)
@@ -214,10 +216,12 @@ class TurnRoutes:
             if self.reviewer
             and plan
             and plan.generation >= 0
-            and not (plan.candidate or plan.statement or plan.decision)
+            and not (plan.candidate or plan.statement or plan.decision or plan.offer)
             else None
         )
         with self._lock:
+            if plan and plan.generation < 0 and self._recent.get(scope) is slot:
+                self._inbox.discard(scope)
             self._remember(
                 key,
                 Turn(
@@ -243,6 +247,11 @@ class TurnRoutes:
         self._active[key] = turn
         if len(self._active) > 128:
             self._active.popitem(last=False)
+
+    def review(self, platform, session_id):
+        if not _key(platform, session_id, "review"):
+            return None
+        return Review(self._inbox, _receipt_scope(platform, session_id))
 
     def last_read(self, platform, session_id):
         if not _key(platform, session_id, "read"):
@@ -287,6 +296,7 @@ class TurnRoutes:
             self.store.commit(turn.plan)
             view = turn.plan.decision if turn.plan else None
             if turn.plan and turn.plan.generation >= 0 and turn.slot is not None:
+                entry = self._inbox.prepare(self.store, turn.plan)
                 receipt = Receipt(
                     turn.plan.generation,
                     view.ids if turn.archive_bytes else (),
@@ -297,6 +307,8 @@ class TurnRoutes:
                     scope = _receipt_scope(platform, session_id)
                     if self._recent.get(scope) is turn.slot:
                         self._recent[scope] = receipt
+                        if entry:
+                            self._inbox.offer(scope, entry)
             if view and view.passive and turn.archive_bytes:
                 with self._lock:
                     key = (platform, session_id, turn.plan.decision.ids)
@@ -387,6 +399,12 @@ class TurnRoutes:
                     continue
                 with self._lock:
                     turn.sent = True
+                    if (
+                        turn.plan
+                        and turn.plan.offer
+                        and not exact_message(items[i], turn.plan.offer.quote)
+                    ):
+                        turn.plan = replace(turn.plan, offer=None)
                     if (
                         context
                         and turn.plan

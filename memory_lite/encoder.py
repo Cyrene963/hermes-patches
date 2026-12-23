@@ -235,7 +235,9 @@ class LocalEncoder:
                         or any(a[1] < b[1] for a, b in itertools.pairwise(out))
                     ):
                         raise ValueError()
-                elif len(out) != len(docs):
+                elif len(out) != len(docs) and not (
+                    op == "screen" and len(out) == len(docs) + 3
+                ):
                     raise ValueError()
                 elif op == "attribution":
                     for item in out:
@@ -277,6 +279,14 @@ class LocalEncoder:
     def queries(self, texts):
         """One exchange, with per-input quantization and no query cache."""
         return [unpack(blob) for blob in self._call("query", texts)]
+
+    def screen_queries(self, texts):
+        """The first input may carry three additional pooled vectors for local review."""
+        rows = self._call("screen", texts)
+        n = len(texts)
+        return [unpack(blob) for blob in rows[:n]], tuple(
+            value for blob in rows[n:] for value in unpack(blob)
+        )
 
     def query(self, text):
         return self.queries([text])[0]

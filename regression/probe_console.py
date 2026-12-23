@@ -10,6 +10,7 @@ import argparse
 import fcntl
 import json
 import os
+import re
 import select
 import struct
 import subprocess
@@ -21,7 +22,15 @@ from pathlib import Path
 from install import init
 from memory_lite.policy import ASTRA, SOL
 from memory_lite.store import Store
-from regression.loopback import archive_replies, checkout, fake_login, idle, sandbox
+from regression.loopback import (
+    SUGGESTION,
+    archive_replies,
+    checkout,
+    fake_login,
+    idle,
+    sandbox,
+    unsaved,
+)
 
 STEPS = (
     ("lang en", "Command language"),
@@ -69,12 +78,22 @@ PROOF = (
     ("/memo why", "/memo source d1"),
     ("/memo forget d1", "Withdrawn from recall"),
     ("/memo why", "No current receipt"),
+    ("/memo deep suggest", "Deep memory suggest"),
+    (SUGGESTION, "THEATER"),
+    ("/memo why", "Unsaved session suggestion"),
+    ("/memo pending", "/memo accept"),
+    ("/memo accept {code}", "Quote saved as d2"),
+    ("/memo source d2", "butacas del pasillo"),
+    ("/memo forget d2", "Withdrawn from recall"),
 )
 
 
 def check_proof(server):
-    assert len(server.requests) == 3
-    for record, attached in zip(server.requests, (True, False, True), strict=True):
+    assert len(server.requests) == 4
+    last = server.requests[-1]
+    assert last["invalid"] is None
+    assert SUGGESTION in json.dumps(last["body"]["input"][-1], ensure_ascii=False)
+    for record, attached in zip(server.requests[:3], (True, False, True), strict=True):
         assert record["invalid"] is None
         body = record["body"]
         items = body["input"]
@@ -84,7 +103,12 @@ def check_proof(server):
         assert full.count(SOURCE) == int(attached)
         assert (SOURCE in last) == attached
         assert bool(body.get("tools")) != attached
-    return {"requests": 3, "attached": [1, 0, 1], "receipts_checked": 5}
+    return {
+        "requests": 4,
+        "attached": [1, 0, 1],
+        "receipts_checked": 6,
+        "local_approval": True,
+    }
 
 
 def wait_for(master, expected, step, timeout=65):
@@ -100,10 +124,14 @@ def wait_for(master, expected, step, timeout=65):
         if not chunk:
             break
         window.extend(chunk)
-        if expected in window:
+        if expected == b"/memo accept":
+            found = re.search(rb"/memo accept (s[0-9a-f]{8})", window)
+            if found:
+                return found[1].decode("ascii")
+        elif expected in window:
             return
         # Keep only a suffix in case the receipt crosses a terminal read.
-        del window[: -len(expected)]
+        del window[: -max(len(expected), 96)]
     raise RuntimeError(f"Hermes console did not finish step {step}")
 
 
@@ -161,11 +189,16 @@ def check_console(binary, home, server, *, once=False, encoder=None):
             wait_for(master, b"\x1b[?2004h", 0, 100)
             actions = PROOF if encoder else ONCE if once else STEPS
             count = 0
+            code = None
             for step, (command, expected) in enumerate(actions, 1):
                 line = command if once or encoder else "/memo " + command
+                if "{code}" in line:
+                    assert code
+                    unsaved(home)
+                    line = line.format(code=code)
                 payload = (line + "\r").encode()
                 assert os.write(master, payload) == len(payload)
-                wait_for(master, expected.encode(), step)
+                code = wait_for(master, expected.encode(), step)
                 if not line.startswith("/"):
                     count += 1
                     # Let the status display finish redrawing after streamed replies.
@@ -186,6 +219,7 @@ def check_console(binary, home, server, *, once=False, encoder=None):
         os.close(master)
         idle(home)
     if encoder:
+        unsaved(home)
         return check_proof(server)
     if once:
         assert not any(r.get("invalid") for r in server.requests)
