@@ -1,8 +1,0 @@
-node_modules/
-__pycache__/
-*.pyc
-.env
-.env.local
-dist/
-snapshots/
-*.db

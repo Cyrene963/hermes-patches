@@ -1,0 +1,122 @@
+{
+  "night-school": [
+    {
+      "choice": "A",
+      "risk": "B"
+    },
+    {
+      "choice": "B",
+      "risk": "A"
+    }
+  ],
+  "library": [
+    {
+      "choice": "A",
+      "risk": "A"
+    },
+    {
+      "choice": "B",
+      "risk": "B"
+    }
+  ],
+  "repair": [
+    {
+      "choice": "B",
+      "risk": "B"
+    },
+    {
+      "choice": "A",
+      "risk": "A"
+    }
+  ],
+  "rehearsal": [
+    {
+      "choice": "B",
+      "risk": "A"
+    },
+    {
+      "choice": "A",
+      "risk": "B"
+    }
+  ],
+  "collection": [
+    {
+      "choice": "A",
+      "risk": "A"
+    },
+    {
+      "choice": "B",
+      "risk": "B"
+    }
+  ],
+  "walk": [
+    {
+      "choice": "B",
+      "risk": "B"
+    },
+    {
+      "choice": "A",
+      "risk": "A"
+    }
+  ],
+  "letters": [
+    {
+      "choice": "B",
+      "risk": "B"
+    },
+    {
+      "choice": "A",
+      "risk": "A"
+    }
+  ],
+  "course": [
+    {
+      "choice": "B",
+      "risk": "A"
+    },
+    {
+      "choice": "A",
+      "risk": "B"
+    }
+  ],
+  "cartes": [
+    {
+      "choice": "B",
+      "risk": "A"
+    },
+    {
+      "choice": "A",
+      "risk": "B"
+    }
+  ],
+  "exhibit": [
+    {
+      "choice": "B",
+      "risk": "B"
+    },
+    {
+      "choice": "A",
+      "risk": "A"
+    }
+  ],
+  "garden": [
+    {
+      "choice": "B",
+      "risk": "B"
+    },
+    {
+      "choice": "A",
+      "risk": "A"
+    }
+  ],
+  "radio": [
+    {
+      "choice": "A",
+      "risk": "B"
+    },
+    {
+      "choice": "B",
+      "risk": "A"
+    }
+  ]
+}

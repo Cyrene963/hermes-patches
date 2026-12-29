@@ -10,3 +10,26 @@ memory_identity.local.yaml
 shadow_audit/
 memory_os_eval_*.json
 privacy-extra-patterns.local
+.pytest_cache/
+.venv/
+*.db*
+*.sqlite*
+*.jsonl
+.env
+.ruff_cache/
+
+# Migration input is private
+*.memory-export.json
+# Common raw exports. Work with the review page and source files outside the checkout.
+conversations.json
+conversations-*.json
+chat.html
+result.json
+ChatExport*/
+
+# Local model weights and isolated inference environments
+*.onnx
+*.gguf
+*.safetensors
+encoder-runtime/
+.encoder-*/

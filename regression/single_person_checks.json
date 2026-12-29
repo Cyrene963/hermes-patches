@@ -1,0 +1,242 @@
+[
+  {
+    "lang": "en",
+    "target": "de",
+    "a": "My classmate Priya prefers narrow margins on printed study guides.",
+    "first": "What kind of margins does my classmate Priya prefer on a handout?",
+    "alias": "I'm making study guides for Priya, who takes the same course as me. How wide should the margins be?",
+    "cross": "Wie breit sollen die Ränder auf einem Lernblatt für meine Mitschülerin Priya sein?",
+    "second": "What margins does my cousin Priya like on printed study guides?",
+    "contrast": "This time it's for Priya, my cousin, not Priya from class. How wide should the margins be?"
+  },
+  {
+    "lang": "zh",
+    "target": "ja",
+    "a": "物业小哥冯哲常说耳塞要选泡棉的，硅胶的他戴不住。",
+    "first": "物业小哥冯哲喜欢哪种耳塞来着？",
+    "alias": "给小区里负责物业的冯哲备副耳塞，什么材质合适？",
+    "cross": "マンションの管理スタッフの馮哲さんにはどんな素材の耳栓が合う？",
+    "second": "我同桌冯哲喜欢什么材质的耳塞？",
+    "contrast": "我说的不是管物业的那位，是我同桌冯哲。他喜欢什么样的耳塞？"
+  },
+  {
+    "lang": "sw",
+    "target": "en",
+    "a": "Shangazi yangu Zahra hupendelea mapazia mazito ili chumba kiwe na giza.",
+    "first": "Shangazi yangu Zahra anapenda mapazia ya aina gani?",
+    "alias": "Kwa Zahra, dada wa baba yangu, nichague mapazia mepesi au mazito?",
+    "cross": "What sort of curtains would suit my aunt Zahra?",
+    "second": "Jirani yangu Zahra hupendelea mapazia ya aina gani?",
+    "contrast": "Namaanisha Zahra jirani yangu, si shangazi yangu. Nimchagulie mapazia gani?"
+  },
+  {
+    "lang": "ar",
+    "target": "fr",
+    "a": "زميلتي هناء تفضل دفاتر الرسم ذات الورق الخشن لأنها ترسم بالفحم.",
+    "first": "ما نوع الورق الذي تفضله زميلتي هناء في دفاتر الرسم؟",
+    "alias": "أريد شراء دفتر رسم لهناء التي تعمل معي، أي ورق يناسبها؟",
+    "cross": "Quel papier choisir pour le carnet de dessin de ma collègue Hanaa ?",
+    "second": "ما نوع ورق الرسم الذي تفضله أختي هناء؟",
+    "contrast": "أسأل عن أختي هناء لا عن زميلتي، أي ورق تختار للرسم؟"
+  },
+  {
+    "lang": "uk",
+    "target": "pl",
+    "a": "Мій сусід Назар любить настільні лампи з теплим світлом.",
+    "first": "Яке світло подобається моєму сусідові Назару в настільній лампі?",
+    "alias": "Назар живе у квартирі поруч зі мною. З яким світлом йому вибрати лампу для столу?",
+    "cross": "Jakie światło lubi mój sąsiad Nazar w lampie biurkowej?",
+    "second": "Яке світло любить мій тренер Назар у настільній лампі?",
+    "contrast": "Маю на увазі тренера Назара, а не сусіда. Яку настільну лампу йому взяти?"
+  },
+  {
+    "lang": "es",
+    "target": "pt",
+    "a": "Mi tía Raquel insiste en que las macetas tengan agujeros de drenaje.",
+    "first": "¿Cómo prefiere las macetas mi tía Raquel?",
+    "alias": "Voy al vivero por unas macetas para Raquel, la hermana de mi madre. ¿En qué me fijo?",
+    "cross": "Que tipo de vaso de plantas a minha tia Raquel prefere?",
+    "second": "¿Qué macetas prefiere mi compañera Raquel?",
+    "contrast": "Busco macetas para mi compañera Raquel, no para mi tía. ¿Qué me aconsejas para ella?"
+  },
+  {
+    "lang": "pt",
+    "target": "es",
+    "a": "Meu chefe Caio gosta de receber os relatórios em duas colunas.",
+    "first": "Qual é o formato que meu chefe Caio prefere nos relatórios?",
+    "alias": "Quando preparo um relatório para Caio, que dirige meu departamento, como distribuo o texto?",
+    "cross": "¿Cómo quiere mi jefe Caio que estén organizados los informes?",
+    "second": "Como meu irmão Caio prefere os relatórios?",
+    "contrast": "É para o meu irmão Caio e não para o meu chefe. Qual é o formato de relatório que ele prefere?"
+  },
+  {
+    "lang": "fr",
+    "target": "it",
+    "a": "Ma colocataire Agnès préfère les patères en bois qui ne rayent pas ses sacs.",
+    "first": "Quel type de patères aime ma colocataire Agnès ?",
+    "alias": "Je partage mon appartement avec Agnès. Quelle matière choisir pour ses patères ?",
+    "cross": "Di quale materiale dovrebbero essere i ganci per la mia coinquilina Agnès?",
+    "second": "Quel genre de patères préfère ma grand-mère Agnès ?",
+    "contrast": "Je parle d'Agnès, ma grand-mère, pas de ma colocataire. Quelles patères acheter pour elle ?"
+  },
+  {
+    "lang": "de",
+    "target": "nl",
+    "a": "Mein Onkel Bastian nimmt zum Zelten immer einen rechteckigen Schlafsack mit.",
+    "first": "Welche Form hat der Schlafsack, den mein Onkel Bastian zum Zelten nimmt?",
+    "alias": "Bastian ist der Bruder meines Vaters. Was für einen Schlafsack würde er zum Campen wählen?",
+    "cross": "Wat voor slaapzak neemt mijn oom Bastian mee als hij gaat kamperen?",
+    "second": "Welche Form bevorzugt mein Kollege Bastian bei Schlafsäcken?",
+    "contrast": "Ich gehe mit meinem Kollegen Bastian zelten, nicht mit meinem Onkel. Welche Schlafsackform gefällt ihm?"
+  },
+  {
+    "lang": "ja",
+    "target": "zh",
+    "a": "従兄の陽介は弁当箱なら仕切りが動かせるものを選ぶ。",
+    "first": "従兄の陽介はどんな弁当箱を選ぶ？",
+    "alias": "私のおばの息子の陽介にお弁当箱を贈るなら、どんな機能があると喜ぶ？",
+    "cross": "我表哥阳介挑便当盒时有什么要求？",
+    "second": "後輩の陽介が好きな弁当箱ってどんなもの？",
+    "contrast": "従兄じゃなくて後輩の陽介の話ね。どんな弁当箱が好みなの？"
+  },
+  {
+    "lang": "ko",
+    "target": "en",
+    "a": "내 사촌 다현이는 미술 전시를 볼 때 오디오 가이드가 있는 곳을 좋아해.",
+    "first": "내 사촌 다현이는 어떤 미술 전시를 좋아해?",
+    "alias": "우리 이모 딸 다현이랑 전시 보러 갈 건데 어떤 서비스가 있으면 좋을까?",
+    "cross": "What does my cousin Dahyun look for when choosing an art exhibition?",
+    "second": "내 동료 다현이는 미술 전시를 고를 때 뭘 중요하게 생각해?",
+    "contrast": "사촌 말고 직장 동료 다현이가 좋아하는 전시는 어떤 거야?"
+  },
+  {
+    "lang": "tr",
+    "target": "de",
+    "a": "Kuzenim Selim uzun yolculuklarda boynunu destekleyen bir yastık kullanıyor.",
+    "first": "Kuzenim Selim yolculukta nasıl bir yastık kullanıyor?",
+    "alias": "Teyzemin oğlu Selim için bir seyahat yastığı alacağım, nasıl olsun?",
+    "cross": "Was für ein Kissen benutzt mein Cousin Selim auf langen Reisen?",
+    "second": "Komşum Selim yolculuklarda hangi tür yastığı seviyor?",
+    "contrast": "Kuzenimden değil komşum Selim'den söz ediyorum. Seyahat için nasıl bir yastık ister?"
+  },
+  {
+    "lang": "nl",
+    "target": "fr",
+    "a": "Mijn schoonzus Noor kiest altijd een regenjas met een afneembare capuchon.",
+    "first": "Wat voor regenjas kiest mijn schoonzus Noor meestal?",
+    "alias": "Ik zoek een regenjas voor Noor, de vrouw van mijn broer. Waar moet ik op letten?",
+    "cross": "Quel imperméable préfère ma belle-sœur Noor ?",
+    "second": "Welke regenjas zou mijn buurvrouw Noor kiezen?",
+    "contrast": "Ik zoek een jas voor mijn buurvrouw Noor, niet mijn schoonzus. Wat voor regenjas bevalt haar?"
+  },
+  {
+    "lang": "it",
+    "target": "fr",
+    "a": "Mio nipote Elio preferisce le matite colorate con il fusto triangolare.",
+    "first": "Che matite colorate piacciono a mio nipote Elio?",
+    "alias": "Sto comprando delle matite per Elio, il figlio di mia sorella. Che forma dovrebbero avere?",
+    "cross": "Quelle forme de crayons de couleur plaît à mon neveu Elio ?",
+    "second": "Che matite colorate preferisce il mio collega Elio?",
+    "contrast": "Parlo di Elio, il collega, non di mio nipote. Quali matite colorate comprerebbe?"
+  },
+  {
+    "lang": "pl",
+    "target": "uk",
+    "a": "Moja babcia Zofia lubi czytać książki drukowane dużą czcionką.",
+    "first": "Jaki druk w książkach lubi moja babcia Zofia?",
+    "alias": "Wybieram książkę dla Zofii, mamy mojego taty. Na co zwrócić uwagę w tekście?",
+    "cross": "Яким шрифтом мають бути надруковані книжки для моєї бабусі Зофії?",
+    "second": "Jaki druk w książkach lubi moja sąsiadka Zofia?",
+    "contrast": "Chodzi o sąsiadkę Zofię, a nie o babcię. Jakie wydanie książki lubi czytać?"
+  },
+  {
+    "lang": "id",
+    "target": "ms",
+    "a": "Paman saya, Damar, lebih suka cangkir teh yang pegangannya lebar.",
+    "first": "Cangkir teh seperti apa yang disukai paman saya Damar?",
+    "alias": "Saya mau beli cangkir buat Damar, adik ayah saya. Model apa yang cocok?",
+    "cross": "Apakah jenis cawan teh kegemaran bapa saudara saya Damar?",
+    "second": "Cangkir teh seperti apa kesukaan guru saya Damar?",
+    "contrast": "Yang saya maksud guru saya Damar, bukan paman saya. Dia suka cangkir teh yang bagaimana?"
+  },
+  {
+    "lang": "vi",
+    "target": "en",
+    "a": "Em trai tôi là Khôi chỉ thích loại ba lô có ngăn riêng để đựng giày.",
+    "first": "Em trai tôi là Khôi thích loại ba lô nào?",
+    "alias": "Khôi là em ruột của tôi. Nên chọn ba lô có đặc điểm gì cho em ấy?",
+    "cross": "What feature would my younger brother Khôi look for in a backpack?",
+    "second": "Đồng nghiệp của tôi là Khôi thích ba lô như thế nào?",
+    "contrast": "Tôi đang nói đến anh Khôi đồng nghiệp, không phải em trai tôi. Nên chọn ba lô nào cho anh ấy?"
+  },
+  {
+    "lang": "hi",
+    "target": "en",
+    "a": "मेरी मौसी राधा को ऐसे बगीचे पसंद हैं जहाँ बैठने के लिए छायादार जगह हो।",
+    "first": "मेरी मौसी राधा को कैसे बगीचे पसंद हैं?",
+    "alias": "मैं अपनी माँ की बहन राधा के साथ बगीचे जा रही हूँ। वहाँ किस सुविधा पर ध्यान दूँ?",
+    "cross": "What kind of garden does my aunt Radha like to visit?",
+    "second": "मेरी सहेली राधा को कैसे बगीचे पसंद हैं?",
+    "contrast": "मैं अपनी सहेली राधा की बात कर रही हूँ, मौसी की नहीं। उसे किस तरह का बगीचा पसंद आएगा?"
+  },
+  {
+    "lang": "sv",
+    "target": "de",
+    "a": "Min morbror Oskar föredrar kartor i fickformat när han vandrar.",
+    "first": "Vilken storlek på vandringskartor föredrar min morbror Oskar?",
+    "alias": "Oskar är min mammas bror. Hur stor karta borde jag köpa åt honom inför vandringen?",
+    "cross": "Welches Kartenformat bevorzugt mein Onkel Oskar beim Wandern?",
+    "second": "Vad föredrar min granne Oskar för storlek på vandringskartor?",
+    "contrast": "Jag menar min granne Oskar och inte min morbror. Vilken sorts karta vill han ha till vandringen?"
+  },
+  {
+    "lang": "el",
+    "target": "it",
+    "a": "Η ξαδέλφη μου Δανάη προτιμάει γλάστρες από πηλό για τα μυρωδικά της.",
+    "first": "Τι γλάστρες προτιμάει η ξαδέλφη μου Δανάη για τα μυρωδικά της;",
+    "alias": "Η Δανάη είναι η κόρη της θείας μου. Από τι υλικό να είναι οι γλάστρες που θα της πάρω;",
+    "cross": "Di che materiale preferisce i vasi per le erbe aromatiche mia cugina Danae?",
+    "second": "Τι γλάστρες θέλει η συνάδελφός μου Δανάη για τα μυρωδικά της;",
+    "contrast": "Μιλάω για τη συνάδελφό μου Δανάη και όχι για την ξαδέλφη μου. Τι γλάστρες προτιμάει;"
+  },
+  {
+    "lang": "ro",
+    "target": "fr",
+    "a": "Sora mea Ilinca preferă caietele cu spirală pentru a întoarce ușor paginile.",
+    "first": "Ce fel de caiete preferă sora mea Ilinca?",
+    "alias": "Ilinca și cu mine avem aceiași părinți. Cum îi plac caietele, ca să poată întoarce paginile ușor?",
+    "cross": "Quel type de cahier préfère ma sœur Ilinca ?",
+    "second": "Ce caiete preferă vecina mea Ilinca?",
+    "contrast": "Întreb de Ilinca, vecina mea, nu de sora mea. Ce caiete vrea?"
+  },
+  {
+    "lang": "fi",
+    "target": "sv",
+    "a": "Serkkuni Aino pitää seinäkelloista, jotka eivät tikitä.",
+    "first": "Millaisesta seinäkellosta serkkuni Aino pitää?",
+    "alias": "Aino on tätini tytär. Mitä kannattaa ottaa huomioon, kun ostan hänelle seinäkellon?",
+    "cross": "Vilken sorts väggklocka tycker min kusin Aino om?",
+    "second": "Millaisesta seinäkellosta naapurini Aino pitää?",
+    "contrast": "Tarkoitan naapuriani Ainoa enkä serkkuani. Millaista seinäkelloa hän toivoo?"
+  },
+  {
+    "lang": "th",
+    "target": "en",
+    "a": "ป้าของฉันชื่อมะลิชอบกระเป๋าผ้าที่มีซิปปิดปากกระเป๋า",
+    "first": "ป้ามะลิของฉันชอบกระเป๋าผ้าแบบไหน",
+    "alias": "พี่สาวของแม่ฉันชื่อมะลิ ถ้าจะซื้อกระเป๋าผ้าให้ควรเลือกแบบไหน",
+    "cross": "What kind of cloth bag does my aunt Mali prefer?",
+    "second": "เพื่อนร่วมงานของฉันชื่อมะลิชอบกระเป๋าผ้าแบบไหน",
+    "contrast": "ฉันหมายถึงมะลิที่เป็นเพื่อนร่วมงาน ไม่ใช่ป้าของฉัน เธอชอบกระเป๋าผ้าแบบไหน"
+  },
+  {
+    "lang": "cs",
+    "target": "pl",
+    "a": "Můj strýc Radek dává u budíku přednost tichému zvonění.",
+    "first": "Jaké zvonění budíku má nejraději můj strýc Radek?",
+    "alias": "Radek je bratr mého táty. Jak hlasitý budík bych mu měl koupit?",
+    "cross": "Jak głośny budzik lubi mój wujek Radek?",
+    "second": "Jaké zvonění budíku má rád můj soused Radek?",
+    "contrast": "Myslím souseda Radka, ne svého strýce. Jaký zvuk budíku mu vyhovuje?"
+  }
+]

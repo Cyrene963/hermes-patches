@@ -1,1 +1,0 @@
-"""Memory Graph web package."""

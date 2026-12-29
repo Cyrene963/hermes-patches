@@ -1,0 +1,438 @@
+{
+  "date_utc": "2026-12-20",
+  "schema_version": 1,
+  "memory_lite": "2.2.0",
+  "control_v21": "981339c0dcd6518e38825024d657592437d17f56",
+  "environment": "Linux x86_64, Python 3.14.11. Official Hermes clients against local Bot API and Responses fakes. Synthetic input, predetermined replies, no real provider billing.",
+  "estimator": "tiktoken 0.14.0 o200k_base on compact JSON {instructions,input} plus tools. Only the common first 12 DM requests count for the comparison. Turn 13-20 in the new plugin and 3 more cross-channel requests check behavior only. Paths, timestamps and IDs can affect counts.",
+  "release_tests": {
+    "1.0.8": {
+      "upstream_commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+      "cli": {
+        "tool_roundtrip": {
+          "models": [
+            "gpt-6.3-astra",
+            "gpt-6.3-astra",
+            "gpt-6.2-sol",
+            "gpt-6.3-astra"
+          ],
+          "effort": [
+            "high",
+            "high",
+            "medium",
+            "high"
+          ],
+          "requests": 4,
+          "sdk_missing_annotations_on_request": [],
+          "cache_metered_without_double_counting": true,
+          "read_file": true,
+          "resumed_with_tool_history": true,
+          "replay_limited_to_current_turn": true,
+          "note_per_request": 1
+        },
+        "baseline_roundtrip": {
+          "models": [
+            "gpt-6.2-sol",
+            "gpt-6.2-sol",
+            "gpt-6.2-sol",
+            "gpt-6.2-sol"
+          ],
+          "sdk_missing_annotations_on_request": [
+            4
+          ]
+        }
+      },
+      "telegram": {
+        "2.1.0": {
+          "main_calls": 12,
+          "aux_calls": 0,
+          "sdk_invalid_requests": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "first_12_old_new_copies": [
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "wrong_memory_turns": 10,
+          "after_forget_copies": 8,
+          "first_12": {
+            "instructions_input_est": 37114,
+            "tools_est": 25872,
+            "total_est": 62986
+          }
+        },
+        "2.2.0": {
+          "main_calls": 20,
+          "aux_calls": 0,
+          "sdk_invalid_requests": [],
+          "first_12_old_new_copies": [
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "wrong_memory_turns": 0,
+          "after_forget_copies": 0,
+          "first_12": {
+            "instructions_input_est": 34410,
+            "tools_est": 21828,
+            "total_est": 56238
+          },
+          "handoff": {
+            "additional_requests": 3,
+            "dm_to_cli": true,
+            "cli_to_dm": true,
+            "separate_history": true
+          }
+        }
+      },
+      "first_12_reduction_pct": 10.71,
+      "opt_in_topic_review": {
+        "host_calls_in_example": 1,
+        "model": "gpt-6.2-sol",
+        "max_output_tokens_on_wire": null,
+        "activation": "manual"
+      },
+      "v21_to_v22_resume": {
+        "original_question_kept": true,
+        "original_answer_kept": true,
+        "old_added_note_sent_after_forget": false,
+        "sdk_errors": 0
+      },
+      "single_request_cli": {
+        "stock": {
+          "tools": 19,
+          "instructions_input_est": 3150,
+          "tools_est": 7335,
+          "total_est": 10485,
+          "requests": 1
+        },
+        "tools_only": {
+          "tools": 8,
+          "instructions_input_est": 2034,
+          "tools_est": 2177,
+          "total_est": 4211,
+          "requests": 1
+        },
+        "lite": {
+          "tools": 8,
+          "instructions_input_est": 2073,
+          "tools_est": 1840,
+          "total_est": 3913,
+          "requests": 1
+        }
+      },
+      "interactive_cli": {
+        "consecutive_models": [
+          "gpt-6.3-astra",
+          "gpt-6.2-sol",
+          "gpt-6.3-astra"
+        ],
+        "sdk_errors": 0,
+        "matching_memos_per_request": 1
+      }
+    },
+    "1.0.7": {
+      "upstream_commit": "364f6582025d4c9c85690e1030924699f175b02d",
+      "cli": {
+        "tool_roundtrip": {
+          "models": [
+            "gpt-6.3-astra",
+            "gpt-6.3-astra",
+            "gpt-6.2-sol",
+            "gpt-6.3-astra"
+          ],
+          "effort": [
+            "high",
+            "high",
+            "medium",
+            "high"
+          ],
+          "requests": 4,
+          "sdk_missing_annotations_on_request": [],
+          "cache_metered_without_double_counting": true,
+          "read_file": true,
+          "resumed_with_tool_history": true,
+          "replay_limited_to_current_turn": true,
+          "note_per_request": 1
+        },
+        "baseline_roundtrip": {
+          "models": [
+            "gpt-6.2-sol",
+            "gpt-6.2-sol",
+            "gpt-6.2-sol",
+            "gpt-6.2-sol"
+          ],
+          "sdk_missing_annotations_on_request": [
+            4
+          ]
+        }
+      },
+      "telegram": {
+        "2.1.0": {
+          "main_calls": 12,
+          "aux_calls": 0,
+          "sdk_invalid_requests": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "first_12_old_new_copies": [
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "wrong_memory_turns": 10,
+          "after_forget_copies": 8,
+          "first_12": {
+            "instructions_input_est": 37148,
+            "tools_est": 25872,
+            "total_est": 63020
+          }
+        },
+        "2.2.0": {
+          "main_calls": 20,
+          "aux_calls": 0,
+          "sdk_invalid_requests": [],
+          "first_12_old_new_copies": [
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "wrong_memory_turns": 0,
+          "after_forget_copies": 0,
+          "first_12": {
+            "instructions_input_est": 34462,
+            "tools_est": 21828,
+            "total_est": 56290
+          },
+          "handoff": {
+            "additional_requests": 3,
+            "dm_to_cli": true,
+            "cli_to_dm": true,
+            "separate_history": true
+          }
+        }
+      },
+      "first_12_reduction_pct": 10.68,
+      "opt_in_topic_review": {
+        "host_calls_in_example": 1,
+        "model": "gpt-6.2-sol",
+        "max_output_tokens_on_wire": null,
+        "activation": "manual"
+      },
+      "v21_to_v22_resume": {
+        "original_question_kept": true,
+        "original_answer_kept": true,
+        "old_added_note_sent_after_forget": false,
+        "sdk_errors": 0
+      }
+    }
+  },
+  "lookup_sample": {
+    "conditions": "One local development run of regression.lookup on synthetic manual notes, median of 7 lookups, by query length. Not a service guarantee.",
+    "notes": 512,
+    "terms_per_note": 8,
+    "median_ms": {
+      "5": 3.45,
+      "8192": 55.11,
+      "8180": 35.32
+    }
+  }
+}

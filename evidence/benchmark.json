@@ -1,0 +1,23 @@
+{
+  "stock": {
+    "tools": 19,
+    "messages_est": 3053,
+    "tools_est": 7329,
+    "total_est": 10382,
+    "requests": 1
+  },
+  "tools_only": {
+    "tools": 8,
+    "messages_est": 1944,
+    "tools_est": 2159,
+    "total_est": 4103,
+    "requests": 1
+  },
+  "lite": {
+    "tools": 8,
+    "messages_est": 1971,
+    "tools_est": 2159,
+    "total_est": 4130,
+    "requests": 1
+  }
+}

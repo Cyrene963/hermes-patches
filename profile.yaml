@@ -1,0 +1,70 @@
+model:
+  provider: openai-codex
+  default: gpt-6.2-sol
+agent:
+  reasoning_effort: medium
+  reasoning_overrides:
+    gpt-6.3-astra: high
+    gpt-6.2-sol: medium
+  max_turns: 24
+plugins:
+  enabled: [memory_lite]
+  entries:
+    memory_lite:
+      llm:
+        allow_provider_override: true
+        allowed_providers: [openai-codex]
+        allow_model_override: true
+        allowed_models: [gpt-6.2-sol]
+security:
+  allow_lazy_installs: false
+memory:
+  memory_enabled: false
+  user_profile_enabled: false
+  nudge_interval: 0
+skills:
+  creation_nudge_interval: 0
+  write_approval: true
+auxiliary:
+  background_review:
+    enabled: false
+    provider: openai-codex
+    model: gpt-6.2-sol
+    max_input_tokens: 24000
+  title_generation:
+    enabled: false
+    provider: openai-codex
+    model: gpt-6.2-sol
+    reasoning_effort: low
+  compression:
+    provider: openai-codex
+    model: gpt-6.2-sol
+    reasoning_effort: low
+  vision:
+    provider: openai-codex
+    model: gpt-6.2-sol
+    reasoning_effort: low
+  web_extract:
+    provider: openai-codex
+    model: gpt-6.2-sol
+    reasoning_effort: low
+delegation:
+  provider: openai-codex
+  model: gpt-6.2-sol
+  max_concurrent_children: 1
+compression:
+  codex_responses_native: false
+  prepare_ahead: false
+  proactive_prune_tokens: 32000
+platform_toolsets:
+  cli: [file, terminal, todo, session_search]
+  telegram: [file, terminal, todo]
+  cron: [file]
+telegram:
+  group_policy: disabled
+  unauthorized_dm_behavior: ignore
+
+onboarding:
+  profile_build: "off"
+display:
+  prompt_suggestions: false

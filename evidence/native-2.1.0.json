@@ -1,0 +1,160 @@
+{
+  "date": "2026-12-20",
+  "plugin": "memory_lite 2.1.0",
+  "offline": true,
+  "transport": "openai-codex via upstream loopback Responses fixture",
+  "python": "3.14.11",
+  "tokens": {
+    "upstream": "v1.0.8",
+    "method": "o200k_base, compact JSON for instructions + input, and tools. First main request only, no billable usage.",
+    "before_unmanaged_profile": {
+      "stock": {
+        "tools": 19,
+        "instructions_input_est": 3094,
+        "tools_est": 7335,
+        "total_est": 10429,
+        "requests": 1
+      },
+      "tools_only": {
+        "tools": 8,
+        "instructions_input_est": 1990,
+        "tools_est": 2177,
+        "total_est": 4167,
+        "requests": 1
+      },
+      "lite": {
+        "tools": 8,
+        "instructions_input_est": 2024,
+        "tools_est": 2177,
+        "total_est": 4201,
+        "requests": 1
+      }
+    },
+    "final": {
+      "stock": {
+        "tools": 19,
+        "instructions_input_est": 3094,
+        "tools_est": 7335,
+        "total_est": 10429,
+        "requests": 1
+      },
+      "tools_only": {
+        "tools": 8,
+        "instructions_input_est": 1982,
+        "tools_est": 2177,
+        "total_est": 4159,
+        "requests": 1
+      },
+      "lite": {
+        "tools": 8,
+        "instructions_input_est": 2012,
+        "tools_est": 2177,
+        "total_est": 4189,
+        "requests": 1
+      }
+    }
+  },
+  "tests": {
+    "v1.0.7": {
+      "baseline_roundtrip": {
+        "models": [
+          "gpt-6.2-sol",
+          "gpt-6.2-sol",
+          "gpt-6.2-sol",
+          "gpt-6.2-sol"
+        ],
+        "sdk_missing_annotations_on_request": [
+          4
+        ]
+      },
+      "tool_roundtrip": {
+        "models": [
+          "gpt-6.3-astra",
+          "gpt-6.3-astra",
+          "gpt-6.2-sol",
+          "gpt-6.3-astra"
+        ],
+        "effort": [
+          "high",
+          "high",
+          "medium",
+          "high"
+        ],
+        "requests": 4,
+        "sdk_missing_annotations_on_request": [
+          4
+        ],
+        "read_file": true,
+        "resumed_with_tool_history": true,
+        "replay_limited_to_current_turn": true,
+        "note_per_request": 1
+      },
+      "telegram_bot_api_loopback": {
+        "gateway": "hermes gateway run",
+        "owner_command": true,
+        "models": [
+          "gpt-6.3-astra",
+          "gpt-6.2-sol"
+        ],
+        "foreign_or_group_replies": 0
+      }
+    },
+    "v1.0.8": {
+      "baseline_roundtrip": {
+        "models": [
+          "gpt-6.2-sol",
+          "gpt-6.2-sol",
+          "gpt-6.2-sol",
+          "gpt-6.2-sol"
+        ],
+        "sdk_missing_annotations_on_request": [
+          4
+        ]
+      },
+      "tool_roundtrip": {
+        "models": [
+          "gpt-6.3-astra",
+          "gpt-6.3-astra",
+          "gpt-6.2-sol",
+          "gpt-6.3-astra"
+        ],
+        "effort": [
+          "high",
+          "high",
+          "medium",
+          "high"
+        ],
+        "requests": 4,
+        "sdk_missing_annotations_on_request": [
+          4
+        ],
+        "read_file": true,
+        "resumed_with_tool_history": true,
+        "replay_limited_to_current_turn": true,
+        "note_per_request": 1
+      },
+      "telegram_bot_api_loopback": {
+        "gateway": "hermes gateway run",
+        "owner_command": true,
+        "models": [
+          "gpt-6.3-astra",
+          "gpt-6.2-sol"
+        ],
+        "foreign_or_group_replies": 0
+      },
+      "interactive_terminal": {
+        "invocation": "hermes",
+        "prompts": 3,
+        "models": [
+          "gpt-6.3-astra",
+          "gpt-6.2-sol",
+          "gpt-6.3-astra"
+        ],
+        "note_per_request": 1,
+        "sdk_replay_warning_on_request": [
+          3
+        ]
+      }
+    }
+  }
+}

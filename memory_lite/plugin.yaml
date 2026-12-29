@@ -1,0 +1,10 @@
+name: memory_lite
+version: 3.1.0
+description: "Private archives, evidence review, scoped memory and per-turn routing."
+provides_hooks:
+  - pre_gateway_dispatch
+  - pre_llm_call
+  - on_session_end
+  - pre_tool_call
+  - post_api_request
+  - post_auxiliary_call

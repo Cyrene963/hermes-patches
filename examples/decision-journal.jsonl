@@ -1,0 +1,4 @@
+{"locator":"sala","dated":"2025-06-01","speaker":"owner","excerpt":"Elegí la sala espaciosa a pesar del ruido.","original":"Elegí la sala espaciosa a pesar del ruido.","kind":"choice"}
+{"locator":"audio","dated":"2025-06-03","speaker":"owner","excerpt":"En la primera reunión no se oía bien la grabación.","original":"En la primera reunión no se oía bien la grabación.","kind":"outcome","link":"sala"}
+{"locator":"小组","dated":"2025-06-04","speaker":"owner","excerpt":"小组讨论时，隔音比面积重要。","original":"小组讨论时，隔音比面积重要。","kind":"counterexample","link":"sala"}
+{"locator":"友人","dated":"2025-06-01","speaker":"owner","excerpt":"友人には広い部屋を勧めました。","original":"友人には広い部屋を勧めました。","kind":"advice"}

@@ -1,0 +1,989 @@
+<!doctype html>
+<html lang="zh-CN" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-NTGYwgf6+md+ZkVbS83QqsdVMPH4rfOJ2e42aLZh7uE=' 'sha256-WrjHgzpywUAqEJF8p5X3dadVVbKEyLjOVXBtFsYiHvw='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Hermes · 原话整理</title>
+<style>
+:root{color-scheme:light dark;--paper:#f5f4ee;--page:#fffefa;--ink:#142e2a;--ink2:#51655e;--rule:#d3dbd3;--leaf:#146454;--tint:#e2efe7;--on:#fff;--flag:#ab4622;--soft:#f8ead4;--line:#b9782a}
+@media(prefers-color-scheme:dark){:root{--paper:#121c1c;--page:#182625;--ink:#f4f6ef;--ink2:#b2c5c1;--rule:#394e49;--leaf:#9edcbd;--tint:#213f36;--on:#112f26;--flag:#ffad85;--soft:#433322;--line:#f1b768}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main,header{max-width:1120px;margin:auto;padding:0 clamp(16px,4vw,48px)}
+header{height:82px;display:flex;align-items:center;gap:12px}
+header b{font:600 23px/1 Georgia,serif;letter-spacing:-.7px}
+header span{color:var(--ink2);font-size:14px}
+header button{margin-inline-start:auto}
+header svg,.accent{color:var(--leaf)}
+section,article,aside{background:var(--page);border:1px solid var(--rule);border-radius:21px;min-width:0}
+article{padding:clamp(16px,3vw,32px)}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{line-height:1.26;text-wrap:balance}
+h1{font-size:clamp(29px,3.7vw,42px);font-weight:650;letter-spacing:-.03em}
+h2{font-size:22px;font-weight:650}
+h3{font-size:17px}
+button,input,textarea,select{font:inherit;min-height:44px;max-width:100%;min-width:0;border:1px solid var(--rule);border-radius:11px;padding:9px 13px;background:var(--page);color:inherit}
+button{font-weight:550;cursor:pointer;line-height:1.4}
+button:hover:not(:disabled){background:var(--tint)}
+button:disabled{cursor:default;opacity:.53}
+button.primary{background:var(--leaf);border-color:var(--leaf);color:var(--on)}
+button.primary:hover:not(:disabled){background:var(--leaf);filter:brightness(1.12)}
+button.slim{background:none;border-color:transparent;color:var(--leaf);padding-inline:7px}
+input:not([type=checkbox]),select,textarea{width:100%}
+input[type=checkbox]{min-height:20px;min-width:20px;margin:3px 6px 0 0;accent-color:var(--leaf)}
+textarea{display:block;background:var(--paper);padding:16px;resize:vertical;line-height:1.7}
+:focus-visible{outline:3px solid var(--line);outline-offset:2px}
+[hidden]{display:none!important}
+.row{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.between{justify-content:space-between}
+.stack{display:grid;gap:16px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.wrap{padding:clamp(17px,3.2vw,36px)}
+#start{display:grid;grid-template-columns:minmax(0,3fr) minmax(205px,1.1fr);gap:32px;align-items:center;padding:clamp(22px,5.2vw,60px)}
+#start p{max-width:40em}
+#start .row{margin-top:8px}
+.drawing{width:100%;height:auto;max-width:282px;margin:auto}
+.tiny{font-size:14px;color:var(--ink2)}
+.cap{font-size:13px;letter-spacing:.06em;font-weight:650;color:var(--leaf)}
+#alert{padding:12px 16px;background:var(--soft);color:var(--flag);border-radius:10px;margin:0 0 14px}
+#privacy{max-width:920px;margin:20px auto 48px;padding:0 5px;color:var(--ink2);font-size:14px}
+#privacy p{margin-top:7px}
+summary{cursor:pointer;font-weight:600;color:var(--ink)}
+#overview{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:0 0 18px}
+#overview h1{font-size:26px}
+#work{display:grid;align-items:start;grid-template-columns:minmax(280px,.95fr) minmax(0,1.55fr);gap:16px}
+#listBox{padding:14px}
+#listBox .row{gap:4px}
+#results{border-block:1px solid var(--rule)}
+.entry{display:grid;text-align:start;padding:12px;gap:3px;width:100%;border:1px solid transparent;border-bottom-color:var(--rule);border-radius:0;font-size:15px;font-weight:400}
+.entry:last-child{border-bottom-color:transparent}
+.entry[aria-current=true]{background:var(--tint);border-radius:12px;border:1px solid var(--leaf)}
+.entry .sample{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;line-height:1.52}
+.entry .tiny{font-size:12px}
+#kindFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:grid;min-width:0;gap:6px}
+label>span:first-child{font-size:14px;font-weight:550}
+#quote{white-space:pre-wrap;font-size:17px;min-height:44px;padding:12px 14px;border-inline-start:3px solid var(--line);background:var(--soft);border-radius:0 9px 9px 0}
+#why{color:var(--flag);font-size:14px}
+#infoBox{background:var(--tint);border-radius:10px;padding:12px 16px}
+#export{margin-top:18px;display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:18px;padding:18px 23px}
+#export label{display:flex;align-items:flex-start}
+#export label span{font-size:14px}
+#remove{color:var(--flag)}
+#none{text-align:center;padding:26px 10px}
+#source{font-size:16px}
+.tag{border-radius:99px;background:var(--tint);color:var(--leaf);font-size:13px;font-weight:600;padding:5px 11px}
+noscript{color:var(--flag)}
+@media(max-width:790px){#start{grid-template-columns:1fr}.drawing{display:none}#work,#export{grid-template-columns:minmax(0,1fr)}#listBox{padding:12px}#listBox .entry{padding:9px 11px}.entry .sample{-webkit-line-clamp:1}#kindFields{grid-template-columns:minmax(0,1fr)}header{height:72px}header span{display:none}#source{height:133px}#overview h1{font-size:23px}#export{padding:17px}.stack{gap:12px}}
+@media(max-width:390px){header{gap:7px}header b{font-size:21px}#start{padding:18px}button{font-size:15px}#add{width:100%}}
+</style>
+</head>
+<body>
+<header>
+<svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true">
+<rect x="1" y="1" width="32" height="32" rx="10" fill="currentColor"/>
+<path d="M9 22V11m0 6h11m-5 6 4-12m4 11V11" stroke="var(--on)" stroke-width="2.3" stroke-linecap="round"/></svg>
+<b>Hermes</b><span data-i="tool"></span>
+<button class="slim" id="language" lang="en">English</button>
+</header>
+<main>
+<noscript>请在支持 JavaScript 的本机浏览器打开。Open this file locally with JavaScript enabled.</noscript>
+<div role="alert" id="alert" hidden></div>
+<section id="start">
+<div class="stack">
+<div><span class="tag" data-i="offline"></span></div>
+<h1 data-i="title"></h1>
+<p data-i="lead"></p>
+<div class="row"><button class="primary" id="open" data-i="open"></button><button id="try" data-i="demo"></button></div>
+<input type="file" id="file" accept=".json,.md,.txt" hidden>
+<p class="tiny" data-i="accepted"></p>
+<div id="tele" hidden class="stack">
+<label><span data-i="selfPrompt"></span><input type="text" autocorrect="off" autocomplete="off" spellcheck="false" inputmode="numeric" id="myID" maxlength="16"></label>
+<div class="row"><button id="retry" class="primary" data-i="continue"></button><button id="cancelID" data-i="cancel"></button></div>
+</div>
+</div>
+<svg class="drawing" viewBox="0 0 280 260" aria-hidden="true" fill="none">
+<circle cx="140" cy="130" r="116" fill="var(--tint)"/>
+<g stroke-width="1.8" stroke="var(--ink)" stroke-linejoin="round" stroke-linecap="round">
+<g transform="rotate(12 155 141)"><rect x="66" y="44" width="186" height="184" rx="14" fill="var(--soft)"/>
+<path d="M94 80H210M94 96H193M94 112H209" stroke="var(--line)"/></g>
+<g transform="rotate(-7 120 142)"><rect x="30" y="35" width="196" height="187" rx="14" fill="var(--page)"/>
+<path d="M57 67h42" stroke="var(--leaf)" stroke-width="5"/>
+<path d="M57 103H190M57 120H153M57 162H192M57 180H172" stroke-width="3" stroke="var(--ink2)"/>
+<path d="M56 142H192" stroke="var(--line)" stroke-width="14" opacity=".48"/><path d="M57 142H175" stroke-width="3"/>
+</g>
+<circle cx="218" cy="203" r="36" fill="var(--leaf)" stroke="var(--leaf)"/>
+<path d="m201 203 12 11 22-25" stroke="var(--on)" stroke-width="5"/></g>
+</svg>
+</section>
+<div id="app" hidden>
+<div id="overview"><div class="stack" style="gap:4px"><h1 id="heading"></h1><p id="counts" class="tiny"></p></div>
+<div class="row"><button id="basket" aria-pressed="false"></button><button id="clear" class="slim" data-i="clear"></button></div>
+</div>
+<div id="work">
+<aside class="stack" id="listBox">
+<input type="search" id="filter" dir="auto" autocomplete="off" spellcheck="false" autocorrect="off" data-ph="search">
+<div id="results"></div>
+<div class="row between"><button id="prev" class="slim" data-i="prev"></button><span id="page" class="tiny"></span><button id="next" class="slim" data-i="next"></button></div>
+</aside>
+<article class="stack" id="editor">
+<div class="row between"><h2 id="state"></h2><span id="locator" class="tiny"></span></div>
+<label><span data-i="record"></span><textarea readonly rows="6" id="source" dir="auto" autocomplete="off" spellcheck="false" autocorrect="off" translate="no"></textarea></label>
+<div class="row"><button id="extract" data-i="extract"></button><button class="slim" id="whole" data-i="whole"></button></div>
+<div class="row between"><h3 id="preview" data-i="preview"></h3><span id="size" class="tiny"></span></div>
+<div id="quote" role="region" aria-labelledby="preview" dir="auto" translate="no"></div>
+<div id="why" role="alert" hidden></div>
+<div id="kindFields">
+<label><span data-i="role"></span><select id="kind"></select></label>
+<label><span data-i="when"></span><input type="date" id="date" autocomplete="off"></label>
+</div>
+<label id="linkField" hidden><span data-i="link"></span><select id="link" translate="no"></select></label>
+<p id="help" class="tiny"></p>
+<div class="row between"><button id="add" class="primary" data-i="add"></button><button id="remove" data-i="remove"></button><button class="slim" id="skip" data-i="skip"></button></div>
+<div id="infoBox" class="tiny" role="status" aria-live="polite" hidden></div>
+</article>
+<article class="stack" id="none" hidden><p data-i="none"></p></article>
+</div>
+<section id="export">
+<label><input id="agree" type="checkbox"><span id="attest" data-i="agree"></span></label>
+<button class="primary" id="download" disabled data-i="download"></button>
+</section>
+</div>
+<details id="privacy"><summary data-i="privacy"></summary><p data-i="p1"></p><p data-i="p2"></p><p data-i="p3"></p><p data-i="p4"></p></details>
+</main>
+<script id="records">'use strict'
+/* File formats only. No keywords, guesses about authorship, remote calls or stored state. */
+const review = (() => {
+  const limit = 100000
+  const encoder = new TextEncoder()
+  const bytes = s => encoder.encode(s).length
+  const day = () => new Date().toISOString().slice(0, 10)
+  const folded = s => s.normalize('NFKC').toLowerCase().trim()
+  const own = (x, k) => Object.prototype.hasOwnProperty.call(x, k)
+  const record = x => !!x && typeof x === 'object' && !Array.isArray(x)
+  const blank = s => !/[^\s\u200c\u200d]/u.test(s)
+  const invalid = /[\p{Cc}\p{Cs}\p{Co}\p{Cn}\p{Zl}\p{Zp}]|(?:(?![\u200c\u200d])\p{Cf})/u
+  function date(s) {
+    if (typeof s !== 'string' || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(s) ||
+        s < '0001-01-01' || s > day()) return false
+    const d = new Date(s + 'T00:00:00Z')
+    return Number.isFinite(+d) && d.toISOString().slice(0, 10) === s
+  }
+  function stamped(s) {
+    if (typeof s === 'string' && /^[0-9]{1,12}$/.test(s)) s = Number(s)
+    if (!Number.isFinite(s) || s <= 0 || s * 1000 > Date.now()) return ''
+    return new Date(s * 1000).toISOString().slice(0, 10)
+  }
+  function lineage(thread) {
+    const nodes = thread?.mapping
+    let id = thread?.current_node
+    if (!record(nodes) || typeof id !== 'string' || !id) return null
+    const seen = new Set(), branch = []
+    while (id !== null) {
+      if (typeof id !== 'string' || !id || !own(nodes, id) || seen.has(id)) return null
+      const node = nodes[id]
+      if (!record(node) || (own(node, 'id') && node.id !== id)) return null
+      seen.add(id)
+      branch.push(node.message)
+      id = node.parent
+    }
+    return branch.reverse()
+  }
+  function account(raw) {
+    if (typeof raw === 'number' && Number.isSafeInteger(raw) && raw > 0) return String(raw)
+    if (typeof raw === 'string' && /^[1-9][0-9]{0,15}$/.test(raw) && Number.isSafeInteger(Number(raw))) return raw
+    return ''
+  }
+  function telegramText(m, sender) {
+    if (!record(m) || m.type !== 'message' || m.from_id !== sender) return ''
+    if (['forwarded_from', 'forwarded_from_id', 'via_bot', 'saved_from', 'media_type',
+         'photo', 'file', 'poll', 'quote', 'reply_to_peer_id', 'contact_information',
+         'location_information'].some(k => own(m, k))) return ''
+    const allowed = new Set(['plain', 'bold', 'italic', 'underline', 'strikethrough'])
+    const styled = x => record(x) && typeof x.text === 'string' && allowed.has(x.type)
+    if (own(m, 'text_entities') && (!Array.isArray(m.text_entities) || !m.text_entities.every(styled))) return ''
+    const join = parts => parts.map(x => typeof x === 'string' ? x : x.text).join('')
+    if (typeof m.text !== 'string' && (!Array.isArray(m.text) ||
+        !m.text.every(x => typeof x === 'string' || styled(x)))) return ''
+    const text = typeof m.text === 'string' ? m.text : join(m.text)
+    if (own(m, 'text_entities') && join(m.text_entities) !== text) return ''
+    return text
+  }
+  function read(raw, ext, self = '') {
+    const items = [], stats = {skipped: 0, damaged: 0}
+    const push = (id, text, when) => {
+      if (typeof text !== 'string' || blank(text)) { stats.skipped++; return }
+      if (text.length > 131072) { stats.oversize = (stats.oversize || 0) + 1; return }
+      if (items.length >= limit) throw Error('many')
+      // A DOM textarea maps CRLF to LF. Never export a span across this boundary.
+      items.push({id, text, when})
+    }
+    if (ext === 'txt' || ext === 'md') {
+      if (/^\s*[\[{]\s*[\[{"\]]/.test(raw)) throw Error('plainJSON')
+      let start = 0, line = 1
+      function note(end) {
+        const s = raw.slice(start,end)
+        if (!blank(s)) push('L'+line, s, '')
+        line++
+      }
+      for (const m of raw.matchAll(/\r\n?|\n/g)) {
+        note(m.index)
+        start = m.index + m[0].length
+      }
+      note(raw.length)
+      return {items, stats, format: 'plain'}
+    }
+    if (ext !== 'json') throw Error('format')
+    let data
+    try { data = JSON.parse(raw) } catch { throw Error('format') }
+    if (Array.isArray(data) || record(data?.mapping)) {
+      let valid = false
+      const groups = Array.isArray(data) ? data : [data]
+      groups.forEach((thread, i) => {
+        const sequence = lineage(thread)
+        if (!sequence) { stats.damaged++; return }
+        valid = true
+        sequence.forEach((m, j) => {
+          if (m == null) return
+          const meta = m.metadata
+          const parts = m.content?.parts
+          if (m.author?.role !== 'user' || (m.recipient != null && m.recipient !== 'all') ||
+              (meta != null && !record(meta)) || meta?.is_visually_hidden_from_conversation ||
+              meta?.is_user_system_message || meta?.user_context_message_data ||
+              (meta?.attachments != null && (!Array.isArray(meta.attachments) || meta.attachments.length)) ||
+              m.content?.content_type !== 'text' || !Array.isArray(parts) ||
+              !parts.length || !parts.every(s => typeof s === 'string')) {
+            stats.skipped++
+            return
+          }
+          parts.forEach((s, k) => push('C'+(i+1)+'.M'+(j+1)+'.P'+(k+1), s, stamped(m.create_time)))
+        })
+      })
+      if (!valid) throw Error('branch')
+      return {items, stats, format: 'ChatGPT'}
+    }
+    const chats = data?.chats?.list ?? (Array.isArray(data?.messages) ? [data] : null)
+    if (!Array.isArray(chats)) throw Error('format')
+    const fromExport = account(data?.personal_information?.user_id)
+    if (data?.personal_information && own(data.personal_information, 'user_id') && !fromExport) throw Error('badSelf')
+    if (self && fromExport && self !== fromExport) throw Error('badSelf')
+    const uid = fromExport || account(self)
+    if (!uid) throw Error(self ? 'badSelf' : 'needSelf')
+    chats.forEach((c, i) => {
+      if (!Array.isArray(c?.messages)) { stats.damaged++; return }
+      if (!['personal_chat', 'saved_messages', 'bot_chat'].includes(c.type)) {
+        stats.skipped += c.messages.length
+        return
+      }
+      c.messages.forEach((m, j) => {
+        const text = telegramText(m, 'user' + uid)
+        push('T'+(i+1)+'.M'+(j+1), text, stamped(m?.date_unixtime))
+      })
+    })
+    return {items, stats, format: 'Telegram'}
+  }
+  const kinds = ['choice','outcome','counterexample','criterion','fact','episode','advice']
+  function parentOK(p, when, kind) {
+    return !!p && p.dated <= when && (
+      (p.kind === 'choice' && (kind === 'outcome' || kind === 'counterexample')) ||
+      (p.kind === 'criterion' && kind === 'counterexample'))
+  }
+  function parents(group, when, kind) {
+    if (!date(when) || !['outcome', 'counterexample'].includes(kind)) return []
+    return [...group.values()].filter(p => parentOK(p,when,kind))
+  }
+  function usable(s) {
+    if (typeof s !== 'string' || blank(s)) return 'empty'
+    if (invalid.test(s)) return 'single'
+    if (bytes(s) > 480) return 'long'
+    return ''
+  }
+  function make(item, excerpt, dated, kind, link, group) {
+    const error = usable(excerpt)
+    if (error) throw Error(error)
+    if (!item.text.includes(excerpt) || group.has(item.id)) throw Error('source')
+    if ((dated || kind) && !date(dated)) throw Error('date')
+    const result = {locator:item.id, speaker:'owner', dated, excerpt, original:excerpt}
+    if (kind) {
+      if (!kinds.includes(kind)) throw Error('format')
+      result.kind = kind
+    }
+    if (link || kind === 'outcome') {
+      if (!parentOK(group.get(link), dated, kind)) throw Error('parent')
+      result.link = link
+    }
+    return result
+  }
+  function dump(group, byID) {
+    if (!group.size) throw Error('empty')
+    const written = new Map(), unique = new Set(), rows = []
+    for (const [id, row] of group) {
+      if (byID.get(id)?.id !== id || row.locator !== id || row.speaker !== 'owner' ||
+          row.original !== row.excerpt) throw Error('source')
+      const entry = make(byID.get(id), row.excerpt, row.dated, row.kind, row.link, written)
+      const key = folded(entry.excerpt)
+      if (unique.has(key)) throw Error('duplicate')
+      unique.add(key)
+      rows.push(JSON.stringify(entry))
+      written.set(id, entry)
+    }
+    const text = rows.join('\n') + '\n'
+    if (bytes(text) > 768 * 1024 * 1024) throw Error('large')
+    return text
+  }
+  return {bytes, read, folded, day, usable, date, make, dump, kinds, parents}
+})()</script>
+<script id="interface">'use strict'
+const strings = {
+  "tool": [
+    "原话整理",
+    "Quote review"
+  ],
+  "offline": [
+    "本机处理",
+    "On this device"
+  ],
+  "title": [
+    "挑出值得记住的原话",
+    "Keep the words that matter"
+  ],
+  "lead": [
+    "从旧对话或笔记中挑选你写过的句子，核对日期和人物，再交给 Hermes。这里只生成文件，不会写入记忆库。",
+    "Pick passages you wrote. Check who said what and when, then prepare a file for Hermes. Nothing is imported here."
+  ],
+  "open": [
+    "选择本机文件",
+    "Choose a file"
+  ],
+  "demo": [
+    "试用虚构样例",
+    "Try a sample"
+  ],
+  "accepted": [
+    "ChatGPT 或 Telegram 导出的 JSON，或自己的 TXT、Markdown 笔记。每次一个 UTF-8 文件，最多 64 MiB。",
+    "One ChatGPT or Telegram JSON export, or your own TXT or Markdown notes. UTF-8, up to 64 MiB per file."
+  ],
+  "privacy": [
+    "怎么筛选原话？哪些资料会被保存？",
+    "How are quotes selected and stored?"
+  ],
+  "p1": [
+    "仅在自己的可信设备上打开本文件。页面无需联网，关闭后请清理下载的明文文件。不要选取凭据、敏感资料或他人隐私，注意浏览器扩展、同步和翻译服务。",
+    "Open a verified copy on a trusted device. The page needs no network. Protect the downloaded plaintext and check browser extensions, cloud sync and translation settings. Leave out credentials and private details."
+  ],
+  "p2": [
+    "ChatGPT 仅查看所选分支里标为用户的可见文字。Telegram 只看本人 ID 在私聊、与机器人的对话或收藏夹发出的普通文字，跳过标为转发、机器人代发、引文或附件的消息。文件结构不同可能漏掉记录。 单段超过 131,072 个 UTF-16 码元会跳过。",
+    "ChatGPT uses visible user text on the active branch. Telegram uses the matching sender in direct chats, bot chats and Saved Messages. Marked forwards, bot-assisted posts, quotes and attachments are skipped. Export formats vary and some records can be missed. Passages over 131,072 UTF-16 code units are skipped."
+  ],
+  "p3": [
+    "发出一条消息不代表你赞同里面的全部观点。请排除复制、翻译和代别人提问的部分。笔记按行列出。记录日期默认按 UTC 计算，核对时可改为事件发生日。",
+    "Sending a message does not mean you endorse it. Exclude pasted text, translations and requests made for others. Notes appear line by line. Check the UTC date and adjust it to the event date if needed."
+  ],
+  "p4": [
+    "只有你确认的摘录会以本人原话导出，原文字段也只含该段文字。请另存原件。导入时还会检查重复、敏感内容和关联。启用自动读取后，命中内容可能随请求交给回答模型。",
+    "Only confirmed excerpts are exported as your words. The original field contains that excerpt alone. Keep your source separately. Import checks duplicates, restricted content and links. Automatic recall may send matches to the answering model."
+  ],
+  "needSelf": [
+    "这份 Telegram 文件没有本人 ID。请在下方填写创建这份导出的账号数字 ID。",
+    "This Telegram file lacks the account ID. Enter the numeric ID of the account that created the export."
+  ],
+  "selfPrompt": [
+    "本人 Telegram 数字 ID，仅本页使用",
+    "Your Telegram account ID, used on this page only"
+  ],
+  "badSelf": [
+    "无法确认这个账号。请核对导出文件和本人的数字 ID。",
+    "Account mismatch. Check your export and your own numeric ID."
+  ],
+  "continue": [
+    "核对发言人",
+    "Match sender"
+  ],
+  "cancel": [
+    "取消",
+    "Cancel"
+  ],
+  "plain": [
+    "个人笔记",
+    "Notes"
+  ],
+  "large": [
+    "单个文件超过大小上限。请先拆成较小的独立文件。",
+    "This file exceeds the limit. Split it into smaller valid files first."
+  ],
+  "many": [
+    "候选超过 100,000 条。请先减小文件。",
+    "More than 100,000 candidate passages. Try a smaller file."
+  ],
+  "format": [
+    "不支持此文件或编码。请使用解压后的对话 JSON 或 UTF-8 笔记。",
+    "Unsupported file or encoding. Use unzipped conversation JSON or UTF-8 notes."
+  ],
+  "branch": [
+    "找不到完整的当前会话分支，不会合并其他分支。",
+    "No complete active branch was found. Other branches are not combined."
+  ],
+  "plainJSON": [
+    "文件看起来像结构化资料。请直接选择原始 JSON，或改用单独的纯文字笔记。",
+    "This looks like structured data. Choose the original JSON export or a file containing only your own notes."
+  ],
+  "nodata": [
+    "没有可核对的本人原话。请检查文件结构、账号和对话类型。",
+    "No eligible personal text. Check the file format, account and chat type."
+  ],
+  "sample": [
+    "虚构样例",
+    "Fictional sample"
+  ],
+  "review": [
+    "核对原话",
+    "Review a passage"
+  ],
+  "chosen": [
+    "已选摘录",
+    "Selected passage"
+  ],
+  "list": [
+    "全部候选",
+    "All candidates"
+  ],
+  "basket": [
+    "已选",
+    "Selected"
+  ],
+  "sk": [
+    "跳过",
+    "Skipped"
+  ],
+  "broken": [
+    "无效会话",
+    "Invalid chats"
+  ],
+  "possible": [
+    "候选",
+    "Candidates"
+  ],
+  "clear": [
+    "清空本页",
+    "Clear page"
+  ],
+  "discard": [
+    "清空候选和已选条目？尚未导出的选择会丢失。",
+    "Clear all candidates and selections? Unsaved selections will be lost."
+  ],
+  "search": [
+    "查找原文或编号",
+    "Find text or an ID"
+  ],
+  "prev": [
+    "上一页",
+    "Previous"
+  ],
+  "next": [
+    "下一页",
+    "Next"
+  ],
+  "none": [
+    "没有符合条件的原话。",
+    "No matching passages."
+  ],
+  "record": [
+    "来源文字",
+    "Source text"
+  ],
+  "extract": [
+    "只用选中片段",
+    "Use selection"
+  ],
+  "whole": [
+    "使用整条",
+    "Use full text"
+  ],
+  "preview": [
+    "导出预览",
+    "Export preview"
+  ],
+  "role": [
+    "这段话记录了什么",
+    "What does it record?"
+  ],
+  "when": [
+    "发生日期",
+    "Event date"
+  ],
+  "link": [
+    "关联到已选记录",
+    "Link to a selected record"
+  ],
+  "ordinary": [
+    "原话，不分类",
+    "Quote only"
+  ],
+  "choice": [
+    "我的选择",
+    "My choice"
+  ],
+  "outcome": [
+    "实际结果",
+    "Outcome"
+  ],
+  "counterexample": [
+    "反例",
+    "Counterexample"
+  ],
+  "criterion": [
+    "取舍标准",
+    "Priority"
+  ],
+  "episode": [
+    "经历",
+    "Experience"
+  ],
+  "fact": [
+    "事实",
+    "Fact"
+  ],
+  "advice": [
+    "给别人的建议",
+    "Advice to someone else"
+  ],
+  "noLink": [
+    "不关联",
+    "No link"
+  ],
+  "needLink": [
+    "选择当时的决定",
+    "Choose an earlier decision"
+  ],
+  "hplain": [
+    "单条上限 480 个 UTF-8 字节。只导出上面这段话。原话可不填日期，指定类别时需要核对发生日期。",
+    "Up to 480 UTF-8 bytes. Only the preview is exported. Dates are optional for unclassified quotes and required for other roles."
+  ],
+  "hout": [
+    "先加入作出的选择，再把结果关联到它。不能从先后顺序推断因果。",
+    "Select the earlier choice first. An outcome records what happened without establishing causation."
+  ],
+  "hcounter": [
+    "可关联到一条已选的选择或标准。事件日期不得早于它。",
+    "You can link this to a selected choice or priority from the same date or earlier."
+  ],
+  "hadvice": [
+    "给别人的建议会单独标记，避免把对方的需要当成本人偏好。",
+    "Advice is marked separately to distinguish a recipient’s needs from your preferences."
+  ],
+  "add": [
+    "确认是我的原话，加入",
+    "Keep as my own words"
+  ],
+  "remove": [
+    "移出已选",
+    "Remove"
+  ],
+  "skip": [
+    "看下一条",
+    "Next passage"
+  ],
+  "agree": [
+    "我已核对全部已选内容，确认这些是可用于个人记忆的本人原话，不含敏感资料。",
+    "I reviewed all selected passages. They are my own words, suitable for memory and free of sensitive data."
+  ],
+  "download": [
+    "导出 JSONL",
+    "Export JSONL"
+  ],
+  "picked": [
+    "已选中",
+    "Selected"
+  ],
+  "removed": [
+    "已移除",
+    "Removed"
+  ],
+  "last": [
+    "已到最后一条，可核对已选内容。",
+    "Last passage. Review your selection before export."
+  ],
+  "complete": [
+    "已生成明文文件。导入前请在本机核对文件和预览回执。",
+    "Plaintext file prepared. Review it locally and check the import preview."
+  ],
+  "empty": [
+    "请先在原文中选择一段连续文字。",
+    "Select a continuous passage in the source text."
+  ],
+  "long": [
+    "文字过长。请在原文中选中较短的一段，再点“只用选中片段”。",
+    "Too long. Highlight a shorter passage and choose Use selection."
+  ],
+  "single": [
+    "只允许单行可见文字。请从原文中截取一段。",
+    "Select one line of visible text without control characters."
+  ],
+  "source": [
+    "无法在来源中确认这段文字。请重新选择。",
+    "This excerpt does not match its source. Select it again."
+  ],
+  "date": [
+    "请选择已发生的有效日期。",
+    "Choose a valid event date up to today."
+  ],
+  "parent": [
+    "请先加入一条不晚于本条日期的相关选择。",
+    "First select a related choice from this date or earlier."
+  ],
+  "child": [
+    "还有已选的结果或反例引用此条，请先移除关联条目。",
+    "Remove the selected outcomes or counterexamples linked to this passage first."
+  ],
+  "duplicate": [
+    "同样的摘录已经选过。请选择不同的原话。",
+    "That excerpt is already selected. Use a different quote."
+  ],
+  "reading": [
+    "正在本机读取…",
+    "Reading on this device…"
+  ],
+  "bytes": [
+    "字节",
+    "bytes"
+  ],
+  "checked": [
+    "已确认",
+    "Kept"
+  ],
+  "oversize": [
+    "过长未载入",
+    "Oversized"
+  ],
+  "overlimit": [
+    "单段超过 131,072 个 UTF-16 码元。请先拆成较短的独立笔记。",
+    "Passages exceed 131,072 UTF-16 code units. Split them into shorter notes."
+  ],
+  "sampleAgree": [
+    "我知道这是虚构样例，只在隔离的测试资料库中试用。",
+    "I will keep these fictional records in an isolated test profile."
+  ],
+  "sampleKeep": [
+    "选入样例",
+    "Keep sample passage"
+  ]
+}
+const by = id => document.getElementById(id)
+const sample = [
+  {
+    "id": "S1",
+    "text": "Elegí la sala espaciosa a pesar del ruido.",
+    "when": "2025-06-01"
+  },
+  {
+    "id": "S2",
+    "text": "En la primera reunión no se oía bien la grabación.",
+    "when": "2025-06-03"
+  },
+  {
+    "id": "S3",
+    "text": "小组讨论时，隔音比面积重要。",
+    "when": "2025-06-04"
+  },
+  {
+    "id": "S4",
+    "text": "友人には広い部屋を勧めました。",
+    "when": "2025-06-01"
+  },
+  {
+    "id": "S5",
+    "text": "Dejé el afinador de guitarra en el bolsillo exterior de la funda.",
+    "when": "2025-07-04"
+  },
+  {
+    "id": "S6",
+    "text": "I keep a copy of my notes on paper.\nI want to be able to study offline.",
+    "when": "2025-07-07"
+  }
+]
+const small = matchMedia('(max-width:790px)')
+const pageSize = () => small.matches ? 3 : 6
+const tr = key => (strings[key] || strings.format)[language]
+const trimmed = (s, n) => s.length > n ? s.slice(0, n) + '…' : s
+let language = navigator.language?.toLowerCase().startsWith('zh') ? 0 : 1
+let data, pool, shown, index, page, basket, part, pending, outstanding
+let generation = 0, filtering = 0
+const staged = new Map(), used = new Map()
+const current = () => shown?.[index]
+
+function alertBox(key) {
+  by('alert').hidden = !key
+  by('alert').textContent = key ? tr(key) : ''
+}
+function status(message) {
+  by('infoBox').hidden = !message
+  by('infoBox').textContent = message || ''
+}
+function languageUI() {
+  document.documentElement.lang = language ? 'en' : 'zh-CN'
+  document.title = 'Hermes · ' + tr('tool')
+  by('language').textContent = language ? '简体中文' : 'English'
+  by('language').lang = language ? 'zh-CN' : 'en'
+  document.querySelectorAll('[data-i]').forEach(el => {el.textContent = tr(el.dataset.i)})
+  const input = by('filter')
+  input.placeholder = tr('search')
+  input.setAttribute('aria-label', tr('search'))
+  const prev = by('kind').value
+  by('kind').replaceChildren(new Option(tr('ordinary'), ''))
+  for (const key of review.kinds) by('kind').add(new Option(tr(key), key))
+  by('kind').value = prev
+  if (data) {
+    cards()
+    details(by('link').value)
+    status('')
+  }
+  if (pending) alertBox('needSelf')
+}
+function reset() {
+  generation++
+  clearTimeout(filtering)
+  if (outstanding) URL.revokeObjectURL(outstanding)
+  by('open').disabled = by('try').disabled = false
+  by('open').textContent = tr('open')
+  outstanding = pending = data = pool = shown = null
+  part = ''
+  staged.clear()
+  used.clear()
+  by('app').hidden = by('tele').hidden = true
+  by('start').hidden = false
+  for (const id of ['file','myID','filter','source','date','kind']) by(id).value = ''
+  for (const id of ['results','quote','why','link','locator','counts','page','state','heading']) by(id).replaceChildren()
+  by('agree').checked = false
+  by('download').disabled = true
+  alertBox()
+  status('')
+}
+function begin(parsed) {
+  if (!parsed.items.length) throw Error(parsed.stats.oversize ? 'overlimit' : 'nodata')
+  reset()
+  data = parsed
+  basket = false
+  pool = new Map(data.items.map(x => [x.id,x]))
+  by('start').hidden = true
+  by('app').hidden = false
+  by('privacy').open = false
+  refresh()
+}
+async function load(file) {
+  if (!file) return
+  reset()
+  const version = generation
+  const ext = file.name.split('.').pop().toLowerCase()
+  by('open').disabled = by('try').disabled = true
+  by('open').textContent = tr('reading')
+  try {
+    if (file.size > 64 * 1024 * 1024) throw Error('large')
+    const text = new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())
+    if (generation !== version) return
+    try { begin(review.read(text, ext)) }
+    catch (e) {
+      if (e.message === 'needSelf') {
+        pending = text
+        by('tele').hidden = false
+      }
+      throw e
+    }
+  } catch (error) {if (generation === version) alertBox(error.message)}
+  finally {
+    if (generation === version) {
+      by('open').disabled = by('try').disabled = false
+      by('open').textContent = tr('open')
+    }
+  }
+}
+function refresh(at=0) {
+  clearTimeout(filtering)
+  const rows = basket ? [...staged.keys()].map(k => pool.get(k)) : data.items
+  const needle = review.folded(by('filter').value)
+  shown = needle ? rows.filter(item => review.folded(item.id+' '+(basket ? staged.get(item.id).excerpt : item.text)).includes(needle)) : rows
+  selectAt(Math.max(0,Math.min(at, shown.length-1)))
+}
+function selectAt(n) {
+  index = n
+  page = Math.floor(index / pageSize())
+  const item = current()
+  const row = staged.get(item?.id)
+  by('source').value = item?.text ?? ''
+  part = row?.excerpt ?? item?.text.trim() ?? ''
+  by('kind').value = row?.kind || ''
+  by('date').max = review.day()
+  by('date').value = row?.dated ?? item?.when ?? ''
+  cards()
+  details(row?.link)
+  status('')
+}
+function cards() {
+  const {format,stats} = data
+  by('heading').textContent = ['sample','plain'].includes(format) ? tr(format) : format
+  by('counts').textContent = [
+    tr('possible')+' '+data.items.length, tr('sk')+' '+stats.skipped,
+    stats.damaged ? tr('broken')+' '+stats.damaged : '',
+    stats.oversize ? tr('oversize')+' '+stats.oversize : ''
+  ].filter(Boolean).join('   ·   ')
+  by('basket').textContent = (basket ? tr('list') : tr('basket'))+'  '+(basket ? data.items.length : staged.size)
+  by('basket').setAttribute('aria-pressed', String(basket))
+  by('basket').disabled = !staged.size && !basket
+  const list = by('results')
+  list.replaceChildren()
+  const start = page * pageSize()
+  for (let i=start; i<Math.min(shown.length,start+pageSize()); i++) {
+    const item=shown[i]
+    const kept=staged.get(item.id)
+    const el=document.createElement('button')
+    el.className='entry'
+    el.setAttribute('aria-current', String(i===index))
+    const caption=document.createElement('span')
+    caption.className='tiny'
+    caption.textContent=[kept ? '✓ '+tr('checked') : '', item.id, kept?.dated ?? item.when].filter(Boolean).join(' · ')
+    const snippet=document.createElement('span')
+    snippet.className='sample'
+    snippet.dir='auto'
+    snippet.translate=false
+    snippet.textContent=trimmed(kept?.excerpt ?? item.text,125)
+    el.append(caption,snippet)
+    el.addEventListener('click',()=>{
+      selectAt(i)
+      if (small.matches) by('editor').scrollIntoView({block:'start'})
+      else list.children[i-start]?.focus({preventScroll:true})
+    })
+    list.append(el)
+  }
+  by('page').textContent = shown.length ? (start+1)+'–'+Math.min(start+pageSize(),shown.length)+' / '+shown.length : '0'
+  by('prev').disabled = page===0
+  by('next').disabled = start+pageSize()>=shown.length
+  by('skip').disabled = index>=shown.length-1
+  by('editor').hidden = !shown.length
+  by('none').hidden = !!shown.length
+  by('download').disabled = !staged.size || !by('agree').checked
+  by('agree').disabled = !staged.size
+  by('attest').textContent = tr(format === 'sample' ? 'sampleAgree' : 'agree')
+}
+function details(link = '') {
+  const item=current()
+  if (!item) return
+  const kept = staged.has(item.id)
+  by('state').textContent = tr(kept ? 'chosen':'review')
+  by('locator').textContent = item.id
+  const role = by('kind').value
+  const canLink = ['outcome','counterexample'].includes(role)
+  by('linkField').hidden = !canLink
+  const box = by('link')
+  box.replaceChildren(new Option(tr(role==='outcome'?'needLink':'noLink'),''))
+  if (canLink) {
+    for (const parent of review.parents(staged,by('date').value,role))
+      box.add(new Option(parent.locator+' · '+trimmed(parent.excerpt,44),parent.locator))
+    if (link && [...box.options].some(opt=>opt.value===link)) box.value = link
+  }
+  for (const id of ['extract','whole','kind','date','link']) by(id).disabled=kept
+  by('add').hidden=kept
+  by('add').textContent=tr(data.format==='sample'?'sampleKeep':'add')
+  by('remove').hidden=!kept
+  by('help').textContent = tr(({outcome:'hout', counterexample:'hcounter',advice:'hadvice'})[role] || 'hplain')
+  preview()
+}
+function proposed() {
+  const row = review.make(current(),part,by('date').value,by('kind').value,by('link').value,staged)
+  if (used.has(review.folded(part))) throw Error('duplicate')
+  return row
+}
+function preview() {
+  status('')
+  const n = review.bytes(part)
+  by('quote').textContent = trimmed(part, 520)
+  by('size').textContent = n+' / 480 '+tr('bytes')
+  let problem = ''
+  if (!staged.has(current().id)) {
+    try {proposed()} catch (e) {problem=tr(e.message)}
+  }
+  by('why').hidden=!problem
+  by('why').textContent=problem
+  by('add').disabled=!!problem
+}
+function advance() {
+  const next = index + 1 < shown.length
+  selectAt(next ? index+1 : index)
+  if (small.matches) by(next ? 'editor' : 'export').scrollIntoView({block:'start'})
+}
+function changed() {
+  by('agree').checked=false
+  by('download').disabled=true
+}
+by('add').onclick=()=>{
+  const last=index+1===shown.length
+  let row
+  try {row=proposed()} catch {preview();return}
+  staged.set(row.locator,row)
+  used.set(review.folded(part),row.locator)
+  changed()
+  advance()
+  status(tr('picked')+' '+row.locator+' · '+staged.size+(last ? ' · '+tr('last') : ''))
+}
+by('remove').onclick=()=>{
+  const k = current().id
+  if ([...staged.values()].some(x => x.link===k)) {status(tr('child'));return}
+  used.delete(review.folded(staged.get(k).excerpt))
+  staged.delete(k)
+  changed()
+  if (!staged.size) basket=false
+  refresh(index)
+  status(tr('removed')+' '+k)
+}
+by('download').onclick=()=>{
+  if (!staged.size || !by('agree').checked) return
+  try {
+    const text=review.dump(staged,pool)
+    if (outstanding) URL.revokeObjectURL(outstanding)
+    const url=URL.createObjectURL(new Blob([text],{type:'application/x-ndjson;charset=utf-8'}))
+    outstanding=url
+    const a=document.createElement('a')
+    a.href=url
+    a.download=(data.format==='sample'?'sample':'reviewed')+'-hermes.jsonl'
+    document.body.append(a)
+    a.click()
+    a.remove()
+    setTimeout(()=>{URL.revokeObjectURL(url);if(outstanding===url) outstanding=null},30000)
+    status(tr('complete'))
+  } catch (e) {status(tr(e.message))}
+}
+by('agree').onchange=()=>{by('download').disabled=!by('agree').checked || !staged.size}
+by('extract').onclick=()=>{
+  const source=by('source')
+  part=source.value.slice(source.selectionStart,source.selectionEnd).trim()
+  preview()
+}
+by('whole').onclick=()=>{part=current().text.trim();preview()}
+by('skip').onclick=advance
+by('date').oninput=()=>details(by('link').value)
+by('kind').onchange=()=>details()
+by('link').onchange=preview
+by('language').onclick=()=>{language=1-language;languageUI()}
+by('basket').onclick=()=>{basket=!basket;by('filter').value='';refresh()}
+by('open').onclick=()=>by('file').click()
+by('file').onchange=()=>load(by('file').files[0])
+by('try').onclick=()=>begin({items:sample,stats:{skipped:0,damaged:0},format:'sample'})
+by('retry').onclick=()=>{
+  if (!pending) return
+  try {begin(review.read(pending,'json',by('myID').value.trim()))}
+  catch (e) {alertBox(e.message)}
+}
+by('clear').onclick=()=>{if (!staged.size || confirm(tr('discard'))) reset()}
+by('cancelID').onclick=reset
+by('prev').onclick=()=>selectAt((page-1)*pageSize())
+by('next').onclick=()=>selectAt((page+1)*pageSize())
+by('filter').oninput=()=>{
+  clearTimeout(filtering)
+  if (data.items.length < 1000) refresh()
+  else filtering=setTimeout(()=>refresh(),160)
+}
+small.addEventListener('change',()=>{if(data){page=Math.floor(index/pageSize());cards()}})
+window.addEventListener('pagehide',reset)
+reset()
+languageUI()</script>
+</body>
+</html>

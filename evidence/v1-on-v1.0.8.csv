@@ -1,0 +1,41 @@
+﻿补丁路径,Hermes 提交,正向检查,反向检查
+individual/0007-telegram-visible-ignored-group-context.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: patch failed: gateway/config.py:834,error: tests/gateway/test_telegram_history_backfill.py: does not exist in index
+individual/0010-feat-image-edit-tool.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: patch failed: agent/image_gen_provider.py:24,error: patch failed: tools/image_generation_tool.py:887
+individual/0011-feat-gpmode-group-reply-mode.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: gateway/platforms/telegram.py: does not exist in index,error: tests/gateway/test_gpmode_command.py: does not exist in index
+individual/0012-fix-openrouter-key-routing-and-516-canary.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: patch failed: agent/transports/chat_completions.py:19,error: tests/run_agent/test_chat_completions_516_anomaly_live.py: does not exist in index
+individual/0013-fix-memory-clarification-prefetch-hook.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: patch failed: agent/memory_manager.py:512,error: patch failed: agent/memory_manager.py:512
+individual/0014-fix-memory-fact-classifier-test-module-leak.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: tests/agent/test_memory_fact_classifier.py: does not exist in index,error: tests/agent/test_memory_fact_classifier.py: does not exist in index
+individual/0015-fix-toolset-static-resolution-include-registry.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: tests/test_toolsets.py: does not exist in index,error: patch failed: toolsets.py:628
+individual/0016-fix-messaging-configurable-toolset.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: patch failed: hermes_cli/tools_config.py:77,error: patch failed: hermes_cli/tools_config.py:77
+individual/1_chore-reapply-memory-os-patches-on-latest-upstream.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: corrupt patch at line 2526,error: corrupt patch at line 2526
+individual/2_fix-harden-memory-write-quality-gates-and-backlog-closure.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: agent/memory_graph/auth.py: does not exist in index,error: website/i18n/zh-Hans/docusaurus-plugin-content-docs/current/user-guide/features/x-search.md: does not exist in index
+individual/3_fix-restore-memory-graph-CI-dependencies-and-lint-gates.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: agent/memory_graph/services/snapshot.py: does not exist in index,error: patch failed: uv.lock:462
+individual/4_fix-restore-runtime-and-gateway-CI-compatibility.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: patch failed: agent/agent_runtime_helpers.py:41,error: patch failed: tools/cronjob_tools.py:140
+integration-v1/combined-final.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: corrupt patch at line 2711,error: corrupt patch at line 2711
+patches/0003-preserve-provider-header-metadata.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: patch failed: hermes_cli/config.py:3568,error: patch failed: tests/hermes_cli/test_provider_config_validation.py:102
+patches/0004-telegram-chat-send-lock.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: gateway/platforms/telegram.py: does not exist in index,error: tests/gateway/test_telegram_chat_send_lock.py: does not exist in index
+patches/0005-fix-kanban-pid-tests-live-system-guard.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: patch failed: tests/hermes_cli/test_kanban_core_functionality.py:366,error: patch failed: tests/hermes_cli/test_kanban_core_functionality.py:366
+patches/0006-dashboard-session-source-filter.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: patch failed: hermes_cli/web_server.py:1673,error: patch failed: web/src/pages/SessionsPage.tsx:34
+patches/0017-hard-overflow-never-defers-preflight.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: patch failed: agent/context_compressor.py:1446,error: patch failed: agent/context_compressor.py:1446
+patches/0018-hard-overflow-skips-remote-preflight-summary.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: patch failed: agent/turn_context.py:87,error: patch failed: agent/turn_context.py:87
+patches/agent-init-memory-namespace.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: patch failed: agent/agent_init.py:219,error: patch failed: agent/agent_init.py:219
+patches/chat-completions-516-anomaly.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: patch failed: agent/transports/chat_completions.py:19,error: patch failed: tests/agent/transports/test_chat_completions.py:4
+patches/deep-research-toolset-registration.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: patch failed: toolsets.py:30,error: patch failed: toolsets.py:30
+patches/gateway-api-memory-namespace.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: patch failed: gateway/platforms/api_server.py:108,error: patch failed: run_agent.py:396
+patches/gateway-gpmode-command.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: patch failed: gateway/run.py:8929,error: tests/gateway/test_gpmode_command.py: does not exist in index
+patches/kanban-workflow-snapshot.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: patch failed: hermes_cli/kanban.py:491,error: patch failed: tests/hermes_cli/test_kanban_core_functionality.py:517
+patches/large-context-timeout-fallback.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: patch failed: agent/agent_runtime_helpers.py:942,error: patch failed: agent/conversation_loop.py:68
+patches/memory-graph-project-toolset-registration.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: patch failed: toolsets.py:57,error: patch failed: toolsets.py:57
+patches/memory-provider-outage-recall.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: patch failed: agent/memory_manager.py:30,error: patch failed: agent/turn_context.py:546
+patches/model-switch-custom-provider-switch.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: patch failed: gateway/run.py:9895,error: patch failed: hermes_cli/model_switch.py:546
+patches/openrouter-auto-env-key-routing.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: patch failed: hermes_cli/auth.py:1588,error: patch failed: hermes_cli/auth.py:1588
+patches/original-session-oneshot-resume.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: patch failed: hermes_cli/main.py:12434,error: patch failed: hermes_cli/oneshot.py:125
+patches/post-update-local-patch-hook.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: patch failed: hermes_cli/main.py:8283,error: patch failed: tests/gateway/test_update_streaming.py:11
+patches/pre-llm-full-chat-scope.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: patch failed: agent/turn_context.py:475,error: patch failed: agent/turn_context.py:475
+patches/pre-verify-all-task-completion-gate.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: patch failed: agent/conversation_loop.py:5202,error: patch failed: agent/conversation_loop.py:5202
+patches/progress-completion-runtime-flags.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: patch failed: agent/agent_init.py:1350,error: patch failed: run_agent.py:230
+patches/search-routing-guidance.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: patch failed: agent/prompt_builder.py:162,error: patch failed: tests/agent/test_prompt_builder.py:25
+patches/session-search-user-isolation.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: patch failed: hermes_state.py:2998,error: patch failed: hermes_state.py:2998
+patches/telegram-personal-workspace-delivery-target.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: gateway/platforms/telegram.py: does not exist in index,error: patch failed: gateway/run.py:3420
+patches/telegram-plugin-gpmode-admission.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: patch failed: plugins/platforms/telegram/adapter.py:7411,error: patch failed: plugins/platforms/telegram/adapter.py:7411
+patches/temporary-installer-smoke-launcher-guard.patch,a6a705983d77be85fa50121eb5f7768f4f6c321d,error: patch failed: scripts/install.sh:423,error: tests/test_install_sh_temporary_smoke_launcher.py: does not exist in index
